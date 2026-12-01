@@ -8,6 +8,7 @@ use App\Models\PresensiSantri;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PresensiSantriController extends Controller
@@ -20,13 +21,16 @@ class PresensiSantriController extends Controller
             abort(403, 'Akses tidak sah ke sesi presensi ustadz lain.');
         }
 
-        $santriList = $session->kegiatanPondok->santriPeserta()->orderBy('nama')->get();
+        $canTakeAttendance = $this->hasValidCheckInToday($session);
+        $santriList = $canTakeAttendance
+            ? $session->kegiatanPondok->santriPeserta()->orderBy('nama')->get()
+            : collect();
 
-        $existingAttendance = PresensiSantri::where('presensi_kegiatan_id', $session->id)
-            ->pluck('status', 'santri_id')
-            ->toArray();
+        $existingAttendance = $canTakeAttendance
+            ? PresensiSantri::where('presensi_kegiatan_id', $session->id)->pluck('status', 'santri_id')->toArray()
+            : [];
 
-        return view('ustadz.presensi.santri', compact('session', 'santriList', 'existingAttendance'));
+        return view('ustadz.presensi.santri', compact('session', 'santriList', 'existingAttendance', 'canTakeAttendance'));
     }
 
     public function store(Request $request, int $session_id): RedirectResponse
@@ -37,8 +41,10 @@ class PresensiSantriController extends Controller
             abort(403, 'Akses tidak sah ke sesi presensi ustadz lain.');
         }
 
-        if ($session->status === 'invalid') {
-            return back()->withErrors(['presensi' => 'Sesi ini berada di luar radius pesantren sehingga presensi santri tidak dapat dicatat.']);
+        if (! $this->hasValidCheckInToday($session)) {
+            throw ValidationException::withMessages([
+                'presensi' => 'Anda wajib menyelesaikan check-in GPS valid di lokasi pesantren untuk kegiatan ini hari ini sebelum mengabsen santri.',
+            ]);
         }
 
         $rules = [];
@@ -74,5 +80,16 @@ class PresensiSantriController extends Controller
         }
 
         return redirect()->back()->with('success', 'Presensi santri berhasil dicatat.');
+    }
+
+    private function hasValidCheckInToday(PresensiKegiatan $session): bool
+    {
+        return $session->tanggal?->toDateString() === now()->toDateString()
+            && $session->status === 'valid'
+            && PresensiKegiatan::where('ustadz_id', Auth::id())
+                ->where('kegiatan_pondok_id', $session->kegiatan_pondok_id)
+                ->whereDate('tanggal', now()->toDateString())
+                ->where('status', 'valid')
+                ->exists();
     }
 }

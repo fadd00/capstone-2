@@ -39,7 +39,7 @@ class F35_PresensiSantriBulkTest extends TestCase
         return PresensiKegiatan::create([
             'kegiatan_pondok_id' => $kegiatan->id,
             'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-11-12',
+            'tanggal' => now()->toDateString(),
             'hari' => 'Kamis',
             'jam_mulai' => '05:30:00',
             'latitude' => -7.797068,
@@ -94,6 +94,34 @@ class F35_PresensiSantriBulkTest extends TestCase
             'presensi_kegiatan_id' => $session->id,
             'santri_id' => $santri3->id,
             'status' => 'sakit',
+        ]);
+    }
+
+    public function test_attendance_is_rejected_when_todays_ustadz_checkin_is_not_valid(): void
+    {
+        $ustadz = $this->createUstadz();
+        $session = $this->createSession($ustadz);
+        $session->update(['status' => 'invalid']);
+        $santri = Santri::create([
+            'nama' => 'Santri Belum Boleh Absen',
+            'nis' => '2026999',
+            'tingkatan' => 'tsanawiyah',
+            'kelas' => '7',
+        ]);
+
+        $this->actingAs($ustadz)->get(route('ustadz.presensi-santri.create', $session->id))
+            ->assertOk()
+            ->assertSee('Form absensi terkunci')
+            ->assertDontSee('name="presensi['.$santri->id.']"', false);
+
+        $response = $this->actingAs($ustadz)->post(route('ustadz.presensi-santri.store', $session->id), [
+            'presensi' => [$santri->id => 'hadir'],
+        ]);
+
+        $response->assertSessionHasErrors(['presensi']);
+        $this->assertDatabaseMissing('presensi_santri', [
+            'presensi_kegiatan_id' => $session->id,
+            'santri_id' => $santri->id,
         ]);
     }
 

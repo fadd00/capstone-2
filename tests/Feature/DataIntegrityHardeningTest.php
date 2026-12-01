@@ -30,7 +30,7 @@ class DataIntegrityHardeningTest extends TestCase
         $peserta = Santri::create(['nama' => 'Peserta', 'nis' => 'P1', 'tingkatan' => 'tsanawiyah', 'kelas' => '7']);
         $luar = Santri::create(['nama' => 'Luar Kelas', 'nis' => 'L1', 'tingkatan' => 'aliyah', 'kelas' => '10']);
         $sesi = PresensiKegiatan::create([
-            'kegiatan_pondok_id' => $kegiatan->id, 'ustadz_id' => $ustadz->id, 'tanggal' => '2026-11-26',
+            'kegiatan_pondok_id' => $kegiatan->id, 'ustadz_id' => $ustadz->id, 'tanggal' => now()->toDateString(),
             'hari' => 'Kamis', 'jam_mulai' => '05:30:00', 'status' => $status,
         ]);
 

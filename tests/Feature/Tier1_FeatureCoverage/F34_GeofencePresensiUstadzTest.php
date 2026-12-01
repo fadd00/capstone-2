@@ -4,6 +4,7 @@ namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\KegiatanPondok;
 use App\Models\PresensiKegiatan;
+use App\Models\Santri;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -32,6 +33,12 @@ class F34_GeofencePresensiUstadzTest extends TestCase
         parent::setUp();
 
         Storage::fake('local');
+        config([
+            'services.pesantren.bypass_gps' => false,
+            'services.pesantren.lat' => self::PESANTREN_LAT,
+            'services.pesantren.lng' => self::PESANTREN_LON,
+            'services.pesantren.radius' => 150.0,
+        ]);
     }
 
     protected const PESANTREN_LAT = -7.797068;
@@ -58,6 +65,85 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             ->assertDontSee('name="tanggal"', false)
             ->assertDontSee('name="hari"', false)
             ->assertDontSee('name="jam_mulai"', false);
+    }
+
+    public function test_dashboard_activity_card_opens_activity_and_shows_fixed_checkin_form(): void
+    {
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kegiatan Terpilih',
+            'tingkatan' => 'semua',
+        ]);
+        $ustadz->kegiatanPondok()->attach($kegiatan->id);
+
+        $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
+            ->assertOk()
+            ->assertSee(route('ustadz.kegiatan.show', $kegiatan->id), false)
+            ->assertSee('Belum Check-in');
+
+        $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
+            ->assertOk()
+            ->assertSee('Kegiatan Terpilih')
+            ->assertSee('type="hidden" name="kegiatan_pondok_id"', false)
+            ->assertSee('Form absensi santri terkunci');
+    }
+
+    public function test_existing_checkin_is_summarized_and_checkin_controls_are_hidden(): void
+    {
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kajian Sudah Presensi',
+            'tingkatan' => 'semua',
+        ]);
+        $ustadz->kegiatanPondok()->attach($kegiatan->id);
+        $kegiatanBelumAbsen = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kajian Belum Absen',
+            'tingkatan' => 'semua',
+        ]);
+        $ustadz->kegiatanPondok()->attach($kegiatanBelumAbsen->id);
+        Santri::create([
+            'nama' => 'Santri Status Pill',
+            'nis' => '2026001',
+            'tingkatan' => 'tsanawiyah',
+        ]);
+        $photoPath = UploadedFile::fake()->image('bukti-hari-ini.jpg')->store('presensi-kegiatan', 'local');
+        $session = PresensiKegiatan::create([
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'ustadz_id' => $ustadz->id,
+            'tanggal' => now()->toDateString(),
+            'hari' => 'Selasa',
+            'jam_mulai' => '07:45:00',
+            'latitude' => self::PESANTREN_LAT,
+            'longitude' => self::PESANTREN_LON,
+            'foto_bukti' => $photoPath,
+            'status' => 'valid',
+        ]);
+
+        $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
+            ->assertOk()
+            ->assertSee('Sudah Presensi • 07:45 WIB')
+            ->assertSee('border-s-emerald-600', false);
+
+        $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
+            ->assertOk()
+            ->assertSee('Presensi Ustadz Tercatat')
+            ->assertSee('07:45 WIB')
+            ->assertSee((string) self::PESANTREN_LAT)
+            ->assertSee('Hadir • Dalam Radius')
+            ->assertSee(route('presensi-kegiatan.photo', $session->id), false)
+            ->assertSee('peer-checked:bg-emerald-600', false)
+            ->assertSee('peer-checked:bg-blue-600', false)
+            ->assertSee('peer-checked:bg-amber-400', false)
+            ->assertSee('peer-checked:bg-red-600', false)
+            ->assertDontSee('data-geo-trigger', false)
+            ->assertDontSee('name="foto_bukti"', false)
+            ->assertDontSee('Check-in Presensi</button>', false);
+
+        $this->get(route('ustadz.presensi-kegiatan.create'))
+            ->assertOk()
+            ->assertSee('value="'.$kegiatan->id.'" disabled', false)
+            ->assertSee('value="'.$kegiatanBelumAbsen->id.'"', false)
+            ->assertSee('Kegiatan yang sudah memiliki presensi hari ini dinonaktifkan');
     }
 
     public function test_checkin_within_150m_radius_sets_status_valid(): void
@@ -122,6 +208,38 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             'kegiatan_pondok_id' => $kegiatan->id,
             'tanggal' => $today,
             'status' => 'invalid',
+        ]);
+    }
+
+    public function test_checkin_bypass_accepts_distant_coordinates_and_preserves_them(): void
+    {
+        config(['services.pesantren.bypass_gps' => true]);
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create([
+            'nama_kegiatan' => 'Check-in Mode Testing',
+            'tingkatan' => 'semua',
+        ]);
+        $ustadz->kegiatanPondok()->attach($kegiatan->id);
+        $latitude = 0.0;
+        $longitude = 0.0;
+
+        $this->actingAs($ustadz)->get(route('ustadz.presensi-kegiatan.create'))
+            ->assertOk()
+            ->assertSee('Mode Testing Aktif')
+            ->assertSee('data-geo-trigger', false);
+
+        $response = $this->actingAs($ustadz)->post(route('ustadz.presensi-kegiatan.store'), $this->checkInPayload($kegiatan->id, [
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+        ]));
+
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('presensi_kegiatan', [
+            'ustadz_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'status' => 'valid',
         ]);
     }
 
@@ -230,7 +348,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
         ]);
         $ustadz->kegiatanPondok()->attach($kegiatan->id);
 
-        PresensiKegiatan::create([
+        $session = PresensiKegiatan::create([
             'kegiatan_pondok_id' => $kegiatan->id,
             'ustadz_id' => $ustadz->id,
             'tanggal' => now()->toDateString(),
@@ -245,16 +363,47 @@ class F34_GeofencePresensiUstadzTest extends TestCase
 
         $response = $this->actingAs($ustadz)->post(route('ustadz.presensi-kegiatan.store'), $secondPayload);
 
-        $this->assertTrue(
-            $response->isClientError() || $response->isRedirection(),
-            'Expected second check-in on same activity and date to be rejected'
-        );
+        $response->assertSessionHasErrors(['kegiatan_pondok_id' => 'Presensi kegiatan ini hari ini sudah tercatat pada pukul 16:00:00. Check-in ulang tidak diperbolehkan.']);
 
         $this->assertCount(1, PresensiKegiatan::where([
             'kegiatan_pondok_id' => $kegiatan->id,
             'ustadz_id' => $ustadz->id,
             'tanggal' => now()->toDateString(),
         ])->get());
+    }
+
+    public function test_ustadz_cannot_repeat_an_invalid_checkin_on_the_same_day(): void
+    {
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kajian Sudah Tercatat di Luar Radius',
+            'tingkatan' => 'semua',
+        ]);
+        $ustadz->kegiatanPondok()->attach($kegiatan->id);
+        PresensiKegiatan::create([
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'ustadz_id' => $ustadz->id,
+            'tanggal' => now()->toDateString(),
+            'hari' => 'Selasa',
+            'jam_mulai' => '08:00:00',
+            'latitude' => self::PESANTREN_LAT + 0.01,
+            'longitude' => self::PESANTREN_LON,
+            'status' => 'invalid',
+        ]);
+
+        $this->actingAs($ustadz)->get(route('ustadz.kegiatan.show', $kegiatan->id))
+            ->assertOk()
+            ->assertSee('Presensi Ustadz Tercatat')
+            ->assertSee('Tidak Valid • Luar Radius')
+            ->assertDontSee('data-geo-trigger', false);
+
+        $this->actingAs($ustadz)->post(route('ustadz.presensi-kegiatan.store'), $this->checkInPayload($kegiatan->id))
+            ->assertSessionHasErrors(['kegiatan_pondok_id' => 'Presensi kegiatan ini hari ini sudah tercatat pada pukul 08:00:00. Check-in ulang tidak diperbolehkan.']);
+
+        $this->assertCount(1, PresensiKegiatan::where('ustadz_id', $ustadz->id)
+            ->where('kegiatan_pondok_id', $kegiatan->id)
+            ->whereDate('tanggal', now()->toDateString())
+            ->get());
     }
 
     public function test_ustadz_cannot_checkin_to_unassigned_activity(): void

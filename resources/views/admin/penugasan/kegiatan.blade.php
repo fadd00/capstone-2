@@ -8,7 +8,32 @@
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
             @if(session('success'))
-                <div role="status" aria-live="polite" class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-sm">{{ session('success') }}</div>
+                <div role="status" aria-live="polite" class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-sm">
+                    <p class="font-semibold">{{ session('success') }}</p>
+                    @if(session('assignment_ustadz_name'))
+                        <p class="mt-1">Ustadz: {{ session('assignment_ustadz_name') }}</p>
+                        <p>Kegiatan:</p>
+                        @if(session('assignment_kegiatan_names'))
+                            <ul class="list-disc ps-5">
+                                @foreach(session('assignment_kegiatan_names') as $kegiatanName)
+                                    <li>{{ $kegiatanName }}</li>
+                                @endforeach
+                            </ul>
+                        @else
+                            <p>Tidak ada kegiatan yang ditugaskan.</p>
+                        @endif
+                    @endif
+                </div>
+            @endif
+            @if($errors->any())
+                <div role="alert" aria-live="assertive" class="p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg text-sm">
+                    <p class="font-semibold">Penugasan belum disimpan. Periksa kembali input berikut:</p>
+                    <ul class="list-disc ps-5 mt-1">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
             @endif
 
             <div class="bg-white p-6 shadow-sm border border-gray-200 sm:rounded-lg">
@@ -24,7 +49,7 @@
                         </thead>
                         <tbody class="divide-y divide-gray-200">
                             @forelse($ustadzList as $ustadz)
-                                <tr>
+                                <tr class="{{ (int) $updatedUstadzId === $ustadz->id ? 'bg-blue-50 ring-2 ring-inset ring-blue-200' : '' }}">
                                     <td data-label="Ustadz Pengampu" class="px-6 py-4 whitespace-nowrap font-medium text-gray-900 align-top">
                                         {{ $ustadz->name }}
                                         <p class="text-xs text-gray-500">{{ $ustadz->email }}</p>
@@ -37,14 +62,19 @@
                                                 <legend class="sr-only">Kegiatan untuk {{ $ustadz->name }}</legend>
                                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-start">
                                                     @foreach($kegiatanList as $kegiatan)
-                                                        <label for="keg-{{ $ustadz->id }}-{{ $kegiatan->id }}" class="inline-flex items-center text-sm">
+                                                        <label for="keg-{{ $ustadz->id }}-{{ $kegiatan->id }}" class="relative block cursor-pointer text-sm focus-within:ring-2 focus-within:ring-blue-500">
                                                             <input id="keg-{{ $ustadz->id }}-{{ $kegiatan->id }}"
                                                                    type="checkbox"
                                                                    name="kegiatan_ids[]"
                                                                    value="{{ $kegiatan->id }}"
                                                                    {{ $ustadz->kegiatanPondok->contains($kegiatan->id) ? 'checked' : '' }}
-                                                                   class="rounded border-gray-300 text-emerald-700 shadow-sm focus:ring-emerald-600">
-                                                            <span class="ms-2 text-gray-700">{{ $kegiatan->nama_kegiatan }} ({{ strtoupper($kegiatan->tingkatan) }})</span>
+                                                                   class="peer sr-only">
+                                                            <span class="flex min-h-11 items-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-gray-700 transition hover:border-blue-400 hover:bg-blue-50 peer-checked:border-blue-700 peer-checked:bg-blue-50 peer-checked:font-semibold peer-checked:text-blue-900">
+                                                                {{ $kegiatan->nama_kegiatan }} ({{ strtoupper($kegiatan->tingkatan) }})
+                                                            </span>
+                                                            <svg class="absolute right-3 top-1/2 hidden h-5 w-5 -translate-y-1/2 text-blue-700 peer-checked:block" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                                                <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.78-9.97a.75.75 0 0 0-1.06-1.06l-3.47 3.47-1.47-1.47a.75.75 0 0 0-1.06 1.06l2 2a.75.75 0 0 0 1.06 0l4-4Z" clip-rule="evenodd" />
+                                                            </svg>
                                                         </label>
                                                     @endforeach
                                                 </div>

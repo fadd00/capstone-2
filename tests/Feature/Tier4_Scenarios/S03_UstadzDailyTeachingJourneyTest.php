@@ -26,6 +26,18 @@ class S03_UstadzDailyTeachingJourneyTest extends TestCase
 {
     use CreatesTestUsers, RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'services.pesantren.bypass_gps' => false,
+            'services.pesantren.lat' => -7.797068,
+            'services.pesantren.lng' => 110.370529,
+            'services.pesantren.radius' => 150.0,
+        ]);
+    }
+
     /**
      * 1. Ustadz Daily Morning Teaching and Attendance Routine.
      */
@@ -244,8 +256,6 @@ class S03_UstadzDailyTeachingJourneyTest extends TestCase
             $validPresensiData
         );
         $validResponse->assertRedirect();
-        $this->travelBack();
-
         $validSession = PresensiKegiatan::where('kegiatan_pondok_id', $kegiatan->id)
             ->where('ustadz_id', $ustadz->id)
             ->where('status', 'valid')
@@ -291,5 +301,6 @@ class S03_UstadzDailyTeachingJourneyTest extends TestCase
         $detailResponse->assertStatus(200);
         $detailResponse->assertSee('valid');
         $detailResponse->assertSee('Hadits ke-6: Halal dan Haram');
+        $this->travelBack();
     }
 }

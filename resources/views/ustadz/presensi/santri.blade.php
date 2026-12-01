@@ -17,8 +17,8 @@
             @endif
             @if ($errors->any())
                 <div role="alert" class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{{ $errors->first() }}</div>
-            @elseif ($session->status === 'invalid')
-                <div role="alert" class="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-sm">Check-in sesi ini berada di luar radius pesantren, sehingga presensi santri tidak dapat disimpan.</div>
+            @elseif (!$canTakeAttendance)
+                <div role="alert" class="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-sm">Form absensi terkunci. Ustadz wajib menyelesaikan check-in GPS valid di lokasi pesantren untuk kegiatan ini hari ini terlebih dahulu.</div>
             @endif
 
             <div class="bg-white p-6 shadow-sm border border-gray-200 sm:rounded-lg">
@@ -37,6 +37,7 @@
                     </div>
                 </dl>
 
+                @if($canTakeAttendance)
                 <form method="POST" action="{{ route('ustadz.presensi-santri.store', $session->id) }}">
                     @csrf
 
@@ -90,6 +91,9 @@
                         </button>
                     </div>
                 </form>
+                @else
+                    <p class="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Presensi santri tidak dapat diisi sebelum check-in ustadz dinyatakan valid.</p>
+                @endif
             </div>
         </div>
     </div>

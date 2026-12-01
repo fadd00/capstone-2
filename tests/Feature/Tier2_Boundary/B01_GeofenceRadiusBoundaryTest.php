@@ -32,6 +32,12 @@ class B01_GeofenceRadiusBoundaryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config([
+            'services.pesantren.bypass_gps' => false,
+            'services.pesantren.lat' => $this->pesantrenLat,
+            'services.pesantren.lng' => $this->pesantrenLng,
+            'services.pesantren.radius' => $this->radiusMeters,
+        ]);
         $this->geoService = new GeolocationService;
     }
 

@@ -75,6 +75,7 @@ Route::middleware('auth')->get(
 */
 Route::middleware(['auth', 'role:ustadz'])->prefix('ustadz')->name('ustadz.')->group(function () {
     Route::get('/dashboard', [PresensiUstadzController::class, 'dashboard'])->name('dashboard');
+    Route::get('/kegiatan/{id}', [PresensiUstadzController::class, 'kegiatan'])->name('kegiatan.show');
     Route::get('/presensi-kegiatan', [PresensiUstadzController::class, 'index'])->name('presensi-kegiatan.index');
     Route::get('/presensi-kegiatan/create', [PresensiUstadzController::class, 'create'])->name('presensi-kegiatan.create');
     Route::post('/presensi-kegiatan', [PresensiUstadzController::class, 'store'])->name('presensi-kegiatan.store');

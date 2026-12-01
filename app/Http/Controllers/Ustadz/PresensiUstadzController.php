@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ustadz;
 
 use App\Http\Controllers\Controller;
 use App\Models\PresensiKegiatan;
+use App\Models\KegiatanPondok;
 use App\Models\User;
 use App\Services\GeolocationService;
 use Illuminate\Http\RedirectResponse;
@@ -24,9 +25,37 @@ class PresensiUstadzController extends Controller
     {
         /** @var User $ustadz */
         $ustadz = $request->user();
-        $kegiatanList = $ustadz->kegiatanPondok;
+        $kegiatanList = $ustadz->kegiatanPondok()->orderBy('nama_kegiatan')->get();
+        $todaySessions = PresensiKegiatan::where('ustadz_id', $ustadz->id)
+            ->whereDate('tanggal', now()->toDateString())
+            ->get()
+            ->keyBy('kegiatan_pondok_id');
+        $kegiatanList->each(function (KegiatanPondok $kegiatan) use ($todaySessions): void {
+            $kegiatan->setAttribute('today_attendance', $todaySessions->get($kegiatan->id));
+        });
 
         return view('ustadz.dashboard', compact('kegiatanList'));
+    }
+
+    public function kegiatan(Request $request, int $id): View
+    {
+        /** @var User $ustadz */
+        $ustadz = $request->user();
+        $kegiatan = $ustadz->kegiatanPondok()->where('kegiatan_pondok.id', $id)->firstOrFail();
+        $todaySession = PresensiKegiatan::with('presensiSantri')
+            ->where('ustadz_id', $ustadz->id)
+            ->where('kegiatan_pondok_id', $kegiatan->id)
+            ->whereDate('tanggal', now()->toDateString())
+            ->first();
+
+        $santriList = collect();
+        $existingAttendance = [];
+        if ($todaySession?->status === 'valid') {
+            $santriList = $kegiatan->santriPeserta()->orderBy('nama')->get();
+            $existingAttendance = $todaySession->presensiSantri->pluck('status', 'santri_id')->all();
+        }
+
+        return view('ustadz.kegiatan.show', compact('kegiatan', 'todaySession', 'santriList', 'existingAttendance'));
     }
 
     public function index(Request $request): View
@@ -43,9 +72,14 @@ class PresensiUstadzController extends Controller
     {
         /** @var User $ustadz */
         $ustadz = $request->user();
-        $kegiatanList = $ustadz->kegiatanPondok;
+        $kegiatanList = $ustadz->kegiatanPondok()->orderBy('nama_kegiatan')->get();
+        $todaySessions = PresensiKegiatan::where('ustadz_id', $ustadz->id)
+            ->whereDate('tanggal', now()->toDateString())
+            ->get()
+            ->keyBy('kegiatan_pondok_id');
+        $availableKegiatanList = $kegiatanList->reject(fn (KegiatanPondok $kegiatan): bool => $todaySessions->has($kegiatan->id));
 
-        return view('ustadz.presensi.create', compact('kegiatanList'));
+        return view('ustadz.presensi.create', compact('kegiatanList', 'todaySessions', 'availableKegiatanList'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -68,26 +102,33 @@ class PresensiUstadzController extends Controller
             abort(403, 'Kegiatan tidak ditugaskan kepada Anda.');
         }
 
-        $alreadyCheckedIn = PresensiKegiatan::where('kegiatan_pondok_id', $validated['kegiatan_pondok_id'])
+        $existingCheckIn = PresensiKegiatan::where('kegiatan_pondok_id', $validated['kegiatan_pondok_id'])
             ->where('ustadz_id', $ustadz->id)
             ->where('tanggal', $checkInTime->toDateString())
-            ->exists();
+            ->first();
 
-        if ($alreadyCheckedIn) {
-            return back()->withErrors(['kegiatan_pondok_id' => 'Presensi untuk kegiatan ini pada tanggal yang sama sudah tercatat.']);
+        if ($existingCheckIn) {
+            return back()->withErrors([
+                'kegiatan_pondok_id' => 'Presensi kegiatan ini hari ini sudah tercatat pada pukul '.$existingCheckIn->jam_mulai.'. Check-in ulang tidak diperbolehkan.',
+            ]);
         }
 
-        $distance = $this->geoService->calculateDistance(
-            (float) config('services.pesantren.lat', GeolocationService::PESANTREN_LAT),
-            (float) config('services.pesantren.lng', GeolocationService::PESANTREN_LNG),
-            (float) $validated['latitude'],
-            (float) $validated['longitude']
-        );
+        if (config('services.pesantren.bypass_gps') === true) {
+            $distance = 0.0;
+            $status = 'valid';
+        } else {
+            $distance = $this->geoService->calculateDistance(
+                (float) config('services.pesantren.lat', GeolocationService::PESANTREN_LAT),
+                (float) config('services.pesantren.lng', GeolocationService::PESANTREN_LNG),
+                (float) $validated['latitude'],
+                (float) $validated['longitude']
+            );
 
-        $status = $this->geoService->determineStatus(
-            $distance,
-            (float) config('services.pesantren.radius', GeolocationService::DEFAULT_RADIUS_METERS)
-        );
+            $status = $this->geoService->determineStatus(
+                $distance,
+                (float) config('services.pesantren.radius', GeolocationService::DEFAULT_RADIUS_METERS)
+            );
+        }
 
         $hari = [
             'Sunday' => 'Minggu',
@@ -105,7 +146,7 @@ class PresensiUstadzController extends Controller
         }
 
         try {
-            PresensiKegiatan::create([
+            $attendanceData = [
                 'kegiatan_pondok_id' => $validated['kegiatan_pondok_id'],
                 'ustadz_id' => $ustadz->id,
                 'tanggal' => $checkInTime->toDateString(),
@@ -117,13 +158,17 @@ class PresensiUstadzController extends Controller
                 'longitude' => $validated['longitude'],
                 'foto_bukti' => $fotoPath,
                 'status' => $status,
-            ]);
+            ];
+            PresensiKegiatan::create($attendanceData);
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($fotoPath);
             throw $exception;
         }
 
-        return redirect()->route('ustadz.presensi-kegiatan.index')->with('success', 'Presensi kegiatan berhasil dicatat.');
+        return redirect()->route('ustadz.kegiatan.show', $validated['kegiatan_pondok_id'])
+            ->with('success', $status === 'valid'
+                ? 'Presensi GPS valid. Absensi santri untuk kegiatan ini sudah terbuka.'
+                : 'Lokasi berada di luar radius pesantren. Presensi telah tercatat dan tidak dapat diulang hari ini.');
     }
 
     public function show(Request $request, int $id): View

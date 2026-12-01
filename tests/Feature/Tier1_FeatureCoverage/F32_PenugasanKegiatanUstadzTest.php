@@ -69,6 +69,33 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $this->assertCount(2, $ustadz->fresh()->kegiatanPondok);
     }
 
+    public function test_successful_assignment_names_activities_and_moves_ustadz_to_top(): void
+    {
+        $admin = $this->createAdmin();
+        $first = $this->createUstadz(['name' => 'Ustadz Sebelumnya']);
+        $updated = $this->createUstadz(['name' => 'Ustadz Terkini']);
+        $kegiatan = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kajian Pekanan',
+            'tingkatan' => 'semua',
+        ]);
+
+        $response = $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $updated->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+        ]);
+
+        $response->assertSessionHas('updated_ustadz_id', $updated->id)
+            ->assertSessionHas('assignment_ustadz_name', 'Ustadz Terkini')
+            ->assertSessionHas('assignment_kegiatan_names', ['Kajian Pekanan'])
+            ->assertSessionHas('success');
+
+        $page = $this->get(route('admin.penugasan-kegiatan.index'));
+        $page->assertOk()
+            ->assertSee('Ustadz Terkini')
+            ->assertSee('Kajian Pekanan')
+            ->assertSee('ring-blue-200', false)
+            ->assertSeeInOrder(['Ustadz Terkini', 'Ustadz Sebelumnya']);
+    }
+
     public function test_admin_can_sync_and_replace_assigned_activities(): void
     {
         $admin = $this->createAdmin();
