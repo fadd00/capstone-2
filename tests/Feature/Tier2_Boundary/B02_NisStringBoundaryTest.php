@@ -13,7 +13,7 @@ use Tests\TestCase;
  *
  * Source: dokum-cp1 §5.2 Q-ADM-06, Build Plan §4.1, §19 Change Log v2.0
  * Verifies NIS boundary constraints: 7-digit numeric string ('2026001'),
- * maximum 50 characters, 51 characters rejected, alphanumeric patterns,
+ * maximum 50 characters, 51 characters rejected, non-numeric NIS rejected,
  * uniqueness collision rejection, and empty/whitespace handling.
  */
 class B02_NisStringBoundaryTest extends TestCase
@@ -53,10 +53,10 @@ class B02_NisStringBoundaryTest extends TestCase
     public function test_maximum_50_character_nis_string_boundary_is_accepted(): void
     {
         $admin = $this->createAdmin();
-        $exact50CharsNis = str_repeat('A', 50);
+        $exact50CharsNis = str_repeat('5', 50);
 
         $payload = [
-            'nama' => 'Santri Batas Maksimal 50 Karakter',
+            'nama' => 'Santri Batas Maksimal Karakter',
             'nis' => $exact50CharsNis,
             'tingkatan' => 'aliyah',
             'kelas' => '10 IPA',
@@ -79,7 +79,7 @@ class B02_NisStringBoundaryTest extends TestCase
     public function test_exceeding_50_character_nis_string_is_rejected(): void
     {
         $admin = $this->createAdmin();
-        $exceeding51CharsNis = str_repeat('B', 51);
+        $exceeding51CharsNis = str_repeat('6', 51);
 
         $payload = [
             'nama' => 'Santri Kelebihan Karakter',
@@ -95,29 +95,22 @@ class B02_NisStringBoundaryTest extends TestCase
     }
 
     /**
-     * 4. Alphanumeric and formatted NIS with symbols (hyphens, slashes) is accepted.
+     * 4. NIS wajib angka: alphanumeric dan simbol ditolak.
      */
-    public function test_alphanumeric_and_symbolic_nis_strings_are_accepted(): void
+    public function test_non_numeric_nis_strings_are_rejected(): void
     {
         $admin = $this->createAdmin();
 
-        $testCases = [
-            'PPTQ-2026/001',
-            'TSA.2026-X',
-            'A123456789',
-        ];
-
-        foreach ($testCases as $index => $customNis) {
+        foreach (['PPTQ-2026/001', 'TSA.2026-X', 'A123456789', '2026 001'] as $customNis) {
             $payload = [
-                'nama' => "Santri Format Khusus {$index}",
+                'nama' => 'Santri Format Khusus',
                 'nis' => $customNis,
                 'tingkatan' => 'takhassus',
                 'kelas' => '1',
             ];
 
-            $response = $this->actingAs($admin)->post(route('admin.santri.store'), $payload);
-            $response->assertSessionHasNoErrors();
-            $this->assertDatabaseHas('santri', ['nis' => $customNis]);
+            $this->actingAs($admin)->post(route('admin.santri.store'), $payload)->assertSessionHasErrors(['nis']);
+            $this->assertDatabaseMissing('santri', ['nis' => $customNis]);
         }
     }
 
@@ -130,14 +123,14 @@ class B02_NisStringBoundaryTest extends TestCase
 
         Santri::create([
             'nama' => 'Santri Pertama',
-            'nis' => 'DUPLICATE-2026',
+            'nis' => '2026999',
             'tingkatan' => 'tsanawiyah',
             'kelas' => '7',
         ]);
 
         $payload = [
             'nama' => 'Santri Kedua Mencoba NIS Sama',
-            'nis' => 'DUPLICATE-2026',
+            'nis' => '2026999',
             'tingkatan' => 'tsanawiyah',
             'kelas' => '8',
         ];
@@ -150,7 +143,7 @@ class B02_NisStringBoundaryTest extends TestCase
         $this->expectException(QueryException::class);
         Santri::create([
             'nama' => 'Santri Ketiga Bypass Validation',
-            'nis' => 'DUPLICATE-2026',
+            'nis' => '2026999',
             'tingkatan' => 'tsanawiyah',
             'kelas' => '9',
         ]);

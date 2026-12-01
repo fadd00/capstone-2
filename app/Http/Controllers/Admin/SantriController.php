@@ -42,14 +42,7 @@ class SantriController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'nama' => ['required', 'string', 'max:255'],
-            'nis' => ['required', 'string', 'max:50', 'unique:santri,nis'],
-            'tingkatan' => ['required', 'in:tsanawiyah,aliyah,takhassus'],
-            'kelas' => ['nullable', 'string', 'max:50'],
-            'wali_murid_id' => ['nullable', Rule::in(User::whereHas('roles', fn ($q) => $q->where('name', 'wali_murid'))->pluck('id'))],
-            'tanggal_lahir' => ['nullable', 'date'],
-        ]);
+        $validated = $request->validate($this->rules(), $this->messages());
 
         $santri = new Santri($validated);
         if (! empty($validated['tanggal_lahir'])) {
@@ -80,14 +73,7 @@ class SantriController extends Controller
     {
         $santri = Santri::findOrFail($id);
 
-        $validated = $request->validate([
-            'nama' => ['required', 'string', 'max:255'],
-            'nis' => ['required', 'string', 'max:50', Rule::unique('santri', 'nis')->ignore($santri->id)],
-            'tingkatan' => ['required', 'in:tsanawiyah,aliyah,takhassus'],
-            'kelas' => ['nullable', 'string', 'max:50'],
-            'wali_murid_id' => ['nullable', Rule::in(User::whereHas('roles', fn ($q) => $q->where('name', 'wali_murid'))->pluck('id'))],
-            'tanggal_lahir' => ['nullable', 'date'],
-        ]);
+        $validated = $request->validate($this->rules($santri), $this->messages());
 
         $santri->fill($validated);
         if (! empty($validated['tanggal_lahir'])) {
@@ -110,5 +96,26 @@ class SantriController extends Controller
         $santri->delete();
 
         return redirect()->route('admin.santri.index')->with('success', 'Santri berhasil dihapus.');
+    }
+
+    private function rules(?Santri $santri = null): array
+    {
+        return [
+            'nama' => ['required', 'string', 'max:255', 'not_regex:/[0-9]/'],
+            'nis' => ['required', 'string', 'max:50', 'regex:/^[0-9]+$/', Rule::unique('santri', 'nis')->ignore($santri?->id)],
+            'tingkatan' => ['required', 'in:tsanawiyah,aliyah,takhassus'],
+            'kelas' => ['required', 'string', 'max:50'],
+            'wali_murid_id' => ['nullable', Rule::in(User::whereHas('roles', fn ($q) => $q->where('name', 'wali_murid'))->pluck('id'))],
+            'tanggal_lahir' => ['nullable', 'date'],
+        ];
+    }
+
+    private function messages(): array
+    {
+        return [
+            'nama.not_regex' => 'Nama santri tidak boleh mengandung angka.',
+            'nis.regex' => 'NIS wajib berupa angka.',
+            'kelas.required' => 'Kelas wajib diisi.',
+        ];
     }
 }

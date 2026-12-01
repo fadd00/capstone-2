@@ -14,13 +14,13 @@
 
                     <div>
                         <x-input-label for="nama" value="Nama Lengkap" />
-                        <x-text-input id="nama" name="nama" type="text" autocomplete="name" class="mt-1 block w-full" :value="old('nama', $santri->nama)" required autofocus />
+                        <x-text-input id="nama" name="nama" type="text" autocomplete="name" pattern="[^0-9]+" title="Nama tidak boleh mengandung angka" class="mt-1 block w-full" :value="old('nama', $santri->nama)" required autofocus />
                         <x-input-error class="mt-2" :messages="$errors->get('nama')" />
                     </div>
 
                     <div>
                         <x-input-label for="nis" value="Nomor Induk Santri (NIS)" />
-                        <x-text-input id="nis" name="nis" type="text" inputmode="numeric" autocorrect="off" spellcheck="false" class="mt-1 block w-full" :value="old('nis', $santri->nis)" required />
+                        <x-text-input id="nis" name="nis" type="text" inputmode="numeric" pattern="[0-9]+" title="NIS wajib berupa angka" autocorrect="off" spellcheck="false" class="mt-1 block w-full" :value="old('nis', $santri->nis)" required />
                         <x-input-error class="mt-2" :messages="$errors->get('nis')" />
                     </div>
 
@@ -36,7 +36,7 @@
 
                     <div>
                         <x-input-label for="kelas" value="Kelas" />
-                        <x-text-input id="kelas" name="kelas" type="text" class="mt-1 block w-full" :value="old('kelas', $santri->kelas)" />
+                        <x-text-input id="kelas" name="kelas" type="text" class="mt-1 block w-full" :value="old('kelas', $santri->kelas)" required />
                         <x-input-error class="mt-2" :messages="$errors->get('kelas')" />
                     </div>
 
