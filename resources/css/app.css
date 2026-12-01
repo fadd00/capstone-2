@@ -236,7 +236,8 @@
 }
 
 /* Consistent surfaces, controls, tables, and data-heavy pages */
-.app-main [class~="bg-white"][class*="border"]:not(.dashboard-card):not(.dashboard-record):not(.dashboard-panel) {
+/* .peer ~ *: pilihan checkbox/radio bergaya kartu, warnanya diatur peer-checked */
+.app-main [class~="bg-white"][class*="border"]:not(.dashboard-card):not(.dashboard-record):not(.dashboard-panel):not(.peer ~ *) {
     background-color: rgb(255 255 255 / 0.95);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
