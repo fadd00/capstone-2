@@ -44,7 +44,7 @@
                                                                    name="santri_ids[]"
                                                                    value="{{ $santri->id }}"
                                                                    {{ $ustadz->santriBinaan->contains($santri->id) ? 'checked' : '' }}
-                                                                   class="rounded border-gray-300 text-emerald-700 shadow-sm focus:ring-emerald-600">
+                                                                   class="h-5 w-5 shrink-0 rounded border-gray-400 text-emerald-700 shadow-sm focus:ring-emerald-600">
                                                             <span class="ms-2 text-gray-700">{{ $santri->nama }} <span class="text-xs text-gray-500">({{ $santri->nis }})</span></span>
                                                         </label>
                                                     @endforeach

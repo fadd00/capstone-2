@@ -324,7 +324,7 @@
     --tw-ring-color: rgb(37 99 235 / 0.2);
 }
 
-.app-main input:read-only:not([type="hidden"]) {
+.app-main input:read-only:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]) {
     background-color: #eff6ff;
     border-color: #bfdbfe;
     color: #1e3a8a;
