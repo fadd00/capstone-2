@@ -38,7 +38,6 @@
                         <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                             <div><dt class="text-xs text-emerald-700">Tanggal</dt><dd class="font-medium">{{ $todaySession->tanggal?->format('d/m/Y') ?? '-' }}</dd></div>
                             <div><dt class="text-xs text-emerald-700">Waktu Check-in</dt><dd class="font-medium">{{ substr($todaySession->jam_mulai, 0, 5) }} WIB</dd></div>
-                            <div><dt class="text-xs text-emerald-700">Koordinat GPS</dt><dd class="font-mono">{{ $todaySession->latitude ?? '-' }}, {{ $todaySession->longitude ?? '-' }}</dd></div>
                             <div>
                                 <dt class="text-xs text-emerald-700">Validasi Lokasi</dt>
                                 <dd class="font-semibold {{ $validCheckIn ? 'text-emerald-900' : 'text-amber-900' }}">

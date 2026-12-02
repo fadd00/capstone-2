@@ -130,4 +130,24 @@ class GeolocationServiceTest extends TestCase
         // Allow ±10m tolerance around international nautical mile standard (1852m)
         $this->assertEqualsWithDelta(1852.0, $distance, 15.0, 'One minute of latitude must approximate 1852 meters.');
     }
+
+    public function test_four_geofence_points_are_spaced_300m_from_base_and_evaluated_by_nearest_distance(): void
+    {
+        $points = $this->service->geofencePoints($this->pesantrenLat, $this->pesantrenLng);
+
+        $this->assertCount(4, $points);
+        $this->assertEqualsWithDelta(0.0, $this->service->calculateDistance($this->pesantrenLat, $this->pesantrenLng, $points[0]['lat'], $points[0]['lng']), 0.01);
+
+        foreach (array_slice($points, 1) as $point) {
+            $offset = $this->service->calculateDistance($this->pesantrenLat, $this->pesantrenLng, $point['lat'], $point['lng']);
+            $this->assertEqualsWithDelta(300.0, $offset, 1.0);
+            $this->assertEquals('valid', $this->service->determineStatus(
+                $this->service->nearestDistance($point['lat'], $point['lng'], $this->pesantrenLat, $this->pesantrenLng),
+                $this->radiusMeters
+            ));
+        }
+
+        $farDistance = $this->service->nearestDistance($this->pesantrenLat + 0.008, $this->pesantrenLng + 0.008, $this->pesantrenLat, $this->pesantrenLng);
+        $this->assertEquals('invalid', $this->service->determineStatus($farDistance, $this->radiusMeters));
+    }
 }

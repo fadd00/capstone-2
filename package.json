@@ -4,7 +4,8 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "dev:all": "concurrently -c \"#93c5fd,#fdba74\" \"php artisan serve\" \"npm run dev\" --names=server,vite --kill-others-on-fail"
+        "dev:all": "concurrently -c \"#93c5fd,#fdba74\" \"php artisan serve\" \"npm run dev\" --names=server,vite --kill-others-on-fail",
+        "tunnel": "node -e \"require('fs').rmSync('public/hot',{force:true})\" && npm run build && concurrently -c \"#93c5fd,#f97316\" \"php artisan serve --host=127.0.0.1 --port=8080\" \"npx --yes cloudflared tunnel --url http://127.0.0.1:8080\" --names=server,tunnel --kill-others-on-fail"
     },
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.2",

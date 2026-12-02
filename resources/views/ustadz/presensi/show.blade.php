@@ -38,10 +38,6 @@
                         <dd class="text-base text-gray-800">{{ $session->jam_mulai }} {{ $session->jam_selesai ? '- ' . $session->jam_selesai : '' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-gray-500 uppercase">Koordinat GPS</dt>
-                        <dd class="text-sm font-mono text-gray-700">{{ $session->latitude }}, {{ $session->longitude }}</dd>
-                    </div>
-                    <div>
                         <dt class="text-xs text-gray-500 uppercase">Ustadz Pengampu</dt>
                         <dd class="text-base text-gray-800">{{ $session->ustadz->name ?? '-' }}</dd>
                     </div>

@@ -284,21 +284,29 @@ function initGeolocationButtons() {
             }
 
             button.disabled = true;
-            announce('Mengambil koordinat lokasi...');
+            announce('Mengambil lokasi GPS...');
 
             navigator.geolocation.getCurrentPosition(
                 (position) => {
                     latInput.value = position.coords.latitude.toFixed(7);
                     lngInput.value = position.coords.longitude.toFixed(7);
                     button.disabled = false;
-                    announce('Koordinat lokasi berhasil diperbarui.');
+                    announce('Lokasi GPS berhasil diambil.');
                 },
                 (error) => {
                     button.disabled = false;
-                    announce(`Gagal mengambil koordinat: ${error.message}`, true);
+                    announce(`Gagal mengambil lokasi: ${error.message}`, true);
                 },
                 { enableHighAccuracy: true, timeout: 10000 }
             );
+        });
+
+        button.closest('form')?.addEventListener('submit', (event) => {
+            if (!latInput.value || !lngInput.value) {
+                event.preventDefault();
+                announce('Ambil lokasi GPS terlebih dahulu sebelum check-in.', true);
+                button.focus();
+            }
         });
     });
 }
@@ -372,7 +380,9 @@ function initCheckinCamera() {
         }
         stop();
         try {
-            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 1600 } }, audio: false });
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: facingMode }, width: { ideal: 1600 } }, audio: false })
+                .catch(() => navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facingMode }, width: { ideal: 1600 } }, audio: false }))
+                .catch(() => navigator.mediaDevices.getUserMedia({ video: true, audio: false }));
         } catch (error) {
             status.textContent = error?.name === 'NotAllowedError'
                 ? 'Akses kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser, lalu coba lagi.'
@@ -380,6 +390,9 @@ function initCheckinCamera() {
             return;
         }
         video.srcObject = stream;
+        await video.play().catch(() => {});
+        const switchBtn = $('camera-switch');
+        if (switchBtn) switchBtn.textContent = facingMode === 'user' ? 'Kamera Belakang' : 'Kamera Depan';
         openBtn.classList.add('hidden');
         container.classList.add('hidden');
         live.classList.remove('hidden');

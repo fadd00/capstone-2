@@ -117,11 +117,11 @@ class PresensiUstadzController extends Controller
             $distance = 0.0;
             $status = 'valid';
         } else {
-            $distance = $this->geoService->calculateDistance(
-                (float) config('services.pesantren.lat', GeolocationService::PESANTREN_LAT),
-                (float) config('services.pesantren.lng', GeolocationService::PESANTREN_LNG),
+            $distance = $this->geoService->nearestDistance(
                 (float) $validated['latitude'],
-                (float) $validated['longitude']
+                (float) $validated['longitude'],
+                (float) config('services.pesantren.lat', GeolocationService::PESANTREN_LAT),
+                (float) config('services.pesantren.lng', GeolocationService::PESANTREN_LNG)
             );
 
             $status = $this->geoService->determineStatus(

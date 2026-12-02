@@ -58,22 +58,13 @@
             </p>
         @endif
         <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
-            <legend class="text-sm font-semibold text-gray-700">Koordinat Geolocation GPS</legend>
+            <legend class="text-sm font-semibold text-gray-700">Lokasi GPS</legend>
             <button type="button" data-geo-trigger data-geo-lat="latitude" data-geo-lng="longitude" data-geo-status="geo-status" class="text-xs px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-md border border-gray-300 font-medium">Ambil Lokasi Sekarang</button>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-                <x-input-label for="latitude" value="Latitude" />
-                <x-text-input id="latitude" name="latitude" type="text" inputmode="decimal" readonly class="mt-1 block w-full font-mono text-sm" required />
-                <x-input-error class="mt-2" :messages="$errors->get('latitude')" />
-            </div>
-            <div>
-                <x-input-label for="longitude" value="Longitude" />
-                <x-text-input id="longitude" name="longitude" type="text" inputmode="decimal" readonly class="mt-1 block w-full font-mono text-sm" required />
-                <x-input-error class="mt-2" :messages="$errors->get('longitude')" />
-            </div>
-        </div>
-        <p id="geo-status" role="status" aria-live="polite" class="text-xs text-gray-600 mt-2">Batas toleransi radius geofence: 150 meter dari titik pusat pesantren.</p>
+        <input id="latitude" name="latitude" type="hidden" value="{{ old('latitude') }}">
+        <input id="longitude" name="longitude" type="hidden" value="{{ old('longitude') }}">
+        <x-input-error class="mt-2" :messages="$errors->get('latitude') ?: $errors->get('longitude')" />
+        <p id="geo-status" role="status" aria-live="polite" class="text-xs text-gray-600 mt-2">Klik "Ambil Lokasi Sekarang" sebelum check-in (radius {{ (int) config('services.pesantren.radius', 150) }} meter dari 4 titik area pesantren).</p>
     </fieldset>
 
     <fieldset class="border-t pt-4">
