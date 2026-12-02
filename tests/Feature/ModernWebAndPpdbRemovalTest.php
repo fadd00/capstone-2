@@ -52,6 +52,7 @@ class ModernWebAndPpdbRemovalTest extends TestCase
         $this->assertStringContainsString("frame-ancestors 'none'", (string) $response->headers->get('Content-Security-Policy'));
         $this->assertStringContainsString("img-src 'self' data: blob:", (string) $response->headers->get('Content-Security-Policy'));
         $this->assertStringContainsString('geolocation=(self)', (string) $response->headers->get('Permissions-Policy'));
+        $this->assertStringContainsString('camera=(self)', (string) $response->headers->get('Permissions-Policy'));
 
         $response->assertSee('<html lang="id">', false);
         $response->assertSee('class="skip-link"', false);

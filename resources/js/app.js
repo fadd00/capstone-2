@@ -340,68 +340,92 @@ function initServerCheckinClock() {
     window.setInterval(updateClock, 1000);
 }
 
-function initCheckinPhotoPreview() {
+// Foto bukti check-in wajib dari kamera live (getUserMedia), bukan dari galeri/file.
+// Jepretan diperkecil ke JPEG <= 1600px lalu dimasukkan ke input file tersembunyi.
+function initCheckinCamera() {
     const input = document.querySelector('[data-checkin-photo]');
-    const container = document.querySelector('[data-photo-preview-container]');
-    const preview = document.querySelector('[data-photo-preview]');
-    const retake = document.querySelector('[data-photo-retake]');
-    if (!(input instanceof HTMLInputElement) || !container || !(preview instanceof HTMLImageElement) || !retake) return;
+    const root = document.querySelector('[data-camera]');
+    if (!(input instanceof HTMLInputElement) || !root) return;
 
+    const $ = (name) => root.querySelector(`[data-${name}]`);
+    const openBtn = $('camera-open');
+    const live = $('camera-live');
+    const video = $('camera-video');
+    const container = $('photo-preview-container');
+    const preview = $('photo-preview');
+    const status = $('camera-status');
+    let stream = null;
+    let facingMode = 'environment';
     let previewUrl = null;
 
-    const clearPhoto = () => {
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
-        previewUrl = null;
-        preview.removeAttribute('src');
-        input.value = '';
-        container.classList.add('hidden');
+    const stop = () => {
+        stream?.getTracks().forEach((track) => track.stop());
+        stream = null;
+        video.srcObject = null;
     };
 
-    // Foto kamera HP sering > 2 MB (batas server & upload_max_filesize PHP); perkecil dulu di browser.
-    const MAX_BYTES = 1.5 * 1024 * 1024;
-    const MAX_SIDE = 1600;
-    const shrink = async (file) => {
-        if (file.size <= MAX_BYTES || typeof createImageBitmap !== 'function') return file;
-        try {
-            const bitmap = await createImageBitmap(file);
-            const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(bitmap.width * scale);
-            canvas.height = Math.round(bitmap.height * scale);
-            canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
-            if (!blob || blob.size >= file.size) return file;
-            return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
-        } catch {
-            return file; // gagal memproses: kirim apa adanya, server tetap memvalidasi ukuran
-        }
-    };
-
-    input.addEventListener('change', async () => {
-        let photo = input.files?.[0];
-        if (!photo) {
-            clearPhoto();
+    const open = async () => {
+        status.textContent = '';
+        if (!navigator.mediaDevices?.getUserMedia) {
+            status.textContent = 'Browser tidak mendukung kamera. Gunakan Chrome/Safari terbaru melalui HTTPS.';
             return;
         }
-
-        const smaller = await shrink(photo);
-        if (smaller !== photo) {
-            const files = new DataTransfer();
-            files.items.add(smaller);
-            input.files = files.files;
-            photo = smaller;
+        stop();
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 1600 } }, audio: false });
+        } catch (error) {
+            status.textContent = error?.name === 'NotAllowedError'
+                ? 'Akses kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser, lalu coba lagi.'
+                : 'Kamera tidak dapat dibuka. Pastikan perangkat memiliki kamera dan tidak sedang dipakai aplikasi lain.';
+            return;
         }
+        video.srcObject = stream;
+        openBtn.classList.add('hidden');
+        container.classList.add('hidden');
+        live.classList.remove('hidden');
+    };
 
+    const shoot = async () => {
+        if (!stream || !video.videoWidth) return;
+        const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+        if (!blob) return;
+
+        const files = new DataTransfer();
+        files.items.add(new File([blob], `checkin-${Date.now()}.jpg`, { type: 'image/jpeg' }));
+        input.files = files.files;
+
+        stop();
         if (previewUrl) URL.revokeObjectURL(previewUrl);
-        previewUrl = URL.createObjectURL(photo);
+        previewUrl = URL.createObjectURL(blob);
         preview.src = previewUrl;
+        live.classList.add('hidden');
         container.classList.remove('hidden');
+        status.textContent = '';
+    };
+
+    openBtn.addEventListener('click', open);
+    $('photo-retake').addEventListener('click', () => {
+        input.value = '';
+        open();
+    });
+    $('camera-shoot').addEventListener('click', shoot);
+    $('camera-switch').addEventListener('click', () => {
+        facingMode = facingMode === 'environment' ? 'user' : 'environment';
+        open();
     });
 
-    retake.addEventListener('click', () => {
-        clearPhoto();
-        input.click();
+    input.form?.addEventListener('submit', (event) => {
+        if (input.files?.length) return;
+        event.preventDefault();
+        status.textContent = 'Ambil foto bukti kehadiran dari kamera terlebih dahulu.';
+        openBtn.focus();
     });
+    window.addEventListener('pagehide', stop);
 }
 
 // Form santri/kegiatan: pilihan kelas hanya untuk tingkatan terpilih; takhassus/mahasiswa tanpa kelas.
@@ -636,7 +660,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPasswordToggles();
     initGeolocationButtons();
     initServerCheckinClock();
-    initCheckinPhotoPreview();
+    initCheckinCamera();
     initTahfidzRange();
     initKelasSelect();
     initPageAnimations();

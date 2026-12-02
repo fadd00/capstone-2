@@ -78,13 +78,25 @@
 
     <fieldset class="border-t pt-4">
         <x-input-label for="foto_bukti" value="Foto Bukti Kehadiran" />
-        <p class="mt-1 text-xs text-gray-600">Ambil foto kondisi/kegiatan saat berada di lokasi pesantren (maksimum 2 MB).</p>
-        <input id="foto_bukti" name="foto_bukti" type="file" accept="image/*" capture="environment" data-checkin-photo required class="mt-2 block w-full text-sm text-gray-700 file:mr-4 file:rounded-md file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:font-semibold file:text-emerald-700 hover:file:bg-emerald-100">
-        <x-input-error class="mt-2" :messages="$errors->get('foto_bukti')" />
-        <div data-photo-preview-container class="mt-3 hidden">
-            <img data-photo-preview alt="Pratinjau foto bukti kehadiran" class="max-h-72 rounded-md border border-gray-200 object-contain">
-            <button type="button" data-photo-retake class="mt-2 rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">Ulangi Foto</button>
+        <p class="mt-1 text-xs text-gray-600">Ambil foto langsung dari kamera saat berada di lokasi pesantren. Foto dari galeri/file tidak dapat dipakai.</p>
+        {{-- Diisi oleh JS dari jepretan kamera (initCheckinCamera); tidak bisa dipilih manual. --}}
+        <input id="foto_bukti" name="foto_bukti" type="file" accept="image/jpeg" data-checkin-photo hidden>
+        <div data-camera class="mt-2 space-y-2">
+            <button type="button" data-camera-open class="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Buka Kamera</button>
+            <div data-camera-live class="hidden space-y-2">
+                <video data-camera-video autoplay playsinline muted class="max-h-72 w-full rounded-md border border-gray-200 bg-black object-contain"></video>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" data-camera-shoot class="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Ambil Foto</button>
+                    <button type="button" data-camera-switch class="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Ganti Kamera</button>
+                </div>
+            </div>
+            <div data-photo-preview-container class="hidden">
+                <img data-photo-preview alt="Pratinjau foto bukti kehadiran" class="max-h-72 rounded-md border border-gray-200 object-contain">
+                <button type="button" data-photo-retake class="mt-2 rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">Ulangi Foto</button>
+            </div>
+            <p data-camera-status role="status" aria-live="polite" class="text-xs text-red-700"></p>
         </div>
+        <x-input-error class="mt-2" :messages="$errors->get('foto_bukti')" />
     </fieldset>
 
     <div class="flex items-center gap-4 pt-4">

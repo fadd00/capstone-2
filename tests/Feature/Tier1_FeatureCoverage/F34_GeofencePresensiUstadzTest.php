@@ -60,7 +60,8 @@ class F34_GeofencePresensiUstadzTest extends TestCase
         $responseCreate = $this->actingAs($ustadz)->get(route('ustadz.presensi-kegiatan.create'));
         $responseCreate->assertOk()
             ->assertSee('enctype="multipart/form-data"', false)
-            ->assertSee('capture="environment"', false)
+            ->assertSee('data-camera-open', false)
+            ->assertDontSee('capture=', false)
             ->assertSee('readonly', false)
             ->assertDontSee('name="tanggal"', false)
             ->assertDontSee('name="hari"', false)
