@@ -70,7 +70,7 @@
                                 <form method="POST" action="{{ route('logout') }}">
                                     @csrf
                                     <button type="submit"
-                                            class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100 transition duration-150 ease-in-out">
+                                            class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 ring-1 ring-transparent transition-all duration-150 hover:bg-red-600 hover:text-white hover:shadow-md hover:shadow-red-950/40 hover:ring-red-400/50 focus-visible:bg-red-600 focus-visible:text-white focus-visible:shadow-md focus-visible:shadow-red-950/40 focus-visible:ring-red-400/50">
                                         {{ __('Keluar') }}
                                     </button>
                                 </form>

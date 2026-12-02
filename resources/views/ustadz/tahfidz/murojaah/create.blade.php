@@ -47,9 +47,13 @@
                         </div>
 
                         <div class="flex items-center pt-6">
-                            <label for="status_selesai" class="inline-flex items-center">
-                                <input id="status_selesai" type="checkbox" name="status_selesai" value="1" {{ old('status_selesai') ? 'checked' : '' }} class="rounded border-gray-300 text-emerald-700 shadow-sm focus:ring-emerald-600">
-                                <span class="ms-2 text-sm text-gray-700 font-medium">Lancar / Selesai Murojaah</span>
+                            <label for="status_selesai" class="relative block cursor-pointer">
+                                <input id="status_selesai" type="checkbox" name="status_selesai" value="1" {{ old('status_selesai') ? 'checked' : '' }} class="peer sr-only">
+                                <span class="flex min-h-11 items-center rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-2 pe-12 text-sm font-medium text-slate-600 transition-all duration-150 hover:border-blue-300 hover:bg-blue-50/30 peer-checked:border-blue-600 peer-checked:bg-gradient-to-r peer-checked:from-blue-50 peer-checked:to-indigo-50/80 peer-checked:text-blue-950 peer-checked:ring-1 peer-checked:ring-blue-600/20 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500">Lancar / Selesai Murojaah</span>
+                                <span aria-hidden="true" class="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border border-slate-300 bg-white transition-all duration-150 peer-checked:hidden"></span>
+                                <svg class="absolute right-4 top-1/2 hidden h-5 w-5 -translate-y-1/2 rounded-full bg-blue-600 p-1 text-white shadow-sm peer-checked:block" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.07 7.13a1 1 0 0 1-1.42.006l-3.93-3.87a1 1 0 1 1 1.404-1.426l3.22 3.17 6.376-6.43a1 1 0 0 1 1.414.006Z" clip-rule="evenodd" />
+                                </svg>
                             </label>
                         </div>
                     </div>

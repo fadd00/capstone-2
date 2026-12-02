@@ -49,10 +49,15 @@
                         </thead>
                         <tbody class="divide-y divide-gray-200">
                             @forelse($ustadzList as $ustadz)
-                                <tr class="{{ (int) $updatedUstadzId === $ustadz->id ? 'bg-blue-50 ring-2 ring-inset ring-blue-200' : '' }}">
+                                <tr x-data="{ selectedCount: {{ $ustadz->kegiatanPondok->count() }} }"
+                                    x-on:change="selectedCount = $el.querySelectorAll('input[type=checkbox]:checked').length"
+                                    class="assignment-row border border-slate-200/80 rounded-xl bg-white/95 shadow-sm transition-colors hover:border-blue-200 {{ (int) $updatedUstadzId === $ustadz->id ? 'ring-2 ring-inset ring-blue-200' : '' }}">
                                     <td data-label="Ustadz Pengampu" class="px-6 py-4 whitespace-nowrap font-medium text-gray-900 align-top">
                                         {{ $ustadz->name }}
                                         <p class="text-xs text-gray-500">{{ $ustadz->email }}</p>
+                                        <p class="mt-2 inline-flex items-center gap-1 rounded-full border border-amber-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-900 shadow-sm" aria-live="polite">
+                                            <span x-text="selectedCount + ' Kegiatan Ditugaskan'">{{ $ustadz->kegiatanPondok->count() }} Kegiatan Ditugaskan</span>
+                                        </p>
                                     </td>
                                     <td data-label="Kegiatan Ditugaskan" class="px-6 py-4 text-gray-600 align-top">
                                         <form id="form-kegiatan-{{ $ustadz->id }}" method="POST" action="{{ route('admin.penugasan-kegiatan.update', $ustadz->id) }}">
@@ -60,22 +65,27 @@
                                             @method('PUT')
                                             <fieldset>
                                                 <legend class="sr-only">Kegiatan untuk {{ $ustadz->name }}</legend>
-                                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-start">
+                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-start">
                                                     @foreach($kegiatanList as $kegiatan)
-                                                        <label for="keg-{{ $ustadz->id }}-{{ $kegiatan->id }}" class="relative block cursor-pointer text-sm focus-within:ring-2 focus-within:ring-blue-500">
+                                                        <div class="group relative">
                                                             <input id="keg-{{ $ustadz->id }}-{{ $kegiatan->id }}"
                                                                    type="checkbox"
                                                                    name="kegiatan_ids[]"
                                                                    value="{{ $kegiatan->id }}"
                                                                    {{ $ustadz->kegiatanPondok->contains($kegiatan->id) ? 'checked' : '' }}
-                                                                   class="peer sr-only">
-                                                            <span class="flex min-h-11 items-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-gray-700 transition hover:border-blue-400 hover:bg-blue-50 peer-checked:border-blue-700 peer-checked:bg-blue-50 peer-checked:font-semibold peer-checked:text-blue-900">
-                                                                {{ $kegiatan->nama_kegiatan }} ({{ strtoupper($kegiatan->tingkatan) }})
-                                                            </span>
-                                                            <svg class="absolute right-3 top-1/2 hidden h-5 w-5 -translate-y-1/2 text-blue-700 peer-checked:block" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                                                <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.78-9.97a.75.75 0 0 0-1.06-1.06l-3.47 3.47-1.47-1.47a.75.75 0 0 0-1.06 1.06l2 2a.75.75 0 0 0 1.06 0l4-4Z" clip-rule="evenodd" />
-                                                            </svg>
-                                                        </label>
+                                                                   class="sr-only peer">
+                                                            <label for="keg-{{ $ustadz->id }}-{{ $kegiatan->id }}" class="assignment-choice flex min-h-14 cursor-pointer select-none items-center justify-between gap-3 rounded-xl border-2 border-slate-200/90 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-700 transition-all duration-200 hover:border-blue-400/80 hover:bg-blue-50/40 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-checked:border-blue-600 peer-checked:border-s-4 peer-checked:border-s-amber-400 peer-checked:bg-gradient-to-r peer-checked:from-blue-50 peer-checked:via-sky-50/80 peer-checked:to-indigo-50/70 peer-checked:font-semibold peer-checked:text-blue-950 peer-checked:ring-2 peer-checked:ring-blue-500/20 peer-checked:shadow-sm">
+                                                                <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                                                    <span class="assignment-choice-title truncate font-medium group-has-[:checked]:font-semibold group-has-[:checked]:text-blue-950">{{ $kegiatan->nama_kegiatan }}</span>
+                                                                    <span class="assignment-choice-badge inline-flex shrink-0 items-center rounded-full bg-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-600 transition-colors group-has-[:checked]:bg-blue-100 group-has-[:checked]:text-blue-800">({{ strtoupper($kegiatan->tingkatan) }})</span>
+                                                                </span>
+                                                                <span class="assignment-choice-indicator flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 bg-white transition-colors group-hover:border-blue-400 group-has-[:checked]:scale-105 group-has-[:checked]:border-blue-600 group-has-[:checked]:bg-gradient-to-br group-has-[:checked]:from-blue-600 group-has-[:checked]:to-blue-800 group-has-[:checked]:text-white group-has-[:checked]:shadow-sm" aria-hidden="true">
+                                                                    <svg class="h-3.5 w-3.5 scale-50 text-white opacity-0 transition-all group-has-[:checked]:scale-100 group-has-[:checked]:opacity-100" viewBox="0 0 20 20" fill="currentColor">
+                                                                        <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.07 7.13a1 1 0 0 1-1.42.006l-3.93-3.87a1 1 0 1 1 1.404-1.426l3.22 3.17 6.376-6.43a1 1 0 0 1 1.414.006Z" clip-rule="evenodd" />
+                                                                    </svg>
+                                                                </span>
+                                                            </label>
+                                                        </div>
                                                     @endforeach
                                                 </div>
                                             </fieldset>

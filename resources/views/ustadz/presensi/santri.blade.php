@@ -63,14 +63,15 @@
                                             <fieldset class="inline-flex flex-wrap justify-end sm:justify-center gap-4">
                                                 <legend class="sr-only">Status kehadiran {{ $santri->nama }}</legend>
                                                 @foreach(['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alpha' => 'Alpha'] as $statusKey => $label)
-                                                    <label for="status-{{ $santri->id }}-{{ $statusKey }}" class="inline-flex items-center text-xs">
+                                                    @php($pillColors = ['hadir' => 'peer-checked:border-emerald-600 peer-checked:bg-emerald-600 peer-checked:text-white', 'izin' => 'peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-checked:text-white', 'sakit' => 'peer-checked:border-amber-500 peer-checked:bg-amber-400 peer-checked:text-amber-950', 'alpha' => 'peer-checked:border-rose-600 peer-checked:bg-red-600 peer-checked:bg-rose-600 peer-checked:text-white'])
+                                                    <label for="status-{{ $santri->id }}-{{ $statusKey }}" class="cursor-pointer">
                                                         <input id="status-{{ $santri->id }}-{{ $statusKey }}"
                                                                type="radio"
                                                                name="presensi[{{ $santri->id }}]"
                                                                value="{{ $statusKey }}"
                                                                {{ $currentStatus === $statusKey ? 'checked' : '' }}
-                                                               class="text-emerald-700 border-gray-300 focus:ring-emerald-600">
-                                                        <span class="ms-1.5 text-gray-700">{{ $label }}</span>
+                                                               class="peer sr-only">
+                                                        <span class="inline-flex min-w-16 items-center justify-center rounded-full border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-all duration-150 hover:border-blue-300 hover:bg-blue-50/30 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 {{ $pillColors[$statusKey] }}">{{ $label }}</span>
                                                     </label>
                                                 @endforeach
                                             </fieldset>

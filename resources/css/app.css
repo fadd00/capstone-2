@@ -119,6 +119,7 @@
 
 .app-sidebar .app-nav-link {
     color: #dbeafe;
+    border-inline-start: 4px solid transparent;
 }
 
 .app-sidebar .app-nav-link:hover {
@@ -128,12 +129,14 @@
 
 .app-sidebar .app-nav-link[aria-current="page"] {
     background-color: rgb(147 197 253 / 0.2);
+    border-inline-start-color: #facc15;
     color: #eff6ff;
-    box-shadow: inset 3px 0 0 #93c5fd, inset 0 0 0 1px rgb(191 219 254 / 0.2);
+    box-shadow: inset 0 0 0 1px rgb(191 219 254 / 0.2);
 }
 
-.app-sidebar .app-nav-link .bg-blue-600 {
-    background-color: #bfdbfe;
+.app-sidebar .app-nav-link[aria-current="page"] > span:first-child {
+    background-color: #facc15;
+    box-shadow: 0 0 8px rgb(250 204 21 / 0.5);
 }
 
 .app-sidebar .app-nav-link .bg-slate-300 {
@@ -150,7 +153,7 @@
 }
 
 .app-nav-link[aria-current="page"] {
-    box-shadow: inset 3px 0 0 #2563eb;
+    border-inline-start-color: #facc15;
 }
 
 .app-topbar {
@@ -161,8 +164,17 @@
 }
 
 .app-sidebar .app-sidebar-logout:hover {
-    background-color: rgb(239 68 68 / 0.2);
+    background-color: #dc2626;
     color: #ffffff;
+    box-shadow: 0 4px 10px rgb(2 6 23 / 0.4);
+    outline: 1px solid rgb(248 113 113 / 0.5);
+}
+
+.app-sidebar .app-sidebar-logout:focus-visible {
+    background-color: #dc2626;
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgb(2 6 23 / 0.4);
+    outline: 1px solid rgb(248 113 113 / 0.5);
 }
 
 #app-shell {
@@ -823,3 +835,87 @@ dialog.app-dialog::backdrop {
 .logo-on-light {
     filter: drop-shadow(0 0 0.5px rgb(23 37 84 / 0.9)) drop-shadow(0 1px 1px rgb(23 37 84 / 0.35));
 }
+
+/* Consistent royal-blue controls for inputs that are not hidden peer controls. */
+input[type="checkbox"]:not(.peer) {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    flex: none;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.375rem;
+    background-color: #ffffff;
+    color: #ffffff;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+input[type="checkbox"]:not(.peer)::before {
+    inline-size: 0.35rem;
+    block-size: 0.6rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    content: "";
+    transform: translateY(-1px) rotate(45deg) scale(0);
+    transition: transform 120ms ease;
+}
+
+input[type="checkbox"]:not(.peer):checked {
+    border-color: #2563eb;
+    background-color: #2563eb;
+}
+
+input[type="checkbox"]:not(.peer):checked::before {
+    transform: translateY(-1px) rotate(45deg) scale(1);
+}
+
+input[type="checkbox"]:not(.peer):focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+input[type="radio"]:not(.peer) {
+    appearance: none;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    flex: none;
+    border: 1px solid #cbd5e1;
+    border-radius: 50%;
+    background-color: #ffffff;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+input[type="radio"]:not(.peer):checked {
+    border-color: #2563eb;
+    background: radial-gradient(circle, #ffffff 0 0.2rem, #2563eb 0.22rem);
+}
+
+input[type="radio"]:not(.peer):focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.assignment-row > td {
+    border-block: 1px solid rgb(226 232 240 / 0.8);
+    background-color: rgb(255 255 255 / 0.95);
+    transition: border-color 200ms ease, background-color 200ms ease;
+}
+
+.assignment-row > td:first-child {
+    border-inline-start: 1px solid rgb(226 232 240 / 0.8);
+    border-start-start-radius: 0.75rem;
+    border-end-start-radius: 0.75rem;
+}
+
+.assignment-row > td:last-child {
+    border-inline-end: 1px solid rgb(226 232 240 / 0.8);
+    border-start-end-radius: 0.75rem;
+    border-end-end-radius: 0.75rem;
+}
+
+.assignment-row:hover > td {
+    border-color: #bfdbfe;
+    background-color: rgb(239 246 255 / 0.35);
+}
+

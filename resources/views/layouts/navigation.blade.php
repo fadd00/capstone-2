@@ -98,8 +98,8 @@
                         <li>
                             <a href="{{ route($item['route']) }}"
                                @if ($item['active']) aria-current="page" @endif
-                               class="app-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl transition {{ $item['active'] ? 'bg-blue-50 text-blue-900 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-900' }}">
-                                <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full {{ $item['active'] ? 'bg-blue-600' : 'bg-slate-300' }}"></span>
+                               class="app-nav-link flex items-center gap-3 border-s-4 {{ $item['active'] ? 'border-amber-400' : 'border-transparent' }} px-3 py-2.5 rounded-xl transition {{ $item['active'] ? 'bg-blue-50 text-blue-900 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-900' }}">
+                                <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full {{ $item['active'] ? 'bg-amber-400' : 'bg-slate-300' }}"></span>
                                 {{ $item['label'] }}
                             </a>
                         </li>
@@ -126,7 +126,7 @@
                 <button type="submit"
                         title="Keluar"
                         aria-label="Keluar"
-                        class="app-sidebar-logout shrink-0 rounded-lg p-2 text-blue-100 transition hover:bg-red-500/20 hover:text-white">
+                        class="app-sidebar-logout shrink-0 rounded-lg p-2 text-blue-100 ring-1 ring-transparent transition-all duration-150 hover:bg-red-600 hover:text-white hover:shadow-md hover:shadow-red-950/40 hover:ring-red-400/50 focus-visible:bg-red-600 focus-visible:text-white focus-visible:shadow-md focus-visible:shadow-red-950/40 focus-visible:ring-red-400/50">
                     <svg class="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.75 8.25V5.625A2.625 2.625 0 0 0 13.125 3h-6A2.625 2.625 0 0 0 4.5 5.625v12.75A2.625 2.625 0 0 0 7.125 21h6a2.625 2.625 0 0 0 2.625-2.625V15.75m-4.5-3.75h9m0 0-3.75-3.75M20.25 12l-3.75 3.75" />
                     </svg>
