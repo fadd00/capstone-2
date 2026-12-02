@@ -38,6 +38,7 @@
                                 <option value="tsanawiyah" {{ request('tingkatan') == 'tsanawiyah' ? 'selected' : '' }}>Tsanawiyah</option>
                                 <option value="aliyah" {{ request('tingkatan') == 'aliyah' ? 'selected' : '' }}>Aliyah</option>
                                 <option value="takhassus" {{ request('tingkatan') == 'takhassus' ? 'selected' : '' }}>Takhassus</option>
+                                <option value="mahasiswa" {{ request('tingkatan') == 'mahasiswa' ? 'selected' : '' }}>Mahasiswa</option>
                             </select>
                         </div>
 
@@ -78,7 +79,7 @@
                                         {{ $presensi->presensiKegiatan?->tanggal ? \Carbon\Carbon::parse($presensi->presensiKegiatan->tanggal)->format('Y-m-d') : '-' }}
                                     </td>
                                     <td data-label="Santri" class="px-4 py-3 font-semibold text-gray-900">{{ $presensi->santri->nama ?? '-' }}</td>
-                                    <td data-label="Tingkatan / Kelas" class="px-4 py-3 text-xs">{{ strtoupper($presensi->santri->tingkatan ?? '-') }} / {{ $presensi->santri->kelas ?? '-' }}</td>
+                                    <td data-label="Tingkatan / Kelas" class="px-4 py-3 text-xs">{{ strtoupper($presensi->santri->tingkatan ?? '-') }} / {{ $presensi->santri?->kelas_label ?? "-" }}</td>
                                     <td data-label="Kegiatan Pondok" class="px-4 py-3 font-medium text-emerald-800">{{ $presensi->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-' }}</td>
                                     <td data-label="Ustadz Pengampu" class="px-4 py-3 text-xs text-gray-600">{{ $presensi->presensiKegiatan?->ustadz?->name ?? '-' }}</td>
                                     <td data-label="Status" class="px-4 py-3">

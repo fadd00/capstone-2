@@ -49,7 +49,8 @@ class F28_SantriCrudTest extends TestCase
             'nama' => 'Ahmad Fauzi',
             'nis' => '2026002',
             'tingkatan' => 'tsanawiyah',
-            'kelas' => '7B',
+            'kelas' => '7',
+            'jenis_kelamin' => 'putra',
             'wali_murid_id' => $wali->id,
             'tanggal_lahir' => '2012-08-20',
         ];
@@ -63,7 +64,8 @@ class F28_SantriCrudTest extends TestCase
             'nama' => 'Ahmad Fauzi',
             'nis' => '2026002',
             'tingkatan' => 'tsanawiyah',
-            'kelas' => '7B',
+            'kelas' => '7',
+            'jenis_kelamin' => 'putra',
             'wali_murid_id' => $wali->id,
             'tanggal_lahir' => '2012-08-20',
         ]);
@@ -104,7 +106,7 @@ class F28_SantriCrudTest extends TestCase
             'nama' => 'Zaid bin Tsabit',
             'nis' => '2026005',
             'tingkatan' => 'takhassus',
-            'kelas' => 'Takhassus 1',
+            'kelas' => null,
         ]);
 
         $responseShow = $this->actingAs($admin)->get(route('admin.santri.show', $santri->id));
@@ -130,7 +132,8 @@ class F28_SantriCrudTest extends TestCase
             'nama' => 'Fatimah Az-Zahra Al-Anshari',
             'nis' => '2026006',
             'tingkatan' => 'aliyah',
-            'kelas' => '11 IPA',
+            'kelas' => '11',
+            'jenis_kelamin' => 'putri',
         ];
 
         $response = $this->actingAs($admin)->put(route('admin.santri.update', $santri->id), $updatePayload);
@@ -141,7 +144,8 @@ class F28_SantriCrudTest extends TestCase
         $this->assertDatabaseHas('santri', [
             'id' => $santri->id,
             'nama' => 'Fatimah Az-Zahra Al-Anshari',
-            'kelas' => '11 IPA',
+            'kelas' => '11',
+            'jenis_kelamin' => 'putri',
         ]);
     }
 

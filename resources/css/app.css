@@ -689,13 +689,15 @@ dialog.app-dialog::backdrop {
         transition-behavior: allow-discrete;
     }
 
-    dialog.app-dialog[open] {
+    dialog.app-dialog[open],
+    dialog.app-dialog:popover-open {
         opacity: 1;
         transform: translateY(0) scale(1);
     }
 
     @starting-style {
-        dialog.app-dialog[open] {
+        dialog.app-dialog[open],
+        dialog.app-dialog:popover-open {
             opacity: 0;
             transform: translateY(0.5rem) scale(0.98);
         }

@@ -33,7 +33,7 @@
                                 <li class="py-3 flex justify-between items-center">
                                     <div>
                                         <p class="font-medium text-gray-900">{{ $child->nama }}</p>
-                                        <p class="text-xs text-gray-600">NIS: {{ $child->nis }} | Tingkatan: {{ strtoupper($child->tingkatan) }} | Kelas: {{ $child->kelas ?? '-' }}</p>
+                                        <p class="text-xs text-gray-600">NIS: {{ $child->nis }} | Tingkatan: {{ strtoupper($child->tingkatan) }} | {{ $child->kelas_label }}</p>
                                     </div>
                                     <a href="{{ route('admin.santri.show', $child->id) }}" class="text-xs text-emerald-700 hover:text-emerald-900 font-medium">Lihat Detail Santri</a>
                                 </li>

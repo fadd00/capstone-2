@@ -33,7 +33,7 @@
                             <article class="dashboard-card dashboard-accent-gold p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-3">
                                 <div>
                                     <h3 class="font-semibold text-gray-900">{{ $santri->nama }}</h3>
-                                    <p class="text-xs text-gray-600">NIS: {{ $santri->nis }} | Tingkatan: {{ strtoupper($santri->tingkatan) }} | Kelas: {{ $santri->kelas ?? '-' }}</p>
+                                    <p class="text-xs text-gray-600">NIS: {{ $santri->nis }} | Tingkatan: {{ strtoupper($santri->tingkatan) }} | {{ $santri->kelas_label }}</p>
                                 </div>
 
                                 <div class="p-3 bg-white rounded border border-gray-200 {{ $latestSetoran ? 'dashboard-record' : 'dashboard-empty' }}">

@@ -119,11 +119,11 @@ class DataIntegrityHardeningTest extends TestCase
         $this->assertSame(0, $wali->kegiatanPondok()->count());
 
         $this->actingAs($admin)->put(route('admin.santri.update', $santri->id), [
-            'nama' => 'S', 'nis' => '1001', 'tingkatan' => 'aliyah', 'kelas' => '10', 'wali_murid_id' => $admin->id,
+            'nama' => 'S', 'nis' => '1001', 'tingkatan' => 'aliyah', 'kelas' => '10', 'jenis_kelamin' => 'putra', 'wali_murid_id' => $admin->id,
         ])->assertSessionHasErrors('wali_murid_id');
 
         $this->actingAs($admin)->put(route('admin.santri.update', $santri->id), [
-            'nama' => 'S', 'nis' => '1001', 'tingkatan' => 'aliyah', 'kelas' => '10', 'wali_murid_id' => $wali->id,
+            'nama' => 'S', 'nis' => '1001', 'tingkatan' => 'aliyah', 'kelas' => '10', 'jenis_kelamin' => 'putra', 'wali_murid_id' => $wali->id,
         ])->assertSessionHasNoErrors();
         $this->assertSame($wali->id, $santri->fresh()->wali_murid_id);
     }
@@ -152,7 +152,7 @@ class DataIntegrityHardeningTest extends TestCase
     public function test_santri_requires_numeric_nis_name_without_digits_and_kelas(): void
     {
         $admin = $this->createAdmin();
-        $data = ['nama' => 'Ahmad Fauzi', 'nis' => '2026101', 'tingkatan' => 'tsanawiyah', 'kelas' => '7A'];
+        $data = ['nama' => 'Ahmad Fauzi', 'nis' => '2026101', 'tingkatan' => 'tsanawiyah', 'kelas' => '7', 'jenis_kelamin' => 'putra'];
 
         $this->actingAs($admin)->post(route('admin.santri.store'), ['nis' => '20A6'] + $data)->assertSessionHasErrors('nis');
         $this->actingAs($admin)->post(route('admin.santri.store'), ['nama' => 'Ahmad 2'] + $data)->assertSessionHasErrors('nama');

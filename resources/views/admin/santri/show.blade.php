@@ -29,7 +29,7 @@
                     </div>
                     <div>
                         <dt class="text-xs text-gray-500 uppercase">Kelas</dt>
-                        <dd class="text-base text-gray-800">{{ $santri->kelas ?? '-' }}</dd>
+                        <dd class="text-base text-gray-800">{{ $santri->kelas_label }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs text-gray-500 uppercase">Wali Murid</dt>

@@ -105,6 +105,7 @@ class DemoPesantrenSeeder extends Seeder
                 'nama' => 'Muhammad Hafizh',
                 'tingkatan' => 'tsanawiyah',
                 'kelas' => '7',
+                'jenis_kelamin' => 'putra',
                 'wali_murid_id' => $walis['wali1@pptq.test']->id,
                 'tanggal_lahir' => '2012-05-14',
             ]
@@ -116,6 +117,7 @@ class DemoPesantrenSeeder extends Seeder
                 'nama' => 'Ahmad Fauzi',
                 'tingkatan' => 'tsanawiyah',
                 'kelas' => '7',
+                'jenis_kelamin' => 'putra',
                 'wali_murid_id' => $walis['wali1@pptq.test']->id,
                 'tanggal_lahir' => '2012-08-20',
             ]
@@ -127,6 +129,7 @@ class DemoPesantrenSeeder extends Seeder
                 'nama' => 'Fatimah Az-Zahra',
                 'tingkatan' => 'aliyah',
                 'kelas' => '10',
+                'jenis_kelamin' => 'putri',
                 'wali_murid_id' => $walis['wali2@pptq.test']->id,
                 'tanggal_lahir' => '2009-03-12',
             ]
@@ -138,6 +141,7 @@ class DemoPesantrenSeeder extends Seeder
                 'nama' => 'Zaid bin Tsabit',
                 'tingkatan' => 'takhassus',
                 'kelas' => null,
+                'jenis_kelamin' => 'putra',
                 'wali_murid_id' => $walis['wali2@pptq.test']->id,
                 'tanggal_lahir' => '2008-01-05',
             ]

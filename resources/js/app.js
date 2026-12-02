@@ -404,6 +404,28 @@ function initCheckinPhotoPreview() {
     });
 }
 
+// Form santri/kegiatan: pilihan kelas hanya untuk tingkatan terpilih; takhassus/mahasiswa tanpa kelas.
+function initKelasSelect() {
+    const tingkatan = document.querySelector('[data-tingkatan-select]');
+    const kelas = document.querySelector('[data-kelas-select]');
+    if (!tingkatan || !kelas) return;
+
+    const sync = () => {
+        let any = false;
+        kelas.querySelectorAll('option[data-tingkatan]').forEach((option) => {
+            const match = option.dataset.tingkatan === tingkatan.value;
+            option.hidden = option.disabled = !match;
+            any ||= match;
+            if (!match && option.selected) kelas.value = '';
+        });
+        kelas.disabled = !any;
+        document.querySelector('[data-kelas-none]')?.classList.toggle('hidden', any || !tingkatan.value);
+    };
+
+    tingkatan.addEventListener('change', sync);
+    sync();
+}
+
 // Form setoran/murojaah: surat -> ayat (dibatasi jumlah ayat) -> juz otomatis.
 // Server menghitung ulang juz, jadi ini hanya bantuan tampilan.
 function initTahfidzRange() {
@@ -616,6 +638,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initServerCheckinClock();
     initCheckinPhotoPreview();
     initTahfidzRange();
+    initKelasSelect();
     initPageAnimations();
     initDashboardParallax();
     initMotionInteractions();

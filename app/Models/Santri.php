@@ -11,11 +11,27 @@ class Santri extends Model
 
     protected $table = 'santri';
 
+    public const TINGKATAN = [
+        'tsanawiyah' => 'Tsanawiyah',
+        'aliyah' => 'Aliyah',
+        'takhassus' => 'Takhassus',
+        'mahasiswa' => 'Mahasiswa',
+    ];
+
+    /** Takhassus dan mahasiswa tidak memiliki kelas. */
+    public const KELAS = [
+        'tsanawiyah' => ['7', '8', '9'],
+        'aliyah' => ['10', '11', '12'],
+    ];
+
+    public const JENIS_KELAMIN = ['putra' => 'Putra', 'putri' => 'Putri'];
+
     protected $fillable = [
         'nama',
         'nis',
         'tingkatan',
         'kelas',
+        'jenis_kelamin',
         'wali_murid_id',
         'tanggal_lahir',
     ];
@@ -25,6 +41,12 @@ class Santri extends Model
         return [
             'tanggal_lahir' => 'date',
         ];
+    }
+
+    /** Contoh: "Kelas 7 Putra", atau "Putri" untuk tingkatan tanpa kelas. */
+    public function getKelasLabelAttribute(): string
+    {
+        return trim(($this->kelas ? 'Kelas '.$this->kelas.' ' : '').(self::JENIS_KELAMIN[$this->jenis_kelamin] ?? '')) ?: '-';
     }
 
     public function waliMurid()

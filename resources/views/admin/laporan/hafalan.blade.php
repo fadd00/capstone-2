@@ -37,6 +37,7 @@
                                 <option value="tsanawiyah" {{ request('tingkatan') == 'tsanawiyah' ? 'selected' : '' }}>Tsanawiyah</option>
                                 <option value="aliyah" {{ request('tingkatan') == 'aliyah' ? 'selected' : '' }}>Aliyah</option>
                                 <option value="takhassus" {{ request('tingkatan') == 'takhassus' ? 'selected' : '' }}>Takhassus</option>
+                                <option value="mahasiswa" {{ request('tingkatan') == 'mahasiswa' ? 'selected' : '' }}>Mahasiswa</option>
                             </select>
                         </div>
 

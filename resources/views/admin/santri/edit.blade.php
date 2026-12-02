@@ -24,21 +24,20 @@
                         <x-input-error class="mt-2" :messages="$errors->get('nis')" />
                     </div>
 
-                    <div>
-                        <x-input-label for="tingkatan" value="Tingkatan" />
-                        <select id="tingkatan" name="tingkatan" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-emerald-600 focus:ring-emerald-600 text-sm" required>
-                            <option value="tsanawiyah" {{ old('tingkatan', $santri->tingkatan) == 'tsanawiyah' ? 'selected' : '' }}>Tsanawiyah</option>
-                            <option value="aliyah" {{ old('tingkatan', $santri->tingkatan) == 'aliyah' ? 'selected' : '' }}>Aliyah</option>
-                            <option value="takhassus" {{ old('tingkatan', $santri->tingkatan) == 'takhassus' ? 'selected' : '' }}>Takhassus</option>
-                        </select>
-                        <x-input-error class="mt-2" :messages="$errors->get('tingkatan')" />
-                    </div>
+                    <fieldset>
+                        <legend class="block font-medium text-sm text-gray-700">Putra / Putri</legend>
+                        <div class="mt-2 flex gap-3">
+                            @foreach(\App\Models\Santri::JENIS_KELAMIN as $value => $label)
+                                <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                                    <input type="radio" name="jenis_kelamin" value="{{ $value }}" @checked(old('jenis_kelamin', $santri->jenis_kelamin) === $value) required>
+                                    {{ $label }}
+                                </label>
+                            @endforeach
+                        </div>
+                        <x-input-error class="mt-2" :messages="$errors->get('jenis_kelamin')" />
+                    </fieldset>
 
-                    <div>
-                        <x-input-label for="kelas" value="Kelas" />
-                        <x-text-input id="kelas" name="kelas" type="text" class="mt-1 block w-full" :value="old('kelas', $santri->kelas)" required />
-                        <x-input-error class="mt-2" :messages="$errors->get('kelas')" />
-                    </div>
+                    @include('admin._tingkatan-kelas', ['tingkatan' => old('tingkatan', $santri->tingkatan), 'kelas' => old('kelas', $santri->kelas)])
 
                     <div>
                         <x-input-label for="wali_murid_id" value="Wali Murid" />

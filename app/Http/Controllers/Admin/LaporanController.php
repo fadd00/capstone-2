@@ -106,7 +106,7 @@ class LaporanController extends Controller
             'santri_id' => ['nullable', 'integer'],
             'kegiatan_pondok_id' => ['nullable', 'integer'],
             'status' => ['nullable', 'in:hadir,izin,sakit,alpha'],
-            'tingkatan' => ['nullable', 'in:tsanawiyah,aliyah,takhassus'],
+            'tingkatan' => ['nullable', 'in:tsanawiyah,aliyah,takhassus,mahasiswa'],
             'laporan' => ['nullable', 'in:presensi-ustadz,presensi-santri,hafalan,murojaah'],
             'format' => ['nullable', 'in:pdf,excel'],
         ]);

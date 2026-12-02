@@ -42,6 +42,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/akun/{id}/reset', [AccountController::class, 'resetPassword'])->name('akun.reset.update');
 
     // Master Data Pondok Akademik
+    Route::get('/santri/import/template', [SantriController::class, 'importTemplate'])->name('santri.import.template');
+    Route::post('/santri/import', [SantriController::class, 'import'])->name('santri.import');
+    Route::get('/ustadz/import/template', [UstadzController::class, 'importTemplate'])->name('ustadz.import.template');
+    Route::post('/ustadz/import', [UstadzController::class, 'import'])->name('ustadz.import');
     Route::resource('santri', SantriController::class);
     Route::resource('ustadz', UstadzController::class);
     Route::resource('wali-murid', WaliMuridController::class);

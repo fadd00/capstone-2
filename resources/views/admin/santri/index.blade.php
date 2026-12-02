@@ -4,9 +4,12 @@
             <h1 class="font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Data Santri') }}
             </h1>
-            <a href="{{ route('admin.santri.create') }}" class="px-4 py-2 bg-emerald-700 text-white rounded-md hover:bg-emerald-800 text-sm font-medium">
-                + Tambah Santri
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                @include('admin._import', ['label' => 'Santri', 'action' => route('admin.santri.import'), 'template' => route('admin.santri.import.template'), 'columns' => 'nama, nis, jenis_kelamin (putra/putri), tingkatan, kelas, tanggal_lahir, email_wali'])
+                <a href="{{ route('admin.santri.create') }}" class="px-4 py-2 bg-emerald-700 text-white rounded-md hover:bg-emerald-800 text-sm font-medium">
+                    + Tambah Santri
+                </a>
+            </div>
         </div>
     </x-slot>
 
@@ -14,6 +17,16 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
             @if(session('success'))
                 <div role="status" aria-live="polite" class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-sm">{{ session('success') }}</div>
+            @endif
+            @if(session('import_errors') || $errors->has('file'))
+                <div role="alert" class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+                    <p class="font-semibold">Import dibatalkan. Perbaiki baris berikut lalu upload ulang:</p>
+                    <ul class="mt-1 list-disc ps-5">
+                        @foreach(session('import_errors', $errors->get('file')) as $importError)
+                            <li>{{ $importError }}</li>
+                        @endforeach
+                    </ul>
+                </div>
             @endif
             @if(session('error'))
                 <div role="alert" class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{{ session('error') }}</div>
@@ -50,7 +63,7 @@
                                     <td data-label="NIS" class="px-6 py-4 whitespace-nowrap font-mono text-gray-700">{{ $item->nis }}</td>
                                     <td data-label="Nama" class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{{ $item->nama }}</td>
                                     <td data-label="Tingkatan" class="px-6 py-4 whitespace-nowrap uppercase text-xs">{{ $item->tingkatan }}</td>
-                                    <td data-label="Kelas" class="px-6 py-4 whitespace-nowrap text-gray-600">{{ $item->kelas ?? '-' }}</td>
+                                    <td data-label="Kelas" class="px-6 py-4 whitespace-nowrap text-gray-600">{{ $item->kelas_label }}</td>
                                     <td data-label="Wali Murid" class="px-6 py-4 whitespace-nowrap text-gray-600">{{ $item->waliMurid->name ?? '-' }}</td>
                                     <td data-label="Aksi" class="px-6 py-4 whitespace-nowrap text-center justify-center space-x-2">
                                         <a href="{{ route('admin.santri.show', $item->id) }}" class="text-blue-700 hover:text-blue-900">Detail <span class="sr-only">{{ $item->nama }}</span></a>

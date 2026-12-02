@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\KegiatanPondok;
+use App\Models\Santri;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class KegiatanController extends Controller
@@ -25,12 +27,7 @@ class KegiatanController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'nama_kegiatan' => ['required', 'string', 'max:255'],
-            'tingkatan' => ['required', 'in:semua,tsanawiyah,aliyah,takhassus'],
-            'kelas' => ['nullable', 'string', 'max:50'],
-            'deskripsi' => ['nullable', 'string'],
-        ]);
+        $validated = $this->validateKegiatan($request);
 
         KegiatanPondok::create($validated);
 
@@ -55,12 +52,7 @@ class KegiatanController extends Controller
     {
         $kegiatan = KegiatanPondok::findOrFail($id);
 
-        $validated = $request->validate([
-            'nama_kegiatan' => ['required', 'string', 'max:255'],
-            'tingkatan' => ['required', 'in:semua,tsanawiyah,aliyah,takhassus'],
-            'kelas' => ['nullable', 'string', 'max:50'],
-            'deskripsi' => ['nullable', 'string'],
-        ]);
+        $validated = $this->validateKegiatan($request);
 
         $kegiatan->update($validated);
 
@@ -79,5 +71,18 @@ class KegiatanController extends Controller
         $kegiatan->delete();
 
         return redirect()->route('admin.kegiatan.index')->with('success', 'Kegiatan pondok berhasil dihapus.');
+    }
+
+    /** Kelas opsional, tetapi harus sesuai tingkatan; tingkatan tanpa kelas (atau "semua") selalu tanpa kelas. */
+    private function validateKegiatan(Request $request): array
+    {
+        $kelas = Santri::KELAS[$request->input('tingkatan')] ?? null;
+
+        return $request->validate([
+            'nama_kegiatan' => ['required', 'string', 'max:255'],
+            'tingkatan' => ['required', Rule::in(['semua', ...array_keys(Santri::TINGKATAN)])],
+            'kelas' => $kelas ? ['nullable', Rule::in($kelas)] : ['exclude'],
+            'deskripsi' => ['nullable', 'string'],
+        ], ['kelas.in' => 'Kelas tidak sesuai tingkatan.']) + ['kelas' => null];
     }
 }

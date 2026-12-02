@@ -31,7 +31,8 @@ class B02_NisStringBoundaryTest extends TestCase
             'nama' => 'Santri Tujuh Digit',
             'nis' => '2026001',
             'tingkatan' => 'tsanawiyah',
-            'kelas' => '7A',
+            'kelas' => '7',
+            'jenis_kelamin' => 'putra',
             'tanggal_lahir' => '2012-01-01',
         ];
 
@@ -59,7 +60,8 @@ class B02_NisStringBoundaryTest extends TestCase
             'nama' => 'Santri Batas Maksimal Karakter',
             'nis' => $exact50CharsNis,
             'tingkatan' => 'aliyah',
-            'kelas' => '10 IPA',
+            'kelas' => '10',
+            'jenis_kelamin' => 'putri',
             'tanggal_lahir' => '2010-06-15',
         ];
 
@@ -85,7 +87,7 @@ class B02_NisStringBoundaryTest extends TestCase
             'nama' => 'Santri Kelebihan Karakter',
             'nis' => $exceeding51CharsNis,
             'tingkatan' => 'aliyah',
-            'kelas' => '10 IPA',
+            'kelas' => '10',
         ];
 
         $response = $this->actingAs($admin)->post(route('admin.santri.store'), $payload);

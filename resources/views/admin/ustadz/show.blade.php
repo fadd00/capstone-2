@@ -43,7 +43,7 @@
                     @if($ustadz->santriBinaan->isNotEmpty())
                         <ul class="list-disc pl-5 text-sm text-gray-600">
                             @foreach($ustadz->santriBinaan as $binaan)
-                                <li>{{ $binaan->nama }} - NIS: {{ $binaan->nis }} ({{ $binaan->tingkatan }} {{ $binaan->kelas }})</li>
+                                <li>{{ $binaan->nama }} - NIS: {{ $binaan->nis }} ({{ ucfirst($binaan->tingkatan) }}, {{ $binaan->kelas_label }})</li>
                             @endforeach
                         </ul>
                     @else

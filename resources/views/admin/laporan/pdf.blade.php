@@ -111,7 +111,7 @@
                         <td>{{ $row->presensiKegiatan?->tanggal ? \Carbon\Carbon::parse($row->presensiKegiatan->tanggal)->format('d/m/Y') : '-' }}</td>
                         <td>{{ $row->santri->nama ?? '-' }}</td>
                         <td>{{ $row->santri->nis ?? '-' }}</td>
-                        <td>{{ strtoupper($row->santri->tingkatan ?? '-') }} (Kelas {{ $row->santri->kelas ?? '-' }})</td>
+                        <td>{{ strtoupper($row->santri->tingkatan ?? '-') }} ({{ $row->santri?->kelas_label ?? "-" }})</td>
                         <td>{{ $row->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-' }}</td>
                         <td class="text-center">{{ strtoupper($row->status) }}</td>
                     </tr>

@@ -2,13 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\ArrayExport;
 use App\Http\Controllers\Controller;
+use App\Imports\SpreadsheetRows;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
 use Spatie\Permission\Models\Role;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class UstadzController extends Controller
 {
@@ -91,5 +97,62 @@ class UstadzController extends Controller
         $ustadz->delete();
 
         return redirect()->route('admin.ustadz.index')->with('success', 'Akun ustadz berhasil dihapus.');
+    }
+
+    public function importTemplate(): BinaryFileResponse
+    {
+        return Excel::download(new ArrayExport([
+            ['nama', 'email', 'password'],
+            ['Ustadz Abdullah', 'abdullah@pptq.test', 'rahasia123'],
+        ]), 'template-import-ustadz.xlsx');
+    }
+
+    /** Semua baris divalidasi dulu; jika ada satu saja yang salah, tidak ada yang disimpan. */
+    public function import(Request $request): RedirectResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:2048']]);
+
+        $valid = [];
+        $errors = [];
+
+        foreach (SpreadsheetRows::read($request->file('file')) as $line => $row) {
+            $validator = Validator::make([
+                'name' => $row['nama'] ?? null,
+                'email' => strtolower((string) ($row['email'] ?? '')),
+                'password' => isset($row['password']) ? (string) $row['password'] : null,
+            ], [
+                'name' => ['required', 'string', 'max:255'],
+                'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+                'password' => ['required', 'string', 'min:6'],
+            ], [
+                'name.required' => 'Nama wajib diisi.',
+                'email.required' => 'Email wajib diisi.',
+                'email.email' => 'Format email tidak valid.',
+                'email.unique' => 'Email sudah terdaftar.',
+                'password.required' => 'Password wajib diisi.',
+                'password.min' => 'Password minimal 6 karakter.',
+            ]);
+
+            if ($validator->fails()) {
+                $errors[] = "Baris {$line}: ".implode(' ', $validator->errors()->all());
+
+                continue;
+            }
+
+            $data = $validator->validated();
+            if (isset($valid[$data['email']])) {
+                $errors[] = "Baris {$line}: email {$data['email']} muncul lebih dari sekali di file.";
+            }
+            $valid[$data['email']] = $data;
+        }
+
+        if ($errors || ! $valid) {
+            return back()->with('import_errors', $errors ?: ['File tidak berisi data ustadz.']);
+        }
+
+        Role::firstOrCreate(['name' => 'ustadz', 'guard_name' => 'web']);
+        DB::transaction(fn () => array_map(fn ($data) => User::create($data)->assignRole('ustadz'), $valid));
+
+        return redirect()->route('admin.ustadz.index')->with('success', count($valid).' ustadz berhasil diimport.');
     }
 }

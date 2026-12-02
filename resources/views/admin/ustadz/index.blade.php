@@ -4,9 +4,12 @@
             <h1 class="font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Data Ustadz') }}
             </h1>
-            <a href="{{ route('admin.ustadz.create') }}" class="px-4 py-2 bg-emerald-700 text-white rounded-md hover:bg-emerald-800 text-sm font-medium">
-                + Tambah Ustadz
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                @include('admin._import', ['label' => 'Ustadz', 'action' => route('admin.ustadz.import'), 'template' => route('admin.ustadz.import.template'), 'columns' => 'nama, email, password'])
+                <a href="{{ route('admin.ustadz.create') }}" class="px-4 py-2 bg-emerald-700 text-white rounded-md hover:bg-emerald-800 text-sm font-medium">
+                    + Tambah Ustadz
+                </a>
+            </div>
         </div>
     </x-slot>
 
@@ -14,6 +17,16 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
             @if(session('success'))
                 <div role="status" aria-live="polite" class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-sm">{{ session('success') }}</div>
+            @endif
+            @if(session('import_errors') || $errors->has('file'))
+                <div role="alert" class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+                    <p class="font-semibold">Import dibatalkan. Perbaiki baris berikut lalu upload ulang:</p>
+                    <ul class="mt-1 list-disc ps-5">
+                        @foreach(session('import_errors', $errors->get('file')) as $importError)
+                            <li>{{ $importError }}</li>
+                        @endforeach
+                    </ul>
+                </div>
             @endif
             @if(session('error'))
                 <div role="alert" class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{{ session('error') }}</div>

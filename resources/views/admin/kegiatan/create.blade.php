@@ -17,22 +17,7 @@
                         <x-input-error class="mt-2" :messages="$errors->get('nama_kegiatan')" />
                     </div>
 
-                    <div>
-                        <x-input-label for="tingkatan" value="Target Tingkatan" />
-                        <select id="tingkatan" name="tingkatan" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-emerald-600 focus:ring-emerald-600 text-sm" required>
-                            <option value="semua" {{ old('tingkatan') == 'semua' ? 'selected' : '' }}>Semua Tingkatan</option>
-                            <option value="tsanawiyah" {{ old('tingkatan') == 'tsanawiyah' ? 'selected' : '' }}>Tsanawiyah</option>
-                            <option value="aliyah" {{ old('tingkatan') == 'aliyah' ? 'selected' : '' }}>Aliyah</option>
-                            <option value="takhassus" {{ old('tingkatan') == 'takhassus' ? 'selected' : '' }}>Takhassus</option>
-                        </select>
-                        <x-input-error class="mt-2" :messages="$errors->get('tingkatan')" />
-                    </div>
-
-                    <div>
-                        <x-input-label for="kelas" value="Target Kelas (Opsional)" />
-                        <x-text-input id="kelas" name="kelas" type="text" class="mt-1 block w-full" :value="old('kelas')" placeholder="Contoh: 7, 10 IPA, atau kosongkan untuk semua kelas" />
-                        <x-input-error class="mt-2" :messages="$errors->get('kelas')" />
-                    </div>
+                    @include('admin._tingkatan-kelas', ['tingkatan' => old('tingkatan', 'semua'), 'kelas' => old('kelas'), 'semua' => true])
 
                     <div>
                         <x-input-label for="deskripsi" value="Deskripsi Kegiatan (Opsional)" />
