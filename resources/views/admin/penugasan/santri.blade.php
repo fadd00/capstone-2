@@ -26,7 +26,7 @@
                             @forelse($ustadzList as $ustadz)
                                 <tr x-data="{ selectedCount: {{ $ustadz->santriBinaan->count() }} }"
                                     x-on:change="selectedCount = $el.querySelectorAll('input[type=checkbox]:checked').length"
-                                    class="assignment-row border border-slate-200/80 rounded-xl bg-white/95 shadow-sm transition-colors hover:border-blue-200">
+                                    class="assignment-row border border-slate-200/80 rounded-xl bg-white/95 shadow-sm transition-all duration-150 hover:border-blue-400 hover:shadow-md">
                                     <td data-label="Ustadz Pembina" class="px-6 py-4 font-medium text-gray-900 align-top">
                                         <span class="block break-words font-bold text-slate-900">{{ $ustadz->name }}</span>
                                         <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -51,7 +51,7 @@
                                                                    value="{{ $santri->id }}"
                                                                    {{ $ustadz->santriBinaan->contains($santri->id) ? 'checked' : '' }}
                                                                    class="sr-only peer">
-                                                            <label for="sb-{{ $ustadz->id }}-{{ $santri->id }}" class="assignment-choice flex min-h-14 w-full min-w-0 cursor-pointer select-none items-center justify-between gap-3 rounded-xl border-2 border-slate-200/90 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-700 transition-all duration-200 hover:border-blue-400/80 hover:bg-blue-50/40 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-checked:border-blue-600 peer-checked:border-s-4 peer-checked:border-s-amber-400 peer-checked:bg-gradient-to-r peer-checked:from-blue-50 peer-checked:via-sky-50/80 peer-checked:to-indigo-50/70 peer-checked:font-semibold peer-checked:text-blue-950 peer-checked:ring-2 peer-checked:ring-blue-500/20 peer-checked:shadow-sm">
+                                                            <label for="sb-{{ $ustadz->id }}-{{ $santri->id }}" class="assignment-choice flex min-h-14 w-full min-w-0 cursor-pointer select-none items-center justify-between gap-3 rounded-xl border-2 border-slate-200/90 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-700 transition-all duration-150 hover:-translate-y-0.5 hover:border-blue-500 hover:bg-blue-50/75 hover:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-checked:border-blue-600 peer-checked:border-s-4 peer-checked:border-s-amber-400 peer-checked:bg-blue-50/90 peer-checked:hover:bg-blue-50/90 peer-checked:font-semibold peer-checked:text-blue-950 peer-checked:ring-2 peer-checked:ring-blue-500/20 peer-checked:shadow-sm">
                                                                 <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                                                                     <span class="assignment-choice-title min-w-0 break-words font-medium group-has-[:checked]:font-semibold group-has-[:checked]:text-blue-950">{{ $santri->nama }}</span>
                                                                     <span class="assignment-choice-badge inline-flex shrink-0 items-center rounded-full bg-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-600 transition-colors group-has-[:checked]:bg-blue-100 group-has-[:checked]:text-blue-800">({{ $santri->nis }})</span>

@@ -114,8 +114,10 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $historyPage = $this->get(route('admin.log-penugasan.index'));
         $historyPage->assertOk()
             ->assertSee('Kajian Pekanan')
-            ->assertSee('Tarik Penugasan')
-            ->assertSee('Hapus Log');
+            ->assertSee('Tarik')
+            ->assertSee('Hapus')
+            ->assertSee('title="Tarik Penugasan"', false)
+            ->assertSee('title="Hapus Log"', false);
     }
 
     public function test_admin_can_open_history_page_and_edit_link_targets_selected_ustadz(): void

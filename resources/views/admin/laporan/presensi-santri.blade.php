@@ -62,9 +62,9 @@
                             </select>
                         </div>
 
-                        <div class="flex items-end space-x-2">
-                            <button type="submit" class="px-4 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-md hover:bg-emerald-800">Filter</button>
-                            <a href="{{ route('admin.laporan.presensi-santri') }}" class="px-4 py-2 border border-gray-300 text-gray-700 text-xs rounded-md hover:bg-gray-50">Reset</a>
+                        <div class="grid w-full grid-cols-2 items-end gap-2 md:flex md:w-auto md:gap-0 md:space-x-2">
+                            <button type="submit" class="w-full rounded-md bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 md:w-auto">Filter</button>
+                            <a href="{{ route('admin.laporan.presensi-santri') }}" class="w-full rounded-md border border-gray-300 px-4 py-2 text-center text-xs text-gray-700 hover:bg-gray-50 md:w-auto md:text-left">Reset</a>
                         </div>
                     </form>
                 </search>
