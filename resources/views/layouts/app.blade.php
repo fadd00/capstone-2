@@ -14,13 +14,14 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-slate-900">
-        <a href="#main-content" class="skip-link">Lewati ke konten utama</a> .
+        <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
         <div id="app-layout" class="min-h-screen flex">
             @include('layouts.navigation')
 
-            <div id="app-shell" class="flex-1 min-w-0 flex flex-col">
-                <div class="app-topbar h-16 border-b px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-20 backdrop-blur-md text-white">
+            <div id="app-shell" class="min-h-screen min-w-0 flex flex-1 flex-col justify-between lg:pl-64">
+                <header class="app-topbar sticky top-0 z-30 m-0 flex h-16 w-full items-center justify-between gap-4 rounded-none border-b px-4 text-white backdrop-blur-md sm:px-6 lg:px-8">
+                    <div class="w-full flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
                         <button id="sidebar-open-btn"
                                 type="button"
@@ -41,7 +42,7 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center">
+                    <div class="ms-auto flex items-center">
                         <x-dropdown id="user-account-menu" align="right" width="48">
                             <x-slot name="trigger">
                                 <button type="button"
@@ -77,7 +78,8 @@
                             </x-slot>
                         </x-dropdown>
                     </div>
-                </div>
+                    </div>
+                </header>
 
                 @isset($header)
                     <header class="app-page-header bg-transparent">
@@ -87,7 +89,7 @@
                     </header>
                 @endisset
 
-                <main id="main-content" tabindex="-1" class="app-main flex-1">
+                <main id="main-content" tabindex="-1" class="app-main flex-1 pb-4">
                     {{ $slot }}
                 </main>
             </div>

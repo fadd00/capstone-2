@@ -23,6 +23,8 @@
     body {
         background: #f8fafc;
         color: #0f172a;
+        margin: 0;
+        padding-block-end: 0;
     }
 
     ::selection {
@@ -103,6 +105,31 @@
     box-shadow: 12px 0 36px rgb(15 23 42 / 0.18), inset -1px 0 0 rgb(255 255 255 / 0.06);
     -webkit-backdrop-filter: blur(20px);
     backdrop-filter: blur(20px);
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+.app-sidebar nav {
+    min-height: 0;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+}
+
+.app-sidebar nav::-webkit-scrollbar {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    .app-sidebar {
+        position: fixed;
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: 16rem;
+    }
 }
 
 .app-sidebar > div {
@@ -179,6 +206,10 @@
 
 #app-shell {
     background: linear-gradient(135deg, #f1f5f9 0%, rgb(239 246 255 / 0.4) 52%, rgb(238 242 255 / 0.5) 100%);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-block-end: 0;
+    margin-block-end: 0;
 }
 
 .app-page-header h1 {
@@ -190,7 +221,7 @@
 
 .app-main > div {
     padding-top: 1.5rem;
-    padding-bottom: 3rem;
+    padding-bottom: 0;
 }
 
 .app-main {
@@ -227,7 +258,6 @@
     will-change: transform;
 }
 
-.app-page-header,
 .app-main [class*="grid"] > a,
 .app-main [class*="grid"] > article,
 .app-main [class*="grid"] > div[class*="border"],

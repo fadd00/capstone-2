@@ -33,7 +33,9 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Ustadz Abdullah Faqih');
-        $response->assertSee('Riwayat &amp; Monitoring Penugasan Kegiatan', false);
+        $response->assertDontSee('Riwayat & Monitoring Penugasan Kegiatan');
+        $response->assertSee('app-topbar sticky top-0 z-30', false)
+            ->assertSee('Log Penugasan');
     }
 
     public function test_admin_can_assign_activities_to_ustadz(): void
@@ -106,10 +108,36 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $page->assertOk()
             ->assertSee('Ustadz Terkini')
             ->assertSee('Kajian Pekanan')
-            ->assertSee('Tarik Penugasan')
-            ->assertSee('Hapus Log')
             ->assertSee('ring-blue-200', false)
             ->assertSeeInOrder(['Ustadz Terkini', 'Ustadz Sebelumnya']);
+
+        $historyPage = $this->get(route('admin.log-penugasan.index'));
+        $historyPage->assertOk()
+            ->assertSee('Kajian Pekanan')
+            ->assertSee('Tarik Penugasan')
+            ->assertSee('Hapus Log');
+    }
+
+    public function test_admin_can_open_history_page_and_edit_link_targets_selected_ustadz(): void
+    {
+        $admin = $this->createAdmin();
+        $first = $this->createUstadz(['name' => 'Ustadz Teratas']);
+        $selected = $this->createUstadz(['name' => 'Ustadz Dipilih']);
+        $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Kegiatan Terpilih', 'tingkatan' => 'semua']);
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $selected->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+        ]);
+
+        $historyPage = $this->actingAs($admin)->get(route('admin.log-penugasan.index'));
+        $historyPage->assertOk()
+            ->assertSee('Riwayat &amp; Monitoring Penugasan Kegiatan', false)
+            ->assertSee(route('admin.penugasan-kegiatan.index', ['ustadz_id' => $selected->id]), false);
+
+        $assignmentPage = $this->get(route('admin.penugasan-kegiatan.index', ['ustadz_id' => $selected->id]));
+        $assignmentPage->assertOk()
+            ->assertSee('ring-blue-200', false)
+            ->assertSeeInOrder(['Ustadz Dipilih', 'Ustadz Teratas'])
+            ->assertViewHas('updatedUstadzId', $selected->id);
     }
 
     public function test_admin_can_sync_and_replace_assigned_activities(): void
@@ -207,7 +235,7 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $history = RiwayatPenugasanKegiatan::query()->firstOrFail();
         $response = $this->actingAs($admin)->patch(route('admin.penugasan-kegiatan.riwayat.revoke', $history));
 
-        $response->assertRedirect(route('admin.penugasan-kegiatan.index'));
+        $response->assertRedirect(route('admin.log-penugasan.index'));
         $this->assertDatabaseMissing('ustadz_kegiatan', [
             'user_id' => $ustadz->id,
             'kegiatan_pondok_id' => $kegiatan->id,
@@ -232,7 +260,7 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $history = RiwayatPenugasanKegiatan::query()->firstOrFail();
         $response = $this->actingAs($admin)->delete(route('admin.penugasan-kegiatan.riwayat.destroy', $history));
 
-        $response->assertRedirect(route('admin.penugasan-kegiatan.index'));
+        $response->assertRedirect(route('admin.log-penugasan.index'));
         $this->assertDatabaseMissing('ustadz_kegiatan', [
             'user_id' => $ustadz->id,
             'kegiatan_pondok_id' => $kegiatan->id,
@@ -252,7 +280,7 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
             'kegiatan_ids' => [],
         ]);
 
-        $response = $this->actingAs($admin)->get(route('admin.penugasan-kegiatan.index', [
+        $response = $this->actingAs($admin)->get(route('admin.log-penugasan.index', [
             'search' => 'Riwayat Pagi',
             'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
         ]));
@@ -304,6 +332,7 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $calon = $this->createCalonSantri();
 
         $this->actingAs($ustadz)->get(route('admin.penugasan-kegiatan.index'))->assertForbidden();
+        $this->actingAs($ustadz)->get(route('admin.log-penugasan.index'))->assertForbidden();
         $this->actingAs($wali)->get(route('admin.penugasan-kegiatan.index'))->assertForbidden();
         $this->actingAs($calon)->get(route('admin.penugasan-kegiatan.index'))->assertForbidden();
 

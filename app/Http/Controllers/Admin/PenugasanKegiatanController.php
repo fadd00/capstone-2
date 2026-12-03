@@ -17,19 +17,27 @@ class PenugasanKegiatanController extends Controller
 {
     public function index(Request $request): View
     {
-        $request->validate([
-            'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:aktif,ditarik'],
-        ]);
+        $request->validate(['ustadz_id' => ['nullable', 'integer']]);
 
         Role::firstOrCreate(['name' => 'ustadz', 'guard_name' => 'web']);
-        $updatedUstadzId = $request->session()->get('updated_ustadz_id');
+        $updatedUstadzId = $request->input('ustadz_id', $request->session()->get('updated_ustadz_id'));
         $ustadzList = User::role('ustadz')
             ->with('kegiatanPondok')
             ->when($updatedUstadzId, fn ($query) => $query->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$updatedUstadzId]))
             ->orderBy('name')
             ->get();
         $kegiatanList = KegiatanPondok::orderBy('nama_kegiatan')->get();
+
+        return view('admin.penugasan.kegiatan', compact('ustadzList', 'kegiatanList', 'updatedUstadzId'));
+    }
+
+    public function historyIndex(Request $request): View
+    {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:aktif,ditarik'],
+        ]);
+
         $historyQuery = RiwayatPenugasanKegiatan::with(['ustadz', 'kegiatanPondok', 'admin'])
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
             ->when($request->filled('search'), function ($query) use ($request): void {
@@ -49,12 +57,7 @@ class PenugasanKegiatanController extends Controller
             ->orderByDesc('id');
         $riwayatPenugasan = $historyQuery->paginate(15)->withQueryString();
 
-        return view('admin.penugasan.kegiatan', compact(
-            'ustadzList',
-            'kegiatanList',
-            'updatedUstadzId',
-            'riwayatPenugasan'
-        ));
+        return view('admin.log-penugasan.index', compact('riwayatPenugasan'));
     }
 
     public function update(Request $request, int $id): RedirectResponse
@@ -170,7 +173,7 @@ class PenugasanKegiatanController extends Controller
             ]);
         });
 
-        return redirect()->route('admin.penugasan-kegiatan.index')
+        return redirect()->route('admin.log-penugasan.index')
             ->with('success', 'Penugasan kegiatan berhasil ditarik dan riwayatnya tetap tersimpan.');
     }
 
@@ -191,7 +194,7 @@ class PenugasanKegiatanController extends Controller
             $history->delete();
         });
 
-        return redirect()->route('admin.penugasan-kegiatan.index')
+        return redirect()->route('admin.log-penugasan.index')
             ->with('success', 'Log penugasan berhasil dihapus.');
     }
 }

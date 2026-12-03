@@ -54,6 +54,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // Penugasan Ustadz & Santri Binaan
     Route::get('/penugasan-kegiatan', [PenugasanKegiatanController::class, 'index'])->name('penugasan-kegiatan.index');
     Route::put('/penugasan-kegiatan/{ustadz}', [PenugasanKegiatanController::class, 'update'])->name('penugasan-kegiatan.update');
+    Route::get('/log-penugasan', [PenugasanKegiatanController::class, 'historyIndex'])->name('log-penugasan.index');
     Route::patch('/penugasan-kegiatan/riwayat/{riwayat}/tarik', [PenugasanKegiatanController::class, 'revokeHistory'])->name('penugasan-kegiatan.riwayat.revoke');
     Route::delete('/penugasan-kegiatan/riwayat/{riwayat}', [PenugasanKegiatanController::class, 'deleteHistory'])->name('penugasan-kegiatan.riwayat.destroy');
     Route::get('/santri-binaan', [PenugasanSantriController::class, 'index'])->name('santri-binaan.index');
