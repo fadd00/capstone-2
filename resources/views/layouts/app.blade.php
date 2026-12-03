@@ -89,7 +89,7 @@
                     </header>
                 @endisset
 
-                <main id="main-content" tabindex="-1" class="app-main flex-1 pb-4">
+                <main id="main-content" tabindex="-1" class="app-main flex-1 pb-2">
                     {{ $slot }}
                 </main>
             </div>

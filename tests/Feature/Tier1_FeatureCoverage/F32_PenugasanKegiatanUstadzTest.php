@@ -3,8 +3,12 @@
 namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\KegiatanPondok;
+use App\Models\PresensiKegiatan;
+use App\Models\PresensiSantri;
 use App\Models\RiwayatPenugasanKegiatan;
+use App\Models\Santri;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
 
@@ -133,7 +137,8 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $historyPage = $this->actingAs($admin)->get(route('admin.log-penugasan.index'));
         $historyPage->assertOk()
             ->assertSee('Riwayat &amp; Monitoring Penugasan Kegiatan', false)
-            ->assertSee(route('admin.penugasan-kegiatan.index', ['ustadz_id' => $selected->id]), false);
+            ->assertSee(route('admin.penugasan-kegiatan.index', ['ustadz_id' => $selected->id]), false)
+            ->assertSeeInOrder(['Laporan Murojaah', 'Log Penugasan']);
 
         $assignmentPage = $this->get(route('admin.penugasan-kegiatan.index', ['ustadz_id' => $selected->id]));
         $assignmentPage->assertOk()
@@ -291,6 +296,83 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $response->assertViewHas('riwayatPenugasan', fn ($records) => $records->total() === 1
             && $records->first()->ustadz_id === $ustadz->id
             && $records->first()->status === RiwayatPenugasanKegiatan::STATUS_REVOKED);
+    }
+
+    public function test_history_displays_and_filters_completed_and_incomplete_execution_statuses(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $completedActivity = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kegiatan Terlaksana',
+            'tingkatan' => 'semua',
+        ]);
+        $incompleteActivity = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kegiatan Terlewat',
+            'tingkatan' => 'semua',
+        ]);
+        $waitingActivity = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kegiatan Menunggu',
+            'tingkatan' => 'semua',
+        ]);
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$completedActivity->id, $incompleteActivity->id, $waitingActivity->id],
+        ])->assertSessionHasNoErrors();
+        $overdueTimestamp = now()->subDay();
+        DB::table('riwayat_penugasan_kegiatan')
+            ->where('ustadz_id', $ustadz->id)
+            ->where('kegiatan_pondok_id', $incompleteActivity->id)
+            ->update([
+                'created_at' => $overdueTimestamp,
+                'updated_at' => $overdueTimestamp,
+            ]);
+
+        $session = PresensiKegiatan::create([
+            'kegiatan_pondok_id' => $completedActivity->id,
+            'ustadz_id' => $ustadz->id,
+            'tanggal' => now()->toDateString(),
+            'hari' => 'Kamis',
+            'jam_mulai' => '07:00:00',
+            'latitude' => -7.797068,
+            'longitude' => 110.370529,
+            'status' => 'valid',
+        ]);
+        $santri = Santri::create([
+            'nama' => 'Santri Pelaksanaan Lengkap',
+            'nis' => '2026997',
+            'tingkatan' => 'tsanawiyah',
+        ]);
+        PresensiSantri::create([
+            'presensi_kegiatan_id' => $session->id,
+            'santri_id' => $santri->id,
+            'status' => 'hadir',
+        ]);
+
+        $historyPage = $this->get(route('admin.log-penugasan.index'));
+        $historyPage->assertOk()
+            ->assertSee('Terlaksana')
+            ->assertSee('Absen Ustadz &amp; Santri Lengkap', false)
+            ->assertSee('Tidak Terlaksana', false)
+            ->assertSee('Menunggu Pelaksanaan')
+            ->assertSee('Berlaku hari ini')
+            ->assertSee('Belum ada absen ustadz &amp; santri', false)
+            ->assertSee('assignment-history-complete bg-emerald-50/75 border-s-4 border-s-emerald-600', false)
+            ->assertSee('assignment-history-overdue bg-rose-50/75 border-s-4 border-s-rose-600', false)
+            ->assertSee('assignment-history-waiting bg-white border-s-4 border-s-slate-200', false);
+
+        $completedFilter = $this->get(route('admin.log-penugasan.index', ['pelaksanaan' => 'terlaksana']));
+        $completedFilter->assertOk()
+            ->assertViewHas('riwayatPenugasan', fn ($records) => $records->total() === 1
+                && $records->first()->kegiatan_pondok_id === $completedActivity->id);
+
+        $incompleteFilter = $this->get(route('admin.log-penugasan.index', ['pelaksanaan' => 'tidak_terlaksana']));
+        $incompleteFilter->assertOk()
+            ->assertViewHas('riwayatPenugasan', fn ($records) => $records->total() === 1
+                && $records->first()->kegiatan_pondok_id === $incompleteActivity->id);
+
+        $waitingFilter = $this->get(route('admin.log-penugasan.index', ['pelaksanaan' => 'menunggu']));
+        $waitingFilter->assertOk()
+            ->assertViewHas('riwayatPenugasan', fn ($records) => $records->total() === 1
+                && $records->first()->kegiatan_pondok_id === $waitingActivity->id);
     }
 
     public function test_reassigning_a_withdrawn_activity_creates_a_new_history_entry(): void

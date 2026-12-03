@@ -914,6 +914,7 @@ dialog.app-dialog::backdrop {
         grid-template-columns: minmax(0, 1fr) minmax(0, 9rem);
         column-gap: 0.75rem;
         align-items: start;
+        border-inline-start-width: 4px;
     }
 
     .responsive-table.assignment-history-table tbody td {
@@ -939,22 +940,28 @@ dialog.app-dialog::backdrop {
         text-align: right;
     }
 
-    .responsive-table.assignment-history-table tbody td[data-label="Kegiatan Pondok"] {
+    .responsive-table.assignment-history-table tbody td[data-label="Pelaksanaan"] {
         grid-column: 1 / -1;
         grid-row: 2;
         padding-block-start: 0.75rem !important;
     }
 
-    .responsive-table.assignment-history-table tbody td[data-label="Ustadz Pengampu"] {
+    .responsive-table.assignment-history-table tbody td[data-label="Kegiatan Pondok"] {
         grid-column: 1 / -1;
         grid-row: 3;
+        padding-block-start: 0.75rem !important;
+    }
+
+    .responsive-table.assignment-history-table tbody td[data-label="Ustadz Pengampu"] {
+        grid-column: 1 / -1;
+        grid-row: 4;
         padding-block-start: 0.5rem !important;
     }
 
     .responsive-table.assignment-history-table tbody td[data-label="Aksi"] {
         display: block;
         grid-column: 1 / -1;
-        grid-row: 4;
+        grid-row: 5;
         margin-block-start: 0.625rem;
         padding-block-start: 0.75rem !important;
         border-block-start: 1px solid #f1f5f9;
@@ -1108,17 +1115,64 @@ input[type="radio"]:not(.peer):focus-visible {
 }
 
 .assignment-history-table tbody tr {
-    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    transition: background-color 150ms ease, box-shadow 150ms ease;
 }
 
-.assignment-history-table tbody tr:hover {
-    border-color: #60a5fa;
-    background-color: rgb(239 246 255 / 0.85);
-    box-shadow: 0 6px 16px rgb(37 99 235 / 0.14);
+.assignment-history-table tbody tr.assignment-history-complete {
+    background-color: rgb(236 253 245 / 0.75);
 }
 
-.assignment-history-table tbody tr:hover > td {
-    border-color: #60a5fa;
+.assignment-history-table tbody tr.assignment-history-waiting {
+    background-color: #fff;
+}
+
+.assignment-history-table tbody tr.assignment-history-overdue {
+    background-color: rgb(255 241 242 / 0.75);
+}
+
+.assignment-history-table tbody tr.assignment-history-complete:hover {
+    background-color: rgb(209 250 229 / 0.85);
+    box-shadow: 0 6px 16px rgb(5 150 105 / 0.16);
+}
+
+.assignment-history-table tbody tr.assignment-history-waiting:hover {
+    background-color: #f8fafc;
+    box-shadow: 0 6px 16px rgb(100 116 139 / 0.12);
+}
+
+.assignment-history-table tbody tr.assignment-history-overdue:hover {
+    background-color: rgb(255 228 230 / 0.85);
+    box-shadow: 0 6px 16px rgb(225 29 72 / 0.16);
+}
+
+.assignment-history-table tbody tr.assignment-history-complete > td:first-child {
+    border-inline-start: 4px solid #059669;
+}
+
+.assignment-history-table tbody tr.assignment-history-waiting > td:first-child {
+    border-inline-start: 4px solid #e2e8f0;
+}
+
+.assignment-history-table tbody tr.assignment-history-overdue > td:first-child {
+    border-inline-start: 4px solid #e11d48;
+}
+
+@media (max-width: 767px) {
+    .responsive-table.assignment-history-table tbody tr.assignment-history-complete {
+        border-inline-start-color: #059669;
+    }
+
+    .responsive-table.assignment-history-table tbody tr.assignment-history-waiting {
+        border-inline-start-color: #e2e8f0;
+    }
+
+    .responsive-table.assignment-history-table tbody tr.assignment-history-overdue {
+        border-inline-start-color: #e11d48;
+    }
+
+    .responsive-table.assignment-history-table tbody tr > td:first-child {
+        border-inline-start: 0;
+    }
 }
 
 .assignment-row:target > td {

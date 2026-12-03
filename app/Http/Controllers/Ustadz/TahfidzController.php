@@ -8,6 +8,7 @@ use App\Models\SetoranHafalan;
 use App\Services\QuranService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -137,10 +138,11 @@ class TahfidzController extends Controller
 
     private function authorizeTahfidzRecord(int $ustadzId, int $santriId): void
     {
-        $user = auth()->user();
+        /** @var \App\Models\User $user */
+        $user = Auth::user() ?? abort(401, 'Unauthenticated.');
         $isBinaan = $user->santriBinaan()->where('santri.id', $santriId)->exists();
 
-        if ($ustadzId !== $user->id && ! $isBinaan) {
+        if ($ustadzId !== $user->id || ! $isBinaan) {
             abort(403, 'Akses ditolak.');
         }
     }

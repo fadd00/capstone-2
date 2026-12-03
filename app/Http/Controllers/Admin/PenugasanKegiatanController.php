@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\KegiatanPondok;
+use App\Models\PresensiKegiatan;
 use App\Models\RiwayatPenugasanKegiatan;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -36,6 +38,7 @@ class PenugasanKegiatanController extends Controller
         $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'in:aktif,ditarik'],
+            'pelaksanaan' => ['nullable', 'in:terlaksana,menunggu,tidak_terlaksana'],
         ]);
 
         $historyQuery = RiwayatPenugasanKegiatan::with(['ustadz', 'kegiatanPondok', 'admin'])
@@ -55,9 +58,153 @@ class PenugasanKegiatanController extends Controller
             })
             ->orderByDesc('updated_at')
             ->orderByDesc('id');
+        if ($request->filled('pelaksanaan')) {
+            $this->applyExecutionFilter($historyQuery, $request->input('pelaksanaan'));
+        }
+
         $riwayatPenugasan = $historyQuery->paginate(15)->withQueryString();
+        $this->attachExecutionStatus($riwayatPenugasan);
 
         return view('admin.log-penugasan.index', compact('riwayatPenugasan'));
+    }
+
+    private function applyExecutionFilter($query, string $execution): void
+    {
+        $hasUstadzAttendance = static function ($attendanceQuery): void {
+            $attendanceQuery->selectRaw('1')
+                ->from('presensi_kegiatan')
+                ->whereColumn('presensi_kegiatan.ustadz_id', 'riwayat_penugasan_kegiatan.ustadz_id')
+                ->whereColumn('presensi_kegiatan.kegiatan_pondok_id', 'riwayat_penugasan_kegiatan.kegiatan_pondok_id')
+                ->whereRaw(
+                    'DATE(presensi_kegiatan.tanggal) = DATE(COALESCE(riwayat_penugasan_kegiatan.updated_at, riwayat_penugasan_kegiatan.created_at))'
+                );
+        };
+        $hasSantriAttendance = static function ($attendanceQuery): void {
+            $attendanceQuery->selectRaw('1')
+                ->from('presensi_santri')
+                ->join('presensi_kegiatan', 'presensi_kegiatan.id', '=', 'presensi_santri.presensi_kegiatan_id')
+                ->whereColumn('presensi_kegiatan.kegiatan_pondok_id', 'riwayat_penugasan_kegiatan.kegiatan_pondok_id')
+                ->whereRaw(
+                    'DATE(presensi_kegiatan.tanggal) = DATE(COALESCE(riwayat_penugasan_kegiatan.updated_at, riwayat_penugasan_kegiatan.created_at))'
+                );
+        };
+        $incompleteAttendance = static function ($incompleteQuery) use ($hasUstadzAttendance, $hasSantriAttendance): void {
+            $incompleteQuery->whereNotExists($hasUstadzAttendance)
+                ->orWhereNotExists($hasSantriAttendance);
+        };
+
+        if ($execution === 'terlaksana') {
+            $query->whereExists($hasUstadzAttendance)
+                ->whereExists($hasSantriAttendance);
+
+            return;
+        }
+
+        if ($execution === 'menunggu') {
+            $query->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
+                ->whereRaw(
+                    'DATE(COALESCE(riwayat_penugasan_kegiatan.updated_at, riwayat_penugasan_kegiatan.created_at)) >= ?',
+                    [now()->toDateString()]
+                )
+                ->where($incompleteAttendance);
+
+            return;
+        }
+
+        $query->where($incompleteAttendance)
+            ->where(function ($expiredQuery): void {
+                $expiredQuery->where('status', RiwayatPenugasanKegiatan::STATUS_REVOKED)
+                    ->orWhereRaw(
+                        'DATE(COALESCE(riwayat_penugasan_kegiatan.updated_at, riwayat_penugasan_kegiatan.created_at)) < ?',
+                        [now()->toDateString()]
+                    );
+            });
+    }
+
+    private function attachExecutionStatus(LengthAwarePaginator $riwayatPenugasan): void
+    {
+        $records = $riwayatPenugasan->getCollection();
+        if ($records->isEmpty()) {
+            return;
+        }
+
+        $rows = $records->map(function (RiwayatPenugasanKegiatan $record): array {
+            return [
+                'record' => $record,
+                'date' => ($record->updated_at ?? $record->created_at)->toDateString(),
+            ];
+        });
+        $ustadzIds = $rows->pluck('record.ustadz_id')->unique()->values();
+        $activityIds = $rows->pluck('record.kegiatan_pondok_id')->unique()->values();
+        $dates = $rows->pluck('date')->unique()->values();
+
+        $checkInKeys = PresensiKegiatan::query()
+            ->whereIn('ustadz_id', $ustadzIds)
+            ->whereIn('kegiatan_pondok_id', $activityIds)
+            ->whereIn('tanggal', $dates)
+            ->get(['ustadz_id', 'kegiatan_pondok_id', 'tanggal'])
+            ->mapWithKeys(fn (PresensiKegiatan $session): array => [
+                $this->checkInKey(
+                    $session->ustadz_id,
+                    $session->kegiatan_pondok_id,
+                    $session->tanggal->toDateString()
+                ) => true,
+            ]);
+
+        $santriAttendanceKeys = DB::table('presensi_santri')
+            ->join('presensi_kegiatan', 'presensi_kegiatan.id', '=', 'presensi_santri.presensi_kegiatan_id')
+            ->whereIn('presensi_kegiatan.kegiatan_pondok_id', $activityIds)
+            ->whereIn('presensi_kegiatan.tanggal', $dates)
+            ->distinct()
+            ->get(['presensi_kegiatan.kegiatan_pondok_id', 'presensi_kegiatan.tanggal'])
+            ->mapWithKeys(fn (object $attendance): array => [
+                $this->santriAttendanceKey(
+                    $attendance->kegiatan_pondok_id,
+                    $attendance->tanggal
+                ) => true,
+            ]);
+
+        foreach ($rows as $row) {
+            /** @var RiwayatPenugasanKegiatan $record */
+            $record = $row['record'];
+            $hasUstadzAttendance = $checkInKeys->has($this->checkInKey(
+                $record->ustadz_id,
+                $record->kegiatan_pondok_id,
+                $row['date']
+            ));
+            $hasSantriAttendance = $santriAttendanceKeys->has($this->santriAttendanceKey(
+                $record->kegiatan_pondok_id,
+                $row['date']
+            ));
+            $isComplete = $hasUstadzAttendance && $hasSantriAttendance;
+            $isWithinActiveWindow = $record->status === RiwayatPenugasanKegiatan::STATUS_ACTIVE
+                && $row['date'] >= now()->toDateString();
+
+            $record->setAttribute('execution_date', $row['date']);
+            $record->setAttribute('execution_completed', $isComplete);
+            $record->setAttribute(
+                'execution_status',
+                $isComplete ? 'terlaksana' : ($isWithinActiveWindow ? 'menunggu' : 'tidak_terlaksana')
+            );
+            $record->setAttribute('execution_reason', match (true) {
+                $isComplete => 'Absen Ustadz & Santri Lengkap',
+                $isWithinActiveWindow && $row['date'] === now()->toDateString() => 'Berlaku hari ini',
+                $isWithinActiveWindow => 'Tanggal penugasan belum tiba',
+                ! $hasUstadzAttendance && ! $hasSantriAttendance => 'Belum ada absen ustadz & santri',
+                ! $hasUstadzAttendance => 'Belum ada absen ustadz',
+                default => 'Absen santri belum diisi',
+            });
+        }
+    }
+
+    private function checkInKey(int|string $ustadzId, int|string $activityId, string $date): string
+    {
+        return $ustadzId.'|'.$activityId.'|'.$date;
+    }
+
+    private function santriAttendanceKey(int|string $activityId, string $date): string
+    {
+        return $activityId.'|'.$date;
     }
 
     public function update(Request $request, int $id): RedirectResponse

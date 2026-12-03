@@ -7,6 +7,7 @@ use App\Models\PresensiKegiatan;
 use App\Models\KegiatanPondok;
 use App\Models\User;
 use App\Services\GeolocationService;
+use App\Services\PenugasanKegiatanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -18,7 +19,8 @@ use Throwable;
 class PresensiUstadzController extends Controller
 {
     public function __construct(
-        protected GeolocationService $geoService
+        protected GeolocationService $geoService,
+        protected PenugasanKegiatanService $penugasanService
     ) {}
 
     public function dashboard(Request $request): View
@@ -26,6 +28,7 @@ class PresensiUstadzController extends Controller
         /** @var User $ustadz */
         $ustadz = $request->user();
         $kegiatanList = $ustadz->kegiatanPondok()->orderBy('nama_kegiatan')->get();
+        $this->penugasanService->annotateActivities($ustadz, $kegiatanList);
         $todaySessions = PresensiKegiatan::where('ustadz_id', $ustadz->id)
             ->whereDate('tanggal', now()->toDateString())
             ->get()
@@ -42,6 +45,12 @@ class PresensiUstadzController extends Controller
         /** @var User $ustadz */
         $ustadz = $request->user();
         $kegiatan = $ustadz->kegiatanPondok()->where('kegiatan_pondok.id', $id)->firstOrFail();
+        $assignmentDate = $this->penugasanService->assignmentDate(
+            $ustadz->id,
+            $kegiatan->id,
+            $kegiatan->pivot?->created_at
+        );
+        $assignmentLocked = $this->penugasanService->isExpired($assignmentDate);
         $todaySession = PresensiKegiatan::with('presensiSantri')
             ->where('ustadz_id', $ustadz->id)
             ->where('kegiatan_pondok_id', $kegiatan->id)
@@ -55,7 +64,14 @@ class PresensiUstadzController extends Controller
             $existingAttendance = $todaySession->presensiSantri->pluck('status', 'santri_id')->all();
         }
 
-        return view('ustadz.kegiatan.show', compact('kegiatan', 'todaySession', 'santriList', 'existingAttendance'));
+        return view('ustadz.kegiatan.show', compact(
+            'kegiatan',
+            'todaySession',
+            'santriList',
+            'existingAttendance',
+            'assignmentDate',
+            'assignmentLocked'
+        ));
     }
 
     public function index(Request $request): View
@@ -73,13 +89,24 @@ class PresensiUstadzController extends Controller
         /** @var User $ustadz */
         $ustadz = $request->user();
         $kegiatanList = $ustadz->kegiatanPondok()->orderBy('nama_kegiatan')->get();
+        $this->penugasanService->annotateActivities($ustadz, $kegiatanList);
         $todaySessions = PresensiKegiatan::where('ustadz_id', $ustadz->id)
             ->whereDate('tanggal', now()->toDateString())
             ->get()
             ->keyBy('kegiatan_pondok_id');
-        $availableKegiatanList = $kegiatanList->reject(fn (KegiatanPondok $kegiatan): bool => $todaySessions->has($kegiatan->id));
+        $lockedKegiatanList = $kegiatanList->filter(
+            fn (KegiatanPondok $kegiatan): bool => $kegiatan->assignment_locked
+        )->values();
+        $availableKegiatanList = $kegiatanList->reject(
+            fn (KegiatanPondok $kegiatan): bool => $kegiatan->assignment_locked || $todaySessions->has($kegiatan->id)
+        );
 
-        return view('ustadz.presensi.create', compact('kegiatanList', 'todaySessions', 'availableKegiatanList'));
+        return view('ustadz.presensi.create', compact(
+            'kegiatanList',
+            'todaySessions',
+            'availableKegiatanList',
+            'lockedKegiatanList'
+        ));
     }
 
     public function store(Request $request): RedirectResponse
@@ -97,9 +124,23 @@ class PresensiUstadzController extends Controller
 
         /** @var User $ustadz */
         $ustadz = $request->user();
-        $isAssigned = $ustadz->kegiatanPondok()->where('kegiatan_pondok.id', $validated['kegiatan_pondok_id'])->exists();
-        if (! $isAssigned) {
+        $kegiatan = $ustadz->kegiatanPondok()
+            ->where('kegiatan_pondok.id', $validated['kegiatan_pondok_id'])
+            ->first();
+        if (! $kegiatan) {
             abort(403, 'Kegiatan tidak ditugaskan kepada Anda.');
+        }
+
+        $assignmentDate = $this->penugasanService->assignmentDate(
+            $ustadz->id,
+            $kegiatan->id,
+            $kegiatan->pivot?->created_at
+        );
+        if ($this->penugasanService->isExpired($assignmentDate)) {
+            return back()->withErrors([
+                'kegiatan_pondok_id' => 'Penugasan kegiatan terkunci otomatis karena tanggalnya telah lewat ('
+                    .$assignmentDate->format('d M Y').').',
+            ]);
         }
 
         $existingCheckIn = PresensiKegiatan::where('kegiatan_pondok_id', $validated['kegiatan_pondok_id'])

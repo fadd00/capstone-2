@@ -13,7 +13,6 @@
                 ['label' => 'Data Wali Murid', 'route' => 'admin.wali-murid.index', 'active' => request()->routeIs('admin.wali-murid.*')],
                 ['label' => 'Kegiatan Pondok', 'route' => 'admin.kegiatan.index', 'active' => request()->routeIs('admin.kegiatan.*')],
                 ['label' => 'Penugasan Kegiatan', 'route' => 'admin.penugasan-kegiatan.index', 'active' => request()->routeIs('admin.penugasan-kegiatan.*')],
-                ['label' => 'Log Penugasan', 'route' => 'admin.log-penugasan.index', 'active' => request()->routeIs('admin.log-penugasan.*')],
                 ['label' => 'Santri Binaan', 'route' => 'admin.santri-binaan.index', 'active' => request()->routeIs('admin.santri-binaan.*')],
             ]],
             ['title' => 'Laporan', 'items' => [
@@ -21,6 +20,7 @@
                 ['label' => 'Presensi Santri', 'route' => 'admin.laporan.presensi-santri', 'active' => request()->routeIs('admin.laporan.presensi-santri')],
                 ['label' => 'Laporan Ziyadah', 'route' => 'admin.laporan.hafalan', 'active' => request()->routeIs('admin.laporan.hafalan')],
                 ['label' => 'Laporan Murojaah', 'route' => 'admin.laporan.murojaah', 'active' => request()->routeIs('admin.laporan.murojaah')],
+                ['label' => 'Log Penugasan', 'route' => 'admin.log-penugasan.index', 'active' => request()->routeIs('admin.log-penugasan.*')],
             ]],
             ['title' => 'Pengaturan', 'items' => [
                 ['label' => 'Akun Admin', 'route' => 'admin.akun.index', 'active' => request()->routeIs('admin.akun.*')],

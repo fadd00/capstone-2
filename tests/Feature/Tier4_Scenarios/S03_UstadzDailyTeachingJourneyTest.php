@@ -242,6 +242,11 @@ class S03_UstadzDailyTeachingJourneyTest extends TestCase
 
         // Step 2: Valid check-in within pesantren geofence perimeter (-7.797068, 110.370529)
         $this->travelTo(now()->addDay());
+        $admin = $this->createAdmin();
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+        ])->assertSessionHasNoErrors();
+
         $validPresensiData = [
             'kegiatan_pondok_id' => $kegiatan->id,
             'jam_selesai' => '17:15',

@@ -8,21 +8,21 @@
         </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="pt-8 pb-0">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6 mb-0">
             @if(session('success'))
                 <div role="status" aria-live="polite" class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
                     {{ session('success') }}
                 </div>
             @endif
 
-            <section class="bg-white p-6 shadow-sm border border-gray-200 sm:rounded-lg" aria-labelledby="riwayat-penugasan-heading">
+            <section class="mb-0 bg-white p-6 shadow-sm border border-gray-200 sm:rounded-lg" aria-labelledby="riwayat-penugasan-heading">
                 <div class="mb-5">
                     <h2 id="riwayat-penugasan-heading" class="text-lg font-semibold text-slate-900">Riwayat &amp; Monitoring Penugasan Kegiatan</h2>
                     <p class="mt-1 text-sm text-slate-600">Pantau penugasan yang masih aktif maupun yang telah ditarik.</p>
                 </div>
 
-                <form method="GET" action="{{ route('admin.log-penugasan.index') }}" class="mb-5 grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,1fr)_12rem_auto_auto]">
+                <form method="GET" action="{{ route('admin.log-penugasan.index') }}" class="mb-5 grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,1fr)_12rem_14rem_auto_auto]">
                     <div>
                         <label for="riwayat-search" class="mb-1 block text-xs font-medium text-slate-700">Cari Ustadz atau Kegiatan</label>
                         <input id="riwayat-search" type="search" name="search" value="{{ request('search') }}" placeholder="Nama, email, kegiatan, jenjang..." class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-blue-600 focus:ring-blue-600">
@@ -35,9 +35,18 @@
                             <option value="ditarik" @selected(request('status') === 'ditarik')>Ditarik</option>
                         </select>
                     </div>
-                    <div class="{{ request()->filled('search') || request()->filled('status') ? 'grid grid-cols-2' : 'grid grid-cols-1' }} w-full gap-2 md:col-span-2 md:flex md:w-auto md:items-end md:gap-0 md:space-x-2">
+                    <div>
+                        <label for="riwayat-pelaksanaan" class="mb-1 block text-xs font-medium text-slate-700">Status Pelaksanaan</label>
+                        <select id="riwayat-pelaksanaan" name="pelaksanaan" class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-blue-600 focus:ring-blue-600">
+                            <option value="">Semua</option>
+                            <option value="terlaksana" @selected(request('pelaksanaan') === 'terlaksana')>Terlaksana</option>
+                            <option value="menunggu" @selected(request('pelaksanaan') === 'menunggu')>Menunggu Pelaksanaan</option>
+                            <option value="tidak_terlaksana" @selected(request('pelaksanaan') === 'tidak_terlaksana')>Tidak Terlaksana</option>
+                        </select>
+                    </div>
+                    <div class="{{ request()->filled('search') || request()->filled('status') || request()->filled('pelaksanaan') ? 'grid grid-cols-2' : 'grid grid-cols-1' }} w-full gap-2 md:col-span-3 md:flex md:w-auto md:items-end md:gap-0 md:space-x-2">
                         <button type="submit" class="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 md:w-auto">Filter</button>
-                        @if(request()->filled('search') || request()->filled('status'))
+                        @if(request()->filled('search') || request()->filled('status') || request()->filled('pelaksanaan'))
                             <a href="{{ route('admin.log-penugasan.index') }}" class="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 md:w-auto">Reset</a>
                         @endif
                     </div>
@@ -52,12 +61,13 @@
                                 <th scope="col" class="px-4 py-3 text-left text-xs font-semibold uppercase text-slate-600">Ustadz Pengampu</th>
                                 <th scope="col" class="px-4 py-3 text-left text-xs font-semibold uppercase text-slate-600">Kegiatan Pondok</th>
                                 <th scope="col" class="px-4 py-3 text-left text-xs font-semibold uppercase text-slate-600">Status Penugasan</th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-semibold uppercase text-slate-600">Pelaksanaan</th>
                                 <th scope="col" class="px-4 py-3 text-center text-xs font-semibold uppercase text-slate-600 md:w-56 md:whitespace-nowrap">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse($riwayatPenugasan as $riwayat)
-                                <tr class="transition-all duration-150 hover:bg-blue-50/85 hover:border-blue-400 hover:shadow-md">
+                                <tr class="assignment-history-row {{ $riwayat->execution_status === 'terlaksana' ? 'assignment-history-complete bg-emerald-50/75 border-s-4 border-s-emerald-600 hover:bg-emerald-100/85' : ($riwayat->execution_status === 'menunggu' ? 'assignment-history-waiting bg-white border-s-4 border-s-slate-200 hover:bg-slate-50' : 'assignment-history-overdue bg-rose-50/75 border-s-4 border-s-rose-600 hover:bg-rose-100/85') }} transition-all duration-150 hover:shadow-md">
                                     <td data-label="Waktu Penugasan" class="assignment-history-time px-4 py-3 align-top text-slate-700">
                                         <span class="block text-xs font-semibold md:text-sm md:font-medium">{{ $riwayat->created_at?->format('d M Y, H:i') ?? '-' }}</span>
                                         <span class="mt-1 block text-[10px] text-slate-500 md:hidden">Diperbarui {{ $riwayat->updated_at?->format('d M Y, H:i') ?? '-' }}</span>
@@ -82,15 +92,22 @@
                                         @else
                                             <span class="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800">Ditarik / Dicabut</span>
                                         @endif
-                                        <span class="mt-1 block text-xs text-slate-500">
-                                            @if($riwayat->aksi === \App\Models\RiwayatPenugasanKegiatan::ACTION_ASSIGNED)
-                                                Ditugaskan
-                                            @elseif($riwayat->aksi === \App\Models\RiwayatPenugasanKegiatan::ACTION_UPDATED)
-                                                Diperbarui
-                                            @else
-                                                Ditarik
-                                            @endif
-                                        </span>
+                                    </td>
+                                    <td data-label="Pelaksanaan" class="assignment-history-execution px-4 py-3 align-top">
+                                        @if($riwayat->execution_status === 'terlaksana')
+                                            <span class="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+                                                <span aria-hidden="true">✓</span> Terlaksana
+                                            </span>
+                                        @elseif($riwayat->execution_status === 'menunggu')
+                                            <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                                                <span aria-hidden="true">⏳</span> Menunggu Pelaksanaan
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-800">
+                                                <span aria-hidden="true">✕</span> Tidak Terlaksana
+                                            </span>
+                                        @endif
+                                        <span class="mt-1 block text-xs text-slate-600">{{ $riwayat->execution_reason }}</span>
                                     </td>
                                     <td data-label="Aksi" class="assignment-history-actions px-4 py-3 align-top text-center">
                                         <div class="{{ $riwayat->status === \App\Models\RiwayatPenugasanKegiatan::STATUS_ACTIVE ? 'grid-cols-3' : 'grid-cols-2' }} assignment-history-action-list grid items-center gap-2 md:flex md:flex-nowrap md:items-center md:justify-center md:gap-1.5">
@@ -121,7 +138,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-4 py-8 text-center text-sm text-slate-500">Belum ada riwayat penugasan untuk filter yang dipilih.</td>
+                                    <td colspan="6" class="px-4 py-8 text-center text-sm text-slate-500">Belum ada riwayat penugasan untuk filter yang dipilih.</td>
                                 </tr>
                             @endforelse
                         </tbody>

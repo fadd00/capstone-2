@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ustadz;
 use App\Http\Controllers\Controller;
 use App\Models\PresensiKegiatan;
 use App\Models\PresensiSantri;
+use App\Services\PenugasanKegiatanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,15 +14,27 @@ use Illuminate\View\View;
 
 class PresensiSantriController extends Controller
 {
+    public function __construct(
+        protected PenugasanKegiatanService $penugasanService
+    ) {}
+
     public function create(int $session_id): View
     {
-        $session = PresensiKegiatan::with('kegiatanPondok')->findOrFail($session_id);
+        $session = PresensiKegiatan::with(['kegiatanPondok', 'ustadz.kegiatanPondok'])->findOrFail($session_id);
 
         if ($session->ustadz_id !== Auth::id() && ! Auth::user()->hasRole('admin')) {
             abort(403, 'Akses tidak sah ke sesi presensi ustadz lain.');
         }
 
-        $canTakeAttendance = $this->hasValidCheckInToday($session);
+        $assignedActivity = $session->ustadz?->kegiatanPondok
+            ->firstWhere('id', $session->kegiatan_pondok_id);
+        $assignmentDate = $this->penugasanService->assignmentDate(
+            $session->ustadz_id,
+            $session->kegiatan_pondok_id,
+            $assignedActivity?->pivot?->created_at ?? $session->tanggal ?? $session->created_at
+        );
+        $assignmentLocked = $this->penugasanService->isExpired($assignmentDate);
+        $canTakeAttendance = ! $assignmentLocked && $this->hasValidCheckInToday($session);
         $santriList = $canTakeAttendance
             ? $session->kegiatanPondok->santriPeserta()->orderBy('nama')->get()
             : collect();
@@ -30,15 +43,36 @@ class PresensiSantriController extends Controller
             ? PresensiSantri::where('presensi_kegiatan_id', $session->id)->pluck('status', 'santri_id')->toArray()
             : [];
 
-        return view('ustadz.presensi.santri', compact('session', 'santriList', 'existingAttendance', 'canTakeAttendance'));
+        return view('ustadz.presensi.santri', compact(
+            'session',
+            'santriList',
+            'existingAttendance',
+            'canTakeAttendance',
+            'assignmentDate',
+            'assignmentLocked'
+        ));
     }
 
     public function store(Request $request, int $session_id): RedirectResponse
     {
-        $session = PresensiKegiatan::with('kegiatanPondok')->findOrFail($session_id);
+        $session = PresensiKegiatan::with(['kegiatanPondok', 'ustadz.kegiatanPondok'])->findOrFail($session_id);
 
         if ($session->ustadz_id !== Auth::id() && ! Auth::user()->hasRole('admin')) {
             abort(403, 'Akses tidak sah ke sesi presensi ustadz lain.');
+        }
+
+        $assignedActivity = $session->ustadz?->kegiatanPondok
+            ->firstWhere('id', $session->kegiatan_pondok_id);
+        $assignmentDate = $this->penugasanService->assignmentDate(
+            $session->ustadz_id,
+            $session->kegiatan_pondok_id,
+            $assignedActivity?->pivot?->created_at ?? $session->tanggal ?? $session->created_at
+        );
+        if ($this->penugasanService->isExpired($assignmentDate)) {
+            throw ValidationException::withMessages([
+                'presensi' => 'Penugasan kegiatan terkunci otomatis karena tanggal penugasan '
+                    .$assignmentDate->format('d M Y').' telah lewat.',
+            ]);
         }
 
         if (! $this->hasValidCheckInToday($session)) {

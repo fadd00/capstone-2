@@ -4,6 +4,8 @@ namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\KegiatanPondok;
 use App\Models\PresensiKegiatan;
+use App\Models\PresensiSantri;
+use App\Models\RiwayatPenugasanKegiatan;
 use App\Models\Santri;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -91,6 +93,79 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             ->assertSee('Kegiatan Terpilih')
             ->assertSee('type="hidden" name="kegiatan_pondok_id"', false)
             ->assertSee('Form absensi santri terkunci');
+    }
+
+    public function test_previous_day_assignment_locks_activity_and_rejects_both_attendance_submissions(): void
+    {
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kegiatan Terkunci Kemarin',
+            'tingkatan' => 'semua',
+        ]);
+        $today = now();
+        $ustadz->kegiatanPondok()->attach($kegiatan->id, ['created_at' => $today]);
+
+        $this->travelTo($today->copy()->subDay());
+        RiwayatPenugasanKegiatan::create([
+            'ustadz_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'aksi' => RiwayatPenugasanKegiatan::ACTION_ASSIGNED,
+            'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
+        ]);
+        $assignmentDate = now()->format('d M Y');
+        $this->travelTo($today);
+
+        $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
+            ->assertOk()
+            ->assertSee('Terkunci • Melewati Tanggal Penugasan')
+            ->assertSee($assignmentDate)
+            ->assertSee('Penugasan Terkunci')
+            ->assertDontSee(route('ustadz.kegiatan.show', $kegiatan->id), false);
+
+        $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
+            ->assertOk()
+            ->assertSee('telah terkunci otomatis karena sudah berganti hari')
+            ->assertSee($assignmentDate)
+            ->assertDontSee('name="foto_bukti"', false);
+
+        $this->get(route('ustadz.presensi-kegiatan.create'))
+            ->assertOk()
+            ->assertSee('Seluruh kegiatan yang tersedia telah terkunci')
+            ->assertDontSee('name="foto_bukti"', false);
+
+        $this->post(route('ustadz.presensi-kegiatan.store'), $this->checkInPayload($kegiatan->id))
+            ->assertSessionHasErrors(['kegiatan_pondok_id']);
+        $this->assertDatabaseMissing('presensi_kegiatan', [
+            'ustadz_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'tanggal' => $today->toDateString(),
+        ]);
+
+        $santri = Santri::create([
+            'nama' => 'Santri Kegiatan Terkunci',
+            'nis' => '2026998',
+            'tingkatan' => 'tsanawiyah',
+        ]);
+        $session = PresensiKegiatan::create([
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'ustadz_id' => $ustadz->id,
+            'tanggal' => $today->toDateString(),
+            'hari' => 'Kamis',
+            'jam_mulai' => '07:00:00',
+            'latitude' => self::PESANTREN_LAT,
+            'longitude' => self::PESANTREN_LON,
+            'status' => 'valid',
+        ]);
+
+        $this->post(route('ustadz.presensi-santri.store', $session->id), [
+            'presensi' => [$santri->id => 'hadir'],
+        ])->assertSessionHasErrors(['presensi' => 'Penugasan kegiatan terkunci otomatis karena tanggal penugasan '
+            .$assignmentDate.' telah lewat.']);
+
+        $this->assertDatabaseMissing('presensi_santri', [
+            'presensi_kegiatan_id' => $session->id,
+            'santri_id' => $santri->id,
+        ]);
     }
 
     public function test_existing_checkin_is_summarized_and_checkin_controls_are_hidden(): void
@@ -281,10 +356,9 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             'nama_kegiatan' => 'Kajian Server Time',
             'tingkatan' => 'semua',
         ]);
-        $ustadz->kegiatanPondok()->attach($kegiatan->id);
-
         $checkInTime = \Carbon\Carbon::parse('2026-11-25 12:34:56', 'Asia/Jakarta');
         $this->travelTo($checkInTime);
+        $ustadz->kegiatanPondok()->attach($kegiatan->id);
 
         $response = $this->actingAs($ustadz)->post(route('ustadz.presensi-kegiatan.store'), $this->checkInPayload($kegiatan->id, [
             'tanggal' => '2000-01-01',
