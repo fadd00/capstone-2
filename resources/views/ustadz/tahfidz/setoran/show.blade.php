@@ -1,10 +1,10 @@
 <x-app-layout title="Detail Setoran Hafalan Baru">
     <x-slot name="header">
-        <div class="flex justify-between items-center gap-4">
-            <h1 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Detail Setoran Hafalan Baru') }}
             </h1>
-            <a href="{{ route('ustadz.setoran-hafalan.index') }}" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-md text-sm hover:bg-gray-50">
+            <a href="{{ route('ustadz.setoran-hafalan.index') }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2 text-center text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 sm:w-auto">
                 Kembali
             </a>
         </div>

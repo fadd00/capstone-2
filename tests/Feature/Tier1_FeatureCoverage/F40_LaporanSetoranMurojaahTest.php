@@ -46,6 +46,7 @@ class F40_LaporanSetoranMurojaahTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Santri Tahfidz');
+        $response->assertSee('NIS: 2026080');
         $response->assertSee('An-Naba');
     }
 
@@ -80,13 +81,15 @@ class F40_LaporanSetoranMurojaahTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin)->get(route('admin.laporan.hafalan', [
-            'santri_id' => $santri1->id,
+            'nis' => '081',
             'ustadz_id' => $ustadz1->id,
         ]));
 
         $response->assertOk();
         $response->assertSee('Santri Target');
-        $response->assertDontSee('Santri Lain');
+        $response->assertViewHas('hafalanList', fn ($records) => $records->count() === 1
+            && $records->first()->santri_id === $santri1->id
+            && $records->first()->ustadz_id === $ustadz1->id);
     }
 
     public function test_admin_can_view_laporan_murojaah_page_and_filter_by_month(): void

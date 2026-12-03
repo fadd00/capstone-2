@@ -1,14 +1,14 @@
 <x-app-layout title="Detail Sesi Presensi">
     <x-slot name="header">
-        <div class="flex justify-between items-center gap-4">
-            <h1 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Detail Sesi Presensi: ') . ($session->kegiatanPondok->nama_kegiatan ?? 'Kegiatan') }}
             </h1>
-            <div class="flex items-center gap-2">
-                <a href="{{ route('ustadz.presensi-santri.create', $session->id) }}" class="px-4 py-2 bg-emerald-700 text-white rounded-md hover:bg-emerald-800 text-sm font-medium">
+            <div class="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
+                <a href="{{ route('ustadz.presensi-santri.create', $session->id) }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-emerald-700 px-3 py-2 text-center text-sm font-medium text-white shadow-xs hover:bg-emerald-800 sm:w-auto">
                     Presensi Santri
                 </a>
-                <a href="{{ route('ustadz.presensi-kegiatan.index') }}" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 text-sm">
+                <a href="{{ route('ustadz.presensi-kegiatan.index') }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-gray-200 px-3 py-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-300 sm:w-auto">
                     Kembali
                 </a>
             </div>
@@ -58,9 +58,9 @@
                 @endif
 
                 <section class="border-t pt-4">
-                    <div class="flex justify-between items-center mb-3">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-3">
                         <h2 class="font-semibold text-gray-800">Rekap Kehadiran Santri ({{ $session->presensiSantri->count() }} Santri)</h2>
-                        <a href="{{ route('ustadz.presensi-santri.create', $session->id) }}" class="text-xs text-emerald-700 hover:text-emerald-900 font-medium">
+                        <a href="{{ route('ustadz.presensi-santri.create', $session->id) }}" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-emerald-200/90 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 shadow-2xs transition-all duration-150 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white">
                             Kelola Kehadiran Santri &rarr;
                         </a>
                     </div>

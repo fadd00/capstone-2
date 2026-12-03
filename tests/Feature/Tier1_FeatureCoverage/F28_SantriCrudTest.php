@@ -40,6 +40,33 @@ class F28_SantriCrudTest extends TestCase
         $response->assertSee('2026001');
     }
 
+    public function test_admin_can_search_santri_by_partial_nis_or_name(): void
+    {
+        $admin = $this->createAdmin();
+        $target = Santri::create([
+            'nama' => 'Muhammad Hafizh',
+            'nis' => '2026001',
+            'tingkatan' => 'tsanawiyah',
+            'kelas' => '7',
+        ]);
+        Santri::create([
+            'nama' => 'Ahmad Fauzi',
+            'nis' => '2026002',
+            'tingkatan' => 'tsanawiyah',
+            'kelas' => '7',
+        ]);
+
+        $byNis = $this->actingAs($admin)->get(route('admin.santri.index', ['search' => '6001']));
+        $byNis->assertOk();
+        $byNis->assertViewHas('santriList', fn ($records) => $records->count() === 1
+            && $records->first()->id === $target->id);
+
+        $byName = $this->actingAs($admin)->get(route('admin.santri.index', ['search' => 'Hafizh']));
+        $byName->assertOk();
+        $byName->assertViewHas('santriList', fn ($records) => $records->count() === 1
+            && $records->first()->id === $target->id);
+    }
+
     public function test_admin_can_create_santri_with_valid_nis_string(): void
     {
         $admin = $this->createAdmin();

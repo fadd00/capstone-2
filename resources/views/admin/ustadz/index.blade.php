@@ -1,12 +1,12 @@
 <x-app-layout title="Data Ustadz">
     <x-slot name="header">
-        <div class="flex justify-between items-center gap-4">
-            <h1 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Data Ustadz') }}
             </h1>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
                 @include('admin._import', ['label' => 'Ustadz', 'action' => route('admin.ustadz.import'), 'template' => route('admin.ustadz.import.template'), 'columns' => 'nama, email, password'])
-                <a href="{{ route('admin.ustadz.create') }}" class="px-4 py-2 bg-emerald-700 text-white rounded-md hover:bg-emerald-800 text-sm font-medium">
+                <a href="{{ route('admin.ustadz.create') }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-emerald-700 px-3 py-2 text-center text-sm font-medium text-white shadow-xs hover:bg-emerald-800 sm:w-auto">
                     + Tambah Ustadz
                 </a>
             </div>
@@ -46,15 +46,17 @@
                         <tbody class="divide-y divide-gray-200">
                             @forelse($ustadzList as $item)
                                 <tr>
-                                    <td data-label="Nama Ustadz" class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{{ $item->name }}</td>
+                                    <td data-label="Nama Ustadz" class="px-6 py-4 font-medium text-gray-900">
+                                        {{ $item->name }}
+                                    </td>
                                     <td data-label="Email" class="px-6 py-4 whitespace-nowrap text-gray-600">{{ $item->email }}</td>
-                                    <td data-label="Aksi" class="px-6 py-4 whitespace-nowrap text-center justify-center space-x-2">
-                                        <a href="{{ route('admin.ustadz.show', $item->id) }}" class="text-blue-700 hover:text-blue-900">Detail <span class="sr-only">{{ $item->name }}</span></a>
-                                        <a href="{{ route('admin.ustadz.edit', $item->id) }}" class="text-amber-700 hover:text-amber-900">Edit <span class="sr-only">{{ $item->name }}</span></a>
+                                    <td data-label="Aksi" class="px-6 py-4 whitespace-nowrap text-center">
+                                        <a href="{{ route('admin.ustadz.show', $item->id) }}" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-blue-200/90 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-2xs transition-all duration-150 hover:border-blue-600 hover:bg-blue-600 hover:text-white"> <svg class="h-3.5 w-3.5 shrink-0" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/><circle cx="12" cy="12" r="2.5" stroke-width="1.8"/></svg>Detail <span class="sr-only">{{ $item->name }}</span></a>
+                                        <a href="{{ route('admin.ustadz.edit', $item->id) }}" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-amber-200/90 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 shadow-2xs transition-all duration-150 hover:border-amber-500 hover:bg-amber-500 hover:text-white"> <svg class="h-3.5 w-3.5 shrink-0" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m16.862 4.487 2.651 2.651M4 20l4.25-.75L19.6 7.9a1.875 1.875 0 0 0-2.65-2.65L5.6 16.6 4 20Z"/></svg>Edit <span class="sr-only">{{ $item->name }}</span></a>
                                         <form action="{{ route('admin.ustadz.destroy', $item->id) }}" method="POST" class="inline" data-confirm="Hapus akun ustadz {{ $item->name }}?" data-confirm-title="Hapus Ustadz">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="text-red-700 hover:text-red-900">Hapus <span class="sr-only">{{ $item->name }}</span></button>
+                                            <button type="submit" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-rose-200/90 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 shadow-2xs transition-all duration-150 hover:border-rose-600 hover:bg-rose-600 hover:text-white"><svg class="h-3.5 w-3.5 shrink-0" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14m-7 4v6m4-6v6"/></svg>Hapus <span class="sr-only">{{ $item->name }}</span></button>
                                         </form>
                                     </td>
                                 </tr>

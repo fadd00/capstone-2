@@ -1,14 +1,14 @@
 <x-app-layout title="Laporan Presensi Santri Global">
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <h1 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Laporan Presensi Santri Global') }}
             </h1>
-            <div class="flex items-center space-x-2">
-                <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'presensi-santri', 'format' => 'pdf'])) }}" class="px-3 py-1.5 bg-red-700 text-white text-xs font-semibold rounded-md hover:bg-red-800">
+            <div class="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
+                <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'presensi-santri', 'format' => 'pdf'])) }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-rose-700 px-3 py-2 text-center text-xs font-semibold text-white shadow-xs hover:bg-rose-800 sm:w-auto">
                     Ekspor PDF
                 </a>
-                <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'presensi-santri', 'format' => 'excel'])) }}" class="px-3 py-1.5 bg-emerald-700 text-white text-xs font-semibold rounded-md hover:bg-emerald-800">
+                <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'presensi-santri', 'format' => 'excel'])) }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-emerald-700 px-3 py-2 text-center text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 sm:w-auto">
                     Ekspor Excel
                 </a>
             </div>
@@ -43,13 +43,23 @@
                         </div>
 
                         <div>
-                            <label for="filter-santri-id" class="block text-xs font-medium text-gray-700 mb-1">ID Santri</label>
-                            <input id="filter-santri-id" type="text" inputmode="numeric" name="santri_id" value="{{ request('santri_id') }}" placeholder="Filter ID Santri..." class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                            <label for="filter-nis" class="block text-xs font-medium text-gray-700 mb-1">NIS Santri</label>
+                            <input id="filter-nis" type="search" inputmode="numeric" name="nis" value="{{ request('nis') }}" list="filter-santri-options" placeholder="Cari NIS Santri (contoh: 2026001)..." class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                            <datalist id="filter-santri-options">
+                                @foreach($santriList as $santri)
+                                    <option value="{{ $santri->nis }}">{{ $santri->nis }} - {{ $santri->nama }}</option>
+                                @endforeach
+                            </datalist>
                         </div>
 
                         <div>
-                            <label for="filter-kegiatan-id" class="block text-xs font-medium text-gray-700 mb-1">ID Kegiatan</label>
-                            <input id="filter-kegiatan-id" type="text" inputmode="numeric" name="kegiatan_pondok_id" value="{{ request('kegiatan_pondok_id') }}" placeholder="Filter ID Kegiatan..." class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                            <label for="filter-kegiatan" class="block text-xs font-medium text-gray-700 mb-1">Kegiatan Pondok</label>
+                            <select id="filter-kegiatan" name="kegiatan_pondok_id" class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                                <option value="">-- Semua Kegiatan --</option>
+                                @foreach($kegiatanList as $kegiatan)
+                                    <option value="{{ $kegiatan->id }}" {{ (string) request('kegiatan_pondok_id') === (string) $kegiatan->id ? 'selected' : '' }}>{{ $kegiatan->nama_kegiatan }}</option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <div class="flex items-end space-x-2">
@@ -78,10 +88,17 @@
                                     <td data-label="Tanggal" class="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">
                                         {{ $presensi->presensiKegiatan?->tanggal ? \Carbon\Carbon::parse($presensi->presensiKegiatan->tanggal)->format('Y-m-d') : '-' }}
                                     </td>
-                                    <td data-label="Santri" class="px-4 py-3 font-semibold text-gray-900">{{ $presensi->santri->nama ?? '-' }}</td>
+                                    <td data-label="Santri" class="px-4 py-3 font-semibold text-gray-900">
+                                        <span class="block">{{ $presensi->santri->nama ?? '-' }}</span>
+                                        <span class="mt-1 inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-blue-800">NIS: {{ $presensi->santri?->nis ?? '-' }}</span>
+                                    </td>
                                     <td data-label="Tingkatan / Kelas" class="px-4 py-3 text-xs">{{ strtoupper($presensi->santri->tingkatan ?? '-') }} / {{ $presensi->santri?->kelas_label ?? "-" }}</td>
-                                    <td data-label="Kegiatan Pondok" class="px-4 py-3 font-medium text-emerald-800">{{ $presensi->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-' }}</td>
-                                    <td data-label="Ustadz Pengampu" class="px-4 py-3 text-xs text-gray-600">{{ $presensi->presensiKegiatan?->ustadz?->name ?? '-' }}</td>
+                                    <td data-label="Kegiatan Pondok" class="px-4 py-3 font-medium text-emerald-800">
+                                        {{ $presensi->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-' }}
+                                    </td>
+                                    <td data-label="Ustadz Pengampu" class="px-4 py-3 text-xs text-gray-600">
+                                        {{ $presensi->presensiKegiatan?->ustadz?->name ?? '-' }}
+                                    </td>
                                     <td data-label="Status" class="px-4 py-3">
                                         <span class="px-2 py-1 rounded-full text-xs font-semibold
                                             {{ $presensi->status === 'hadir' ? 'bg-green-100 text-green-800' : '' }}

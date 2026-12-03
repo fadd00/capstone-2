@@ -1,14 +1,14 @@
 <x-app-layout title="Laporan Murojaah Hafalan">
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <h1 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Laporan Murojaah Hafalan') }}
             </h1>
-            <div class="flex items-center space-x-2">
-                <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'murojaah', 'format' => 'pdf'])) }}" class="px-3 py-1.5 bg-red-700 text-white text-xs font-semibold rounded-md hover:bg-red-800">
+            <div class="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
+                <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'murojaah', 'format' => 'pdf'])) }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-rose-700 px-3 py-2 text-center text-xs font-semibold text-white shadow-xs hover:bg-rose-800 sm:w-auto">
                     Ekspor PDF
                 </a>
-                <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'murojaah', 'format' => 'excel'])) }}" class="px-3 py-1.5 bg-emerald-700 text-white text-xs font-semibold rounded-md hover:bg-emerald-800">
+                <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'murojaah', 'format' => 'excel'])) }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-emerald-700 px-3 py-2 text-center text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 sm:w-auto">
                     Ekspor Excel
                 </a>
             </div>
@@ -21,13 +21,23 @@
                 <search class="block mb-6 pb-6 border-b">
                     <form method="GET" action="{{ route('admin.laporan.murojaah') }}" class="grid grid-cols-1 md:grid-cols-5 gap-4">
                         <div>
-                            <label for="filter-santri-id" class="block text-xs font-medium text-gray-700 mb-1">ID Santri</label>
-                            <input id="filter-santri-id" type="text" inputmode="numeric" name="santri_id" value="{{ request('santri_id') }}" placeholder="Filter ID Santri..." class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                            <label for="filter-nis" class="block text-xs font-medium text-gray-700 mb-1">NIS Santri</label>
+                            <input id="filter-nis" type="search" inputmode="numeric" name="nis" value="{{ request('nis') }}" list="filter-santri-options" placeholder="Cari NIS Santri (contoh: 2026001)..." class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                            <datalist id="filter-santri-options">
+                                @foreach($santriList as $santri)
+                                    <option value="{{ $santri->nis }}">{{ $santri->nis }} - {{ $santri->nama }}</option>
+                                @endforeach
+                            </datalist>
                         </div>
 
                         <div>
-                            <label for="filter-ustadz-id" class="block text-xs font-medium text-gray-700 mb-1">ID Ustadz</label>
-                            <input id="filter-ustadz-id" type="text" inputmode="numeric" name="ustadz_id" value="{{ request('ustadz_id') }}" placeholder="Filter ID Ustadz..." class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                            <label for="filter-ustadz" class="block text-xs font-medium text-gray-700 mb-1">Ustadz</label>
+                            <select id="filter-ustadz" name="ustadz_id" class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                                <option value="">-- Semua Ustadz --</option>
+                                @foreach($ustadzList as $ustadz)
+                                    <option value="{{ $ustadz->id }}" {{ (string) request('ustadz_id') === (string) $ustadz->id ? 'selected' : '' }}>{{ $ustadz->name }}</option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <div>
@@ -72,8 +82,13 @@
                                     <td data-label="Tanggal" class="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">
                                         {{ $item->tanggal ? \Carbon\Carbon::parse($item->tanggal)->format('Y-m-d') : '-' }}
                                     </td>
-                                    <td data-label="Santri" class="px-4 py-3 font-semibold text-gray-900">{{ $item->santri->nama ?? '-' }}</td>
-                                    <td data-label="Ustadz Pembina" class="px-4 py-3 text-xs text-gray-600">{{ $item->ustadz->name ?? '-' }}</td>
+                                    <td data-label="Santri" class="px-4 py-3 font-semibold text-gray-900">
+                                        <span class="block">{{ $item->santri->nama ?? '-' }}</span>
+                                        <span class="mt-1 inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-blue-800">NIS: {{ $item->santri?->nis ?? '-' }}</span>
+                                    </td>
+                                    <td data-label="Ustadz Pembina" class="px-4 py-3 text-xs text-gray-600">
+                                        {{ $item->ustadz->name ?? '-' }}
+                                    </td>
                                     <td data-label="Surat (Juz / Ayat)" class="px-4 py-3 font-semibold text-emerald-800">{{ $item->surat }} (Juz {{ $item->juz }}, Ayat {{ $item->ayat }})</td>
                                     <td data-label="Nilai" class="px-4 py-3 font-bold text-emerald-700">{{ $item->nilai ?? '-' }}</td>
                                     <td data-label="Status" class="px-4 py-3">

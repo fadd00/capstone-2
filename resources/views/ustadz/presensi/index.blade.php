@@ -1,10 +1,10 @@
 <x-app-layout title="Riwayat Presensi Kegiatan">
     <x-slot name="header">
-        <div class="flex justify-between items-center gap-4">
-            <h1 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Riwayat Presensi Kegiatan Ustadz') }}
             </h1>
-            <a href="{{ route('ustadz.presensi-kegiatan.create') }}" class="px-4 py-2 bg-emerald-700 text-white rounded-md hover:bg-emerald-800 text-sm font-medium">
+            <a href="{{ route('ustadz.presensi-kegiatan.create') }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-emerald-700 px-4 py-2 text-center text-sm font-medium text-white shadow-xs hover:bg-emerald-800 sm:w-auto">
                 + Check-in Presensi Baru
             </a>
         </div>
@@ -63,11 +63,12 @@
                                     <td data-label="Materi" class="px-6 py-4 text-gray-600 max-w-xs truncate">
                                         {{ $session->materi ?? '-' }}
                                     </td>
-                                    <td data-label="Aksi" class="px-6 py-4 whitespace-nowrap text-center justify-center space-x-2">
-                                        <a href="{{ route('ustadz.presensi-santri.create', $session->id) }}" class="text-emerald-700 hover:text-emerald-900 font-medium text-xs">
+                                    <td data-label="Aksi" class="px-6 py-4 whitespace-nowrap text-center">
+                                        <a href="{{ route('ustadz.presensi-santri.create', $session->id) }}" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-emerald-200/90 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 shadow-2xs transition-all duration-150 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white">
                                             Presensi Santri
                                         </a>
-                                        <a href="{{ route('ustadz.presensi-kegiatan.show', $session->id) }}" class="text-gray-700 hover:text-gray-900 text-xs">
+                                        <a href="{{ route('ustadz.presensi-kegiatan.show', $session->id) }}" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-blue-200/90 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-2xs transition-all duration-150 hover:border-blue-600 hover:bg-blue-600 hover:text-white">
+                                            <svg class="h-3.5 w-3.5 shrink-0" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/><circle cx="12" cy="12" r="2.5" stroke-width="1.8"/></svg>
                                             Detail
                                         </a>
                                     </td>

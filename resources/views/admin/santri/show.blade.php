@@ -1,12 +1,12 @@
 <x-app-layout title="Detail Santri">
     <x-slot name="header">
-        <div class="flex justify-between items-center gap-4">
-            <h1 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Detail Santri: ') . $santri->nama }}
             </h1>
-            <div class="flex items-center gap-2">
-                <a href="{{ route('admin.santri.edit', $santri->id) }}" class="px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700 text-sm">Edit</a>
-                <a href="{{ route('admin.santri.index') }}" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 text-sm">Kembali</a>
+            <div class="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
+                <a href="{{ route('admin.santri.edit', $santri->id) }}" class="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200/90 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 shadow-xs transition-all duration-150 hover:border-amber-500 hover:bg-amber-500 hover:text-white sm:w-auto"><svg class="h-4 w-4 shrink-0" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m16.862 4.487 2.651 2.651M4 20l4.25-.75L19.6 7.9a1.875 1.875 0 0 0-2.65-2.65L5.6 16.6 4 20Z"/></svg>Edit</a>
+                <a href="{{ route('admin.santri.index') }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-gray-200 px-3 py-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-300 sm:w-auto">Kembali</a>
             </div>
         </div>
     </x-slot>

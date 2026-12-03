@@ -81,7 +81,7 @@
                                     <td data-label="Nama" class="px-4 py-3 font-semibold text-gray-900">{{ $adminUser->name }}</td>
                                     <td data-label="Email" class="px-4 py-3 text-gray-700">{{ $adminUser->email }}</td>
                                     <td data-label="Terdaftar Pada" class="px-4 py-3 text-gray-600">{{ $adminUser->created_at?->format('d M Y H:i') ?? '-' }}</td>
-                                    <td data-label="Aksi" class="px-4 py-3 text-center justify-center space-x-2">
+                                    <td data-label="Aksi" class="px-4 py-3 text-center">
                                         <form action="{{ route('admin.akun.reset.update', $adminUser->id) }}"
                                               method="POST"
                                               class="inline"
@@ -90,7 +90,8 @@
                                             @csrf
                                             <input type="hidden" name="password" value="PasswordBaru123!">
                                             <input type="hidden" name="password_confirmation" value="PasswordBaru123!">
-                                            <button type="submit" class="text-blue-700 hover:text-blue-900 text-xs font-medium">
+                                            <button type="submit" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-blue-200/90 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-2xs transition-all duration-150 hover:border-blue-600 hover:bg-blue-600 hover:text-white">
+                                                <svg class="h-3.5 w-3.5 shrink-0" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7v5h-5M4 17v-5h5m-4.5-2a7.5 7.5 0 0 1 12.8-4.8L20 7M4 17l2.7 2.8A7.5 7.5 0 0 0 19.5 14"/></svg>
                                                 Reset Sandi <span class="sr-only">{{ $adminUser->name }}</span>
                                             </button>
                                         </form>
@@ -103,7 +104,8 @@
                                                   data-confirm-title="Hapus Administrator">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="text-red-700 hover:text-red-900 text-xs font-medium">
+                                                <button type="submit" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-rose-200/90 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 shadow-2xs transition-all duration-150 hover:border-rose-600 hover:bg-rose-600 hover:text-white">
+                                                    <svg class="h-3.5 w-3.5 shrink-0" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14m-7 4v6m4-6v6"/></svg>
                                                     Hapus <span class="sr-only">{{ $adminUser->name }}</span>
                                                 </button>
                                             </form>

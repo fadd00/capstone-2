@@ -12,6 +12,7 @@ use App\Models\Santri;
 use App\Models\SetoranHafalan;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Facades\Excel;
@@ -103,6 +104,7 @@ class LaporanController extends Controller
         $request->validate([
             'bulan' => ['nullable', 'date_format:Y-m'],
             'ustadz_id' => ['nullable', 'integer'],
+            'nis' => ['nullable', 'string', 'max:50'],
             'santri_id' => ['nullable', 'integer'],
             'kegiatan_pondok_id' => ['nullable', 'integer'],
             'status' => ['nullable', 'in:hadir,izin,sakit,alpha'],
@@ -141,9 +143,7 @@ class LaporanController extends Controller
                 $q->where('tingkatan', $request->tingkatan);
             });
         }
-        if ($request->filled('santri_id')) {
-            $query->where('santri_id', $request->santri_id);
-        }
+        $this->applySantriFilter($query, $request);
         if ($request->filled('kegiatan_pondok_id')) {
             $query->whereHas('presensiKegiatan', function ($q) use ($request) {
                 $q->where('kegiatan_pondok_id', $request->kegiatan_pondok_id);
@@ -162,9 +162,7 @@ class LaporanController extends Controller
     {
         $query = SetoranHafalan::with(['santri', 'ustadz'])->latest('tanggal')->latest('id');
 
-        if ($request->filled('santri_id')) {
-            $query->where('santri_id', $request->santri_id);
-        }
+        $this->applySantriFilter($query, $request);
         if ($request->filled('ustadz_id')) {
             $query->where('ustadz_id', $request->ustadz_id);
         }
@@ -184,9 +182,7 @@ class LaporanController extends Controller
     {
         $query = Murojaah::with(['santri', 'ustadz'])->latest('tanggal')->latest('id');
 
-        if ($request->filled('santri_id')) {
-            $query->where('santri_id', $request->santri_id);
-        }
+        $this->applySantriFilter($query, $request);
         if ($request->filled('ustadz_id')) {
             $query->where('ustadz_id', $request->ustadz_id);
         }
@@ -200,6 +196,16 @@ class LaporanController extends Controller
         }
 
         return $query;
+    }
+
+    protected function applySantriFilter(Builder $query, Request $request): void
+    {
+        if ($request->filled('nis')) {
+            $nis = $request->input('nis');
+            $query->whereHas('santri', fn ($santriQuery) => $santriQuery->where('nis', 'like', "%{$nis}%"));
+        } elseif ($request->filled('santri_id')) {
+            $query->where('santri_id', $request->santri_id);
+        }
     }
 
     protected function getFilteredRecords(string $type, Request $request): Collection

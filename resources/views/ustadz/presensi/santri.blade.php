@@ -1,10 +1,10 @@
 <x-app-layout title="Presensi Santri">
     <x-slot name="header">
-        <div class="flex justify-between items-center gap-4">
-            <h1 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Presensi Santri: ') . ($session->kegiatanPondok->nama_kegiatan ?? 'Kegiatan') }}
             </h1>
-            <a href="{{ route('ustadz.presensi-kegiatan.show', $session->id) }}" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 text-sm">
+            <a href="{{ route('ustadz.presensi-kegiatan.show', $session->id) }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-gray-200 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-300 sm:w-auto">
                 Kembali ke Detail Sesi
             </a>
         </div>

@@ -81,7 +81,9 @@ class F38_LaporanPresensiUstadzTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Ustadz Alpha');
-        $response->assertDontSee('Ustadz Beta');
+        $response->assertViewHas('presensiList', fn ($records) => $records->count() === 1
+            && $records->first()->ustadz_id === $ustadz1->id
+            && $records->first()->kegiatan_pondok_id === $kegiatan1->id);
     }
 
     public function test_admin_can_filter_report_by_month(): void

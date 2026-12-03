@@ -1,14 +1,14 @@
 <x-app-layout title="Laporan Presensi Ustadz Global">
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <h1 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Laporan Presensi Ustadz Global') }}
             </h1>
-            <div class="flex items-center space-x-2">
-                <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'presensi-ustadz', 'format' => 'pdf'])) }}" class="px-3 py-1.5 bg-red-700 text-white text-xs font-semibold rounded-md hover:bg-red-800">
+            <div class="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
+                <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'presensi-ustadz', 'format' => 'pdf'])) }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-rose-700 px-3 py-2 text-center text-xs font-semibold text-white shadow-xs hover:bg-rose-800 sm:w-auto">
                     Ekspor PDF
                 </a>
-                <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'presensi-ustadz', 'format' => 'excel'])) }}" class="px-3 py-1.5 bg-emerald-700 text-white text-xs font-semibold rounded-md hover:bg-emerald-800">
+                <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'presensi-ustadz', 'format' => 'excel'])) }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-emerald-700 px-3 py-2 text-center text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 sm:w-auto">
                     Ekspor Excel
                 </a>
             </div>
@@ -21,13 +21,23 @@
                 <search class="block mb-6 pb-6 border-b">
                     <form method="GET" action="{{ route('admin.laporan.presensi-ustadz') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div>
-                            <label for="filter-ustadz-id" class="block text-xs font-medium text-gray-700 mb-1">ID Ustadz</label>
-                            <input id="filter-ustadz-id" type="text" inputmode="numeric" name="ustadz_id" value="{{ request('ustadz_id') }}" placeholder="Filter ID Ustadz..." class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                            <label for="filter-ustadz" class="block text-xs font-medium text-gray-700 mb-1">Ustadz</label>
+                            <select id="filter-ustadz" name="ustadz_id" class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                                <option value="">-- Semua Ustadz --</option>
+                                @foreach($ustadzList as $ustadz)
+                                    <option value="{{ $ustadz->id }}" {{ (string) request('ustadz_id') === (string) $ustadz->id ? 'selected' : '' }}>{{ $ustadz->name }}</option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <div>
-                            <label for="filter-kegiatan-id" class="block text-xs font-medium text-gray-700 mb-1">ID Kegiatan</label>
-                            <input id="filter-kegiatan-id" type="text" inputmode="numeric" name="kegiatan_pondok_id" value="{{ request('kegiatan_pondok_id') }}" placeholder="Filter ID Kegiatan..." class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                            <label for="filter-kegiatan" class="block text-xs font-medium text-gray-700 mb-1">Kegiatan Pondok</label>
+                            <select id="filter-kegiatan" name="kegiatan_pondok_id" class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                                <option value="">-- Semua Kegiatan --</option>
+                                @foreach($kegiatanList as $kegiatan)
+                                    <option value="{{ $kegiatan->id }}" {{ (string) request('kegiatan_pondok_id') === (string) $kegiatan->id ? 'selected' : '' }}>{{ $kegiatan->nama_kegiatan }}</option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <div>
@@ -63,8 +73,12 @@
                                         {{ $presensi->tanggal ? \Carbon\Carbon::parse($presensi->tanggal)->format('Y-m-d') : '-' }}
                                     </td>
                                     <td data-label="Hari & Jam" class="px-4 py-3 text-xs">{{ $presensi->hari ?? '-' }}, {{ $presensi->jam_mulai ?? '-' }} - {{ $presensi->jam_selesai ?? '-' }}</td>
-                                    <td data-label="Ustadz" class="px-4 py-3 font-semibold text-gray-900">{{ $presensi->ustadz->name ?? '-' }}</td>
-                                    <td data-label="Kegiatan Pondok" class="px-4 py-3 font-medium text-emerald-800">{{ $presensi->kegiatanPondok->nama_kegiatan ?? '-' }}</td>
+                                    <td data-label="Ustadz" class="px-4 py-3 font-semibold text-gray-900">
+                                        {{ $presensi->ustadz->name ?? '-' }}
+                                    </td>
+                                    <td data-label="Kegiatan Pondok" class="px-4 py-3 font-medium text-emerald-800">
+                                        {{ $presensi->kegiatanPondok->nama_kegiatan ?? '-' }}
+                                    </td>
                                     <td data-label="Foto Bukti" class="px-4 py-3">
                                         @if($presensi->foto_bukti)
                                             <a href="{{ route('presensi-kegiatan.photo', $presensi->id) }}" target="_blank" rel="noopener noreferrer">

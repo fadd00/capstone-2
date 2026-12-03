@@ -59,6 +59,7 @@ class F39_LaporanPresensiSantriTest extends TestCase
         $response->assertOk();
         $response->assertSee('Santri Hadir');
         $response->assertSee('Santri Alpha');
+        $response->assertSee('NIS: 2026070');
     }
 
     public function test_admin_can_filter_report_by_status_and_tingkatan(): void
@@ -74,7 +75,8 @@ class F39_LaporanPresensiSantriTest extends TestCase
 
         $responseHadir->assertOk();
         $responseHadir->assertSee('Santri Hadir');
-        $responseHadir->assertDontSee('Santri Alpha');
+        $responseHadir->assertViewHas('presensiSantriList', fn ($records) => $records->count() === 1
+            && $records->first()->status === 'hadir');
     }
 
     public function test_admin_can_filter_report_by_specific_santri_and_kegiatan(): void
@@ -89,7 +91,22 @@ class F39_LaporanPresensiSantriTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Santri Hadir');
-        $response->assertDontSee('Santri Alpha');
+        $response->assertViewHas('presensiSantriList', fn ($records) => $records->count() === 1
+            && $records->first()->santri_id === $santri1->id);
+    }
+
+    public function test_admin_can_filter_report_by_partial_santri_nis(): void
+    {
+        $admin = $this->createAdmin();
+        [$santri1] = $this->setupAttendanceFixtures();
+
+        $response = $this->actingAs($admin)->get(route('admin.laporan.presensi-santri', [
+            'nis' => '070',
+        ]));
+
+        $response->assertOk();
+        $response->assertViewHas('presensiSantriList', fn ($records) => $records->count() === 1
+            && $records->first()->santri_id === $santri1->id);
     }
 
     public function test_admin_can_export_presensi_santri_report_to_pdf(): void
