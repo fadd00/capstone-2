@@ -14,7 +14,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-slate-900">
-        <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+        <a href="#main-content" class="skip-link">Lewati ke konten utama</a> .
 
         <div id="app-layout" class="min-h-screen flex">
             @include('layouts.navigation')

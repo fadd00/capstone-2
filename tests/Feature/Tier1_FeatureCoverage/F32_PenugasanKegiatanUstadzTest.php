@@ -3,6 +3,7 @@
 namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\KegiatanPondok;
+use App\Models\RiwayatPenugasanKegiatan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
@@ -32,6 +33,7 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Ustadz Abdullah Faqih');
+        $response->assertSee('Riwayat &amp; Monitoring Penugasan Kegiatan', false);
     }
 
     public function test_admin_can_assign_activities_to_ustadz(): void
@@ -65,6 +67,18 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
             'user_id' => $ustadz->id,
             'kegiatan_pondok_id' => $kegiatan2->id,
         ]);
+        $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
+            'ustadz_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan1->id,
+            'admin_id' => $admin->id,
+            'aksi' => RiwayatPenugasanKegiatan::ACTION_ASSIGNED,
+            'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
+        ]);
+        $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
+            'ustadz_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan2->id,
+            'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
+        ]);
 
         $this->assertCount(2, $ustadz->fresh()->kegiatanPondok);
     }
@@ -92,6 +106,8 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $page->assertOk()
             ->assertSee('Ustadz Terkini')
             ->assertSee('Kajian Pekanan')
+            ->assertSee('Tarik Penugasan')
+            ->assertSee('Hapus Log')
             ->assertSee('ring-blue-200', false)
             ->assertSeeInOrder(['Ustadz Terkini', 'Ustadz Sebelumnya']);
     }
@@ -122,6 +138,18 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
             'user_id' => $ustadz->id,
             'kegiatan_pondok_id' => $kegiatanNew->id,
         ]);
+        $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
+            'ustadz_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatanOld->id,
+            'aksi' => RiwayatPenugasanKegiatan::ACTION_REVOKED,
+            'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
+        ]);
+        $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
+            'ustadz_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatanNew->id,
+            'aksi' => RiwayatPenugasanKegiatan::ACTION_ASSIGNED,
+            'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
+        ]);
     }
 
     public function test_admin_can_clear_all_assigned_activities(): void
@@ -141,6 +169,120 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $response->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('ustadz_kegiatan', ['user_id' => $ustadz->id]);
         $this->assertCount(0, $ustadz->fresh()->kegiatanPondok);
+        $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
+            'ustadz_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
+        ]);
+    }
+
+    public function test_resaving_an_active_activity_marks_its_history_as_updated(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Kajian Update', 'tingkatan' => 'semua']);
+        $payload = ['kegiatan_ids' => [$kegiatan->id]];
+
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), $payload);
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), $payload);
+
+        $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
+            'ustadz_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'aksi' => RiwayatPenugasanKegiatan::ACTION_UPDATED,
+            'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
+        ]);
+        $this->assertSame(1, RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)->count());
+    }
+
+    public function test_admin_can_revoke_an_active_history_entry(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Kajian Pagi', 'tingkatan' => 'semua']);
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+        ]);
+
+        $history = RiwayatPenugasanKegiatan::query()->firstOrFail();
+        $response = $this->actingAs($admin)->patch(route('admin.penugasan-kegiatan.riwayat.revoke', $history));
+
+        $response->assertRedirect(route('admin.penugasan-kegiatan.index'));
+        $this->assertDatabaseMissing('ustadz_kegiatan', [
+            'user_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan->id,
+        ]);
+        $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
+            'id' => $history->id,
+            'aksi' => RiwayatPenugasanKegiatan::ACTION_REVOKED,
+            'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
+            'admin_id' => $admin->id,
+        ]);
+    }
+
+    public function test_deleting_an_active_history_entry_also_detaches_its_activity(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Kajian Siang', 'tingkatan' => 'semua']);
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+        ]);
+
+        $history = RiwayatPenugasanKegiatan::query()->firstOrFail();
+        $response = $this->actingAs($admin)->delete(route('admin.penugasan-kegiatan.riwayat.destroy', $history));
+
+        $response->assertRedirect(route('admin.penugasan-kegiatan.index'));
+        $this->assertDatabaseMissing('ustadz_kegiatan', [
+            'user_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan->id,
+        ]);
+        $this->assertDatabaseMissing('riwayat_penugasan_kegiatan', ['id' => $history->id]);
+    }
+
+    public function test_history_filter_searches_ustadz_activity_and_status(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz(['name' => 'Ustadz Filter Riwayat']);
+        $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Kajian Riwayat Pagi', 'tingkatan' => 'semua']);
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+        ]);
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [],
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('admin.penugasan-kegiatan.index', [
+            'search' => 'Riwayat Pagi',
+            'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
+        ]));
+
+        $response->assertOk();
+        $response->assertViewHas('riwayatPenugasan', fn ($records) => $records->total() === 1
+            && $records->first()->ustadz_id === $ustadz->id
+            && $records->first()->status === RiwayatPenugasanKegiatan::STATUS_REVOKED);
+    }
+
+    public function test_reassigning_a_withdrawn_activity_creates_a_new_history_entry(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Kajian Berulang', 'tingkatan' => 'semua']);
+
+        foreach ([[$kegiatan->id], [], [$kegiatan->id]] as $kegiatanIds) {
+            $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+                'kegiatan_ids' => $kegiatanIds,
+            ])->assertSessionHasNoErrors();
+        }
+
+        $history = RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)
+            ->where('kegiatan_pondok_id', $kegiatan->id)
+            ->orderBy('id')
+            ->get();
+
+        $this->assertCount(2, $history);
+        $this->assertSame(RiwayatPenugasanKegiatan::STATUS_REVOKED, $history[0]->status);
+        $this->assertSame(RiwayatPenugasanKegiatan::STATUS_ACTIVE, $history[1]->status);
     }
 
     public function test_assigning_invalid_kegiatan_id_fails_validation(): void
