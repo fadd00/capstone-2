@@ -88,13 +88,39 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             ->assertOk()
             ->assertSee(route('ustadz.kegiatan.show', $kegiatan->id), false)
             ->assertSee('Presensi Ustadz')
-            ->assertSee('Belum Check-in');
+            ->assertSee('✕ Tidak Terlaksana')
+            ->assertSee('!bg-rose-50 !border-rose-400 border-s-4 !border-s-rose-600', false);
 
         $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
             ->assertOk()
             ->assertSee('Kegiatan Terpilih')
             ->assertSee('type="hidden" name="kegiatan_pondok_id"', false)
             ->assertSee('Form absensi santri terkunci');
+    }
+
+    public function test_dashboard_includes_active_assignment_history_without_pivot_and_keeps_detail_accessible(): void
+    {
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kegiatan Dari Riwayat',
+            'tingkatan' => 'semua',
+        ]);
+        RiwayatPenugasanKegiatan::create([
+            'ustadz_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'aksi' => RiwayatPenugasanKegiatan::ACTION_ASSIGNED,
+            'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
+            ->assertOk()
+            ->assertSee('Kegiatan Dari Riwayat')
+            ->assertSee(route('ustadz.kegiatan.show', $kegiatan->id), false)
+            ->assertSee('✕ Tidak Terlaksana');
+
+        $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
+            ->assertOk()
+            ->assertSee('Kegiatan Dari Riwayat');
     }
 
     public function test_previous_day_assignment_locks_checkin_but_allows_santri_attendance_updates(): void
@@ -121,7 +147,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
         $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
             ->assertOk()
             ->assertSee('✕ Tidak Terlaksana')
-            ->assertSee('bg-rose-50/90 border-rose-300 border-s-rose-600', false)
+            ->assertSee('!bg-rose-50 !border-rose-400 border-s-4 !border-s-rose-600', false)
             ->assertSee(route('ustadz.kegiatan.show', $kegiatan->id), false)
             ->assertSee('Buka / Tinjau Kegiatan')
             ->assertDontSee('Penugasan Terkunci');
@@ -216,8 +242,8 @@ class F34_GeofencePresensiUstadzTest extends TestCase
 
         $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
             ->assertOk()
-            ->assertSee('⏳ Belum Check-in')
-            ->assertSee('border-s-blue-600', false);
+            ->assertSee('✕ Tidak Terlaksana')
+            ->assertSee('!bg-rose-50 !border-rose-400 border-s-4 !border-s-rose-600', false);
 
         $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
             ->assertOk()
@@ -242,7 +268,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             ->assertSee('Kegiatan yang sudah memiliki presensi hari ini dinonaktifkan');
     }
 
-    public function test_dashboard_marks_a_card_complete_only_after_every_assigned_santri_has_attendance(): void
+    public function test_dashboard_marks_a_card_complete_after_ustadz_and_santri_attendance_are_recorded(): void
     {
         $ustadz = $this->createUstadz();
         $kegiatan = KegiatanPondok::create([
@@ -257,12 +283,6 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             'tingkatan' => 'tsanawiyah',
             'kelas' => '7',
         ]);
-        $santriDua = Santri::create([
-            'nama' => 'Santri Lengkap Dua',
-            'nis' => '2026012',
-            'tingkatan' => 'tsanawiyah',
-            'kelas' => '7',
-        ]);
         $session = PresensiKegiatan::create([
             'kegiatan_pondok_id' => $kegiatan->id,
             'ustadz_id' => $ustadz->id,
@@ -273,28 +293,23 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             'longitude' => self::PESANTREN_LON,
             'status' => 'valid',
         ]);
+
+        $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
+            ->assertOk()
+            ->assertSee('✕ Tidak Terlaksana')
+            ->assertDontSee('✓ Terlaksana');
+
         PresensiSantri::create([
             'presensi_kegiatan_id' => $session->id,
             'santri_id' => $santriSatu->id,
             'status' => 'hadir',
         ]);
 
-        $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
-            ->assertOk()
-            ->assertSee('⏳ Belum Check-in')
-            ->assertDontSee('✓ Terlaksana');
-
-        PresensiSantri::create([
-            'presensi_kegiatan_id' => $session->id,
-            'santri_id' => $santriDua->id,
-            'status' => 'izin',
-        ]);
-
         $response = $this->get(route('ustadz.dashboard'));
         $response->assertOk()
             ->assertSee('✓ Terlaksana')
-            ->assertSee('bg-emerald-50/90 border-emerald-300 border-s-emerald-600', false)
-            ->assertDontSee('⏳ Belum Check-in');
+            ->assertSee('!bg-emerald-50 !border-emerald-400 border-s-4 !border-s-emerald-600', false)
+            ->assertDontSee('✕ Tidak Terlaksana');
         $this->assertSame(1, substr_count($response->getContent(), '✓ Terlaksana'));
     }
 

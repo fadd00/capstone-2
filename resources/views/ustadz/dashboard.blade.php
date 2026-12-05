@@ -35,14 +35,11 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         @foreach($kegiatanList as $kegiatan)
                             @php($isComplete = $kegiatan->execution_status === 'terlaksana')
-                            @php($isOverdue = $kegiatan->execution_status === 'tidak_terlaksana')
-                            <a href="{{ route('ustadz.kegiatan.show', $kegiatan) }}" class="dashboard-record block rounded-lg border border-slate-200 border-s-4 p-4 transition hover:-translate-y-0.5 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $isComplete ? 'bg-emerald-50/90 border-emerald-300 border-s-emerald-600' : ($isOverdue ? 'bg-rose-50/90 border-rose-300 border-s-rose-600' : 'bg-white border-slate-200 border-s-blue-600') }}">
+                            <a href="{{ route('ustadz.kegiatan.show', $kegiatan) }}" class="dashboard-record block rounded-lg p-4 transition hover:-translate-y-0.5 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $isComplete ? '!bg-emerald-50 !border-emerald-400 border-s-4 !border-s-emerald-600' : '!bg-rose-50 !border-rose-400 border-s-4 !border-s-rose-600' }}">
                                 @if($isComplete)
-                                    <span class="mb-2 inline-flex items-center gap-1 rounded-full border border-emerald-400 bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-900">✓ Terlaksana</span>
-                                @elseif($isOverdue)
-                                    <span class="mb-2 inline-flex items-center gap-1 rounded-full border border-rose-400 bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-900">✕ Tidak Terlaksana</span>
+                                    <span class="dashboard-status-complete mb-2 inline-flex items-center gap-1 rounded-full border bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">✓ Terlaksana</span>
                                 @else
-                                    <span class="mb-2 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">⏳ Belum Check-in</span>
+                                    <span class="dashboard-status-incomplete mb-2 inline-flex items-center gap-1 rounded-full border bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white">✕ Tidak Terlaksana</span>
                                 @endif
                                 <h3 class="font-semibold text-gray-900 text-sm">{{ $kegiatan->nama_kegiatan }}</h3>
                                 <p class="text-xs text-gray-600 mt-1">Tingkatan: {{ strtoupper($kegiatan->tingkatan) }} | Kelas: {{ $kegiatan->kelas ?? 'Semua' }}</p>

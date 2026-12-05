@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ustadz;
 use App\Http\Controllers\Controller;
 use App\Models\PresensiKegiatan;
 use App\Models\KegiatanPondok;
+use App\Models\RiwayatPenugasanKegiatan;
 use App\Models\User;
 use App\Services\GeolocationService;
 use App\Services\PenugasanKegiatanService;
@@ -27,31 +28,49 @@ class PresensiUstadzController extends Controller
     {
         /** @var User $ustadz */
         $ustadz = $request->user();
-        $kegiatanList = $ustadz->kegiatanPondok()->orderBy('nama_kegiatan')->get();
+        $kegiatanById = $ustadz->kegiatanPondok()->orderBy('nama_kegiatan')->get()->keyBy('id');
+        $riwayatPenugasan = RiwayatPenugasanKegiatan::query()
+            ->where('ustadz_id', $ustadz->id)
+            ->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
+            ->with('kegiatanPondok')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('created_at')
+            ->get()
+            ->unique('kegiatan_pondok_id');
+
+        foreach ($riwayatPenugasan as $riwayat) {
+            $kegiatan = $kegiatanById->get($riwayat->kegiatan_pondok_id)
+                ?? $riwayat->kegiatanPondok;
+
+            if (! $kegiatan) {
+                continue;
+            }
+
+            $kegiatanById->put($kegiatan->id, $kegiatan);
+        }
+
+        $kegiatanList = $kegiatanById->values()->sortBy('nama_kegiatan')->values();
         $this->penugasanService->annotateActivities($ustadz, $kegiatanList);
         $assignmentDates = $kegiatanList->mapWithKeys(fn (KegiatanPondok $kegiatan): array => [
             $kegiatan->id => $kegiatan->assignment_date->toDateString(),
         ]);
-        $sessions = PresensiKegiatan::with('presensiSantri')
+        $sessions = PresensiKegiatan::withCount('presensiSantri')
             ->where('ustadz_id', $ustadz->id)
             ->whereIn('kegiatan_pondok_id', $kegiatanList->modelKeys())
             ->whereIn('tanggal', $assignmentDates->values())
             ->get()
-            ->keyBy(fn (PresensiKegiatan $session): string => $session->kegiatan_pondok_id.'|'.$session->tanggal->toDateString());
+            ->groupBy(fn (PresensiKegiatan $session): string => $session->kegiatan_pondok_id.'|'.$session->tanggal->toDateString());
         $kegiatanList->each(function (KegiatanPondok $kegiatan) use ($assignmentDates, $sessions): void {
             $assignmentDate = $assignmentDates->get($kegiatan->id);
-            $session = $sessions->get($kegiatan->id.'|'.$assignmentDate);
-            $participantIds = $kegiatan->santriPeserta()->pluck('id');
-            $attendedIds = $session?->presensiSantri->pluck('santri_id')->unique() ?? collect();
-            $attendanceComplete = $participantIds->isNotEmpty()
-                && $participantIds->diff($attendedIds)->isEmpty();
-            $isComplete = $session?->status === 'valid' && $attendanceComplete;
-            $isOverdue = $assignmentDate < now()->toDateString();
+            $matchingSessions = $sessions->get($kegiatan->id.'|'.$assignmentDate, collect());
+            $sessionWithSantriAttendance = $matchingSessions->first(
+                fn (PresensiKegiatan $session): bool => $session->presensi_santri_count > 0
+            );
 
-            $kegiatan->setAttribute('today_attendance', $session);
+            $kegiatan->setAttribute('today_attendance', $matchingSessions->first());
             $kegiatan->setAttribute(
                 'execution_status',
-                $isComplete ? 'terlaksana' : ($isOverdue ? 'tidak_terlaksana' : 'menunggu')
+                $sessionWithSantriAttendance ? 'terlaksana' : 'tidak_terlaksana'
             );
         });
 
@@ -62,7 +81,18 @@ class PresensiUstadzController extends Controller
     {
         /** @var User $ustadz */
         $ustadz = $request->user();
-        $kegiatan = $ustadz->kegiatanPondok()->where('kegiatan_pondok.id', $id)->firstOrFail();
+        $riwayatPenugasan = RiwayatPenugasanKegiatan::query()
+            ->where('ustadz_id', $ustadz->id)
+            ->where('kegiatan_pondok_id', $id)
+            ->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
+            ->with('kegiatanPondok')
+            ->latest('updated_at')
+            ->first();
+        $kegiatan = $ustadz->kegiatanPondok()->where('kegiatan_pondok.id', $id)->first()
+            ?? $riwayatPenugasan?->kegiatanPondok;
+
+        abort_if(! $kegiatan, 404);
+
         $assignmentDate = $this->penugasanService->assignmentDate(
             $ustadz->id,
             $kegiatan->id,
