@@ -62,6 +62,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
         $responseCreate = $this->actingAs($ustadz)->get(route('ustadz.presensi-kegiatan.create'));
         $responseCreate->assertOk()
             ->assertSee('Presensi Ustadz')
+            ->assertSee('Attendance')
             ->assertSee('enctype="multipart/form-data"', false)
             ->assertSee('data-camera-open', false)
             ->assertSee('data-camera-switch', false)
@@ -88,8 +89,8 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             ->assertOk()
             ->assertSee(route('ustadz.kegiatan.show', $kegiatan->id), false)
             ->assertSee('Presensi Ustadz')
-            ->assertSee('✕ Tidak Terlaksana')
-            ->assertSee('!bg-rose-50 !border-rose-400 border-s-4 !border-s-rose-600', false);
+            ->assertSee('⏳ Menunggu')
+            ->assertSee('!bg-white !border-slate-200 border-s-4 !border-s-blue-600', false);
 
         $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
             ->assertOk()
@@ -116,7 +117,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             ->assertOk()
             ->assertSee('Kegiatan Dari Riwayat')
             ->assertSee(route('ustadz.kegiatan.show', $kegiatan->id), false)
-            ->assertSee('✕ Tidak Terlaksana');
+            ->assertSee('⏳ Menunggu');
 
         $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
             ->assertOk()
@@ -154,13 +155,13 @@ class F34_GeofencePresensiUstadzTest extends TestCase
 
         $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
             ->assertOk()
-            ->assertSee('Check-in Ustadz terkunci karena tanggal penugasan')
+            ->assertSee('Check-in Ustadz terkunci karena batas jadwal')
             ->assertSee($assignmentDate)
             ->assertDontSee('name="foto_bukti"', false);
 
         $this->get(route('ustadz.presensi-kegiatan.create'))
             ->assertOk()
-            ->assertSee('Seluruh kegiatan yang tersedia telah terkunci')
+            ->assertSee('Seluruh kegiatan yang tersedia berada di luar jadwal aktif')
             ->assertDontSee('name="foto_bukti"', false);
 
         $this->post(route('ustadz.presensi-kegiatan.store'), $this->checkInPayload($kegiatan->id))
@@ -189,14 +190,24 @@ class F34_GeofencePresensiUstadzTest extends TestCase
 
         $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
             ->assertOk()
-            ->assertSee('Check-in Ustadz terkunci karena tanggal penugasan')
+            ->assertSee('Check-in Ustadz terkunci karena batas jadwal')
             ->assertSee('name="presensi['.$santri->id.']"', false)
             ->assertSee('Simpan Presensi Santri');
 
         $this->get(route('ustadz.presensi-santri.create', $session->id))
             ->assertOk()
             ->assertSee('name="presensi['.$santri->id.']"', false)
-            ->assertSee('Simpan Presensi Santri');
+            ->assertSee('Simpan Presensi Santri')
+            ->assertSee('class="inline-flex items-center cursor-pointer"', false)
+            ->assertSee('value="hadir"', false)
+            ->assertSee('checked', false)
+            ->assertSee('class="sr-only peer"', false)
+            ->assertSee('data-attendance-status', false)
+            ->assertSee('peer-checked:!bg-emerald-600', false)
+            ->assertSee('peer-checked:!bg-blue-600', false)
+            ->assertSee('peer-checked:!bg-amber-500', false)
+            ->assertSee('peer-checked:!bg-rose-600', false)
+            ->assertDontSee('peer-checked:hover:!bg-', false);
 
         $this->post(route('ustadz.presensi-santri.store', $session->id), [
             'presensi' => [$santri->id => 'hadir'],
@@ -242,8 +253,8 @@ class F34_GeofencePresensiUstadzTest extends TestCase
 
         $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
             ->assertOk()
-            ->assertSee('✕ Tidak Terlaksana')
-            ->assertSee('!bg-rose-50 !border-rose-400 border-s-4 !border-s-rose-600', false);
+            ->assertSee('⏳ Menunggu')
+            ->assertSee('!bg-white !border-slate-200 border-s-4 !border-s-blue-600', false);
 
         $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
             ->assertOk()
@@ -253,19 +264,26 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             ->assertDontSee((string) self::PESANTREN_LON)
             ->assertSee('Hadir • Dalam Radius')
             ->assertSee(route('presensi-kegiatan.photo', $session->id), false)
-            ->assertSee('peer-checked:bg-emerald-600', false)
-            ->assertSee('peer-checked:bg-blue-600', false)
-            ->assertSee('peer-checked:bg-amber-400', false)
-            ->assertSee('peer-checked:bg-red-600', false)
+            ->assertSee('class="inline-flex items-center cursor-pointer"', false)
+            ->assertSee('value="hadir" checked class="sr-only peer" data-attendance-status', false)
+            ->assertSee('peer-checked:!bg-emerald-600', false)
+            ->assertSee('peer-checked:!bg-blue-600', false)
+            ->assertSee('peer-checked:!bg-amber-500', false)
+            ->assertSee('peer-checked:!bg-rose-600', false)
+            ->assertSee('hover:!bg-emerald-50 hover:!border-emerald-500 hover:!text-emerald-700', false)
+            ->assertSee('hover:!bg-blue-50 hover:!border-blue-500 hover:!text-blue-700', false)
+            ->assertSee('hover:!bg-amber-50 hover:!border-amber-500 hover:!text-amber-700', false)
+            ->assertSee('hover:!bg-rose-50 hover:!border-rose-500 hover:!text-rose-700', false)
+            ->assertDontSee('peer-checked:hover:!bg-', false)
             ->assertDontSee('data-geo-trigger', false)
             ->assertDontSee('name="foto_bukti"', false)
-            ->assertDontSee('Check-in Presensi</button>', false);
+            ->assertDontSee('Attendance');
 
         $this->get(route('ustadz.presensi-kegiatan.create'))
             ->assertOk()
             ->assertSee('value="'.$kegiatan->id.'" disabled', false)
             ->assertSee('value="'.$kegiatanBelumAbsen->id.'"', false)
-            ->assertSee('Kegiatan yang sudah memiliki presensi hari ini dinonaktifkan');
+            ->assertSee('Kegiatan yang sudah memiliki presensi selama jadwal aktif dinonaktifkan');
     }
 
     public function test_dashboard_marks_a_card_complete_after_ustadz_and_santri_attendance_are_recorded(): void
@@ -296,7 +314,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
 
         $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
             ->assertOk()
-            ->assertSee('✕ Tidak Terlaksana')
+            ->assertSee('⏳ Menunggu')
             ->assertDontSee('✓ Terlaksana');
 
         PresensiSantri::create([
@@ -554,7 +572,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
 
         $response = $this->actingAs($ustadz)->post(route('ustadz.presensi-kegiatan.store'), $secondPayload);
 
-        $response->assertSessionHasErrors(['kegiatan_pondok_id' => 'Presensi kegiatan ini hari ini sudah tercatat pada pukul 16:00:00. Check-in ulang tidak diperbolehkan.']);
+        $response->assertSessionHasErrors(['kegiatan_pondok_id' => 'Presensi kegiatan ini sudah tercatat selama jadwal aktif pada pukul 16:00:00. Check-in ulang tidak diperbolehkan.']);
 
         $this->assertCount(1, PresensiKegiatan::where([
             'kegiatan_pondok_id' => $kegiatan->id,
@@ -589,7 +607,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             ->assertDontSee('data-geo-trigger', false);
 
         $this->actingAs($ustadz)->post(route('ustadz.presensi-kegiatan.store'), $this->checkInPayload($kegiatan->id))
-            ->assertSessionHasErrors(['kegiatan_pondok_id' => 'Presensi kegiatan ini hari ini sudah tercatat pada pukul 08:00:00. Check-in ulang tidak diperbolehkan.']);
+            ->assertSessionHasErrors(['kegiatan_pondok_id' => 'Presensi kegiatan ini sudah tercatat selama jadwal aktif pada pukul 08:00:00. Check-in ulang tidak diperbolehkan.']);
 
         $this->assertCount(1, PresensiKegiatan::where('ustadz_id', $ustadz->id)
             ->where('kegiatan_pondok_id', $kegiatan->id)
@@ -630,6 +648,61 @@ class F34_GeofencePresensiUstadzTest extends TestCase
         $this->actingAs($wali)->post(route('ustadz.presensi-kegiatan.store'), [
             'kegiatan_pondok_id' => 1,
         ])->assertForbidden();
+    }
+
+    public function test_assignment_schedule_controls_ustadz_checkin_before_during_and_after_window(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kajian Berjadwal',
+            'tingkatan' => 'semua',
+        ]);
+        $waktuMulai = now()->addMinutes(10)->startOfMinute();
+        $waktuSelesai = $waktuMulai->copy()->addMinutes(20);
+
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+            'waktu_mulai' => $waktuMulai->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $waktuSelesai->format('Y-m-d\TH:i'),
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
+            ->assertOk()
+            ->assertSee('🕒 Terjadwal ('.$waktuMulai->format('d M Y, H:i').')');
+        $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
+            ->assertOk()
+            ->assertSee('Check-in Ustadz belum dibuka')
+            ->assertDontSee('name="foto_bukti"', false);
+        $this->post(route('ustadz.presensi-kegiatan.store'), $this->checkInPayload($kegiatan->id))
+            ->assertSessionHasErrors(['kegiatan_pondok_id']);
+
+        $this->travelTo($waktuMulai);
+        $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
+            ->assertOk()
+            ->assertSee('⏳ Menunggu');
+        $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
+            ->assertOk()
+            ->assertSee('Attendance')
+            ->assertSee('name="foto_bukti"', false);
+        $this->post(route('ustadz.presensi-kegiatan.store'), $this->checkInPayload($kegiatan->id))
+            ->assertSessionHasNoErrors();
+
+        $this->travelTo($waktuSelesai->copy()->addSecond());
+        $this->get(route('ustadz.dashboard'))
+            ->assertOk()
+            ->assertSee('✕ Tidak Terlaksana')
+            ->assertSee('!bg-rose-50 !border-rose-400 border-s-4 !border-s-rose-600', false);
+        $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
+            ->assertOk()
+            ->assertSee('Check-in Ustadz terkunci karena batas jadwal')
+            ->assertDontSee('name="foto_bukti"', false);
+        $this->post(route('ustadz.presensi-kegiatan.store'), $this->checkInPayload($kegiatan->id))
+            ->assertSessionHasErrors(['kegiatan_pondok_id' => 'Waktu aktif penugasan berakhir pada '.$waktuSelesai->format('d M Y, H:i').'.']);
+
+        $this->assertSame(1, PresensiKegiatan::where('ustadz_id', $ustadz->id)
+            ->where('kegiatan_pondok_id', $kegiatan->id)
+            ->count());
     }
 
     private function checkInPayload(int $kegiatanId, array $overrides = []): array

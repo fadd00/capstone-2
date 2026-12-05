@@ -47,6 +47,34 @@
         }
         .text-center { text-align: center; }
         .text-right { text-align: right; }
+        .attendance-status {
+            display: inline-block;
+            padding: 3px 8px;
+            border: 1px solid;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+        .attendance-status-hadir {
+            background-color: #d1fae5;
+            border-color: #6ee7b7;
+            color: #065f46;
+        }
+        .attendance-status-izin {
+            background-color: #dbeafe;
+            border-color: #93c5fd;
+            color: #1e40af;
+        }
+        .attendance-status-sakit {
+            background-color: #fef3c7;
+            border-color: #fcd34d;
+            color: #92400e;
+        }
+        .attendance-status-alpha {
+            background-color: #ffe4e6;
+            border-color: #fda4af;
+            color: #9f1239;
+        }
         .footer {
             margin-top: 30px;
             text-align: right;
@@ -113,7 +141,18 @@
                         <td>{{ $row->santri->nis ?? '-' }}</td>
                         <td>{{ strtoupper($row->santri->tingkatan ?? '-') }} ({{ $row->santri?->kelas_label ?? "-" }})</td>
                         <td>{{ $row->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-' }}</td>
-                        <td class="text-center">{{ strtoupper($row->status) }}</td>
+                        @php
+                            $status = strtolower($row->status);
+                            $statusStyles = [
+                                'hadir' => 'background-color: #d1fae5 !important; color: #065f46 !important; border: 1px solid #6ee7b7 !important;',
+                                'izin' => 'background-color: #dbeafe !important; color: #1e40af !important; border: 1px solid #93c5fd !important;',
+                                'sakit' => 'background-color: #fef3c7 !important; color: #92400e !important; border: 1px solid #fcd34d !important;',
+                                'alpha' => 'background-color: #ffe4e6 !important; color: #9f1239 !important; border: 1px solid #fda4af !important;',
+                            ];
+                        @endphp
+                        <td class="text-center">
+                            <span class="attendance-status attendance-status-{{ $status }}" style="{{ $statusStyles[$status] ?? '' }}">{{ strtoupper($row->status) }}</span>
+                        </td>
                     </tr>
                 @empty
                     <tr>

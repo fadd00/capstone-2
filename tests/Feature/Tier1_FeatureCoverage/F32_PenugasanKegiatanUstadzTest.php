@@ -56,8 +56,12 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
             'tingkatan' => 'semua',
         ]);
 
+        $waktuMulai = now()->addHour()->startOfMinute();
+        $waktuSelesai = $waktuMulai->copy()->addHours(2);
         $payload = [
             'kegiatan_ids' => [$kegiatan1->id, $kegiatan2->id],
+            'waktu_mulai' => $waktuMulai->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $waktuSelesai->format('Y-m-d\TH:i'),
         ];
 
         $response = $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), $payload);
@@ -72,6 +76,8 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $this->assertDatabaseHas('ustadz_kegiatan', [
             'user_id' => $ustadz->id,
             'kegiatan_pondok_id' => $kegiatan2->id,
+            'waktu_mulai' => $waktuMulai->toDateTimeString(),
+            'waktu_selesai' => $waktuSelesai->toDateTimeString(),
         ]);
         $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
             'ustadz_id' => $ustadz->id,
@@ -79,6 +85,8 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
             'admin_id' => $admin->id,
             'aksi' => RiwayatPenugasanKegiatan::ACTION_ASSIGNED,
             'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
+            'waktu_mulai' => $waktuMulai->toDateTimeString(),
+            'waktu_selesai' => $waktuSelesai->toDateTimeString(),
         ]);
         $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
             'ustadz_id' => $ustadz->id,
@@ -121,7 +129,13 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
             ->assertSee('Tarik')
             ->assertSee('Hapus')
             ->assertSee('title="Tarik Penugasan"', false)
-            ->assertSee('title="Hapus Log"', false);
+            ->assertSee('title="Hapus Log"', false)
+            ->assertSee('⏳ Menunggu')
+            ->assertSee('assignment-history-actions block w-full col-span-full mt-2 border-t border-slate-100', false)
+            ->assertSee('grid-cols-3 assignment-history-action-list grid w-full', false)
+            ->assertDontSee($updated->email)
+            ->assertDontSee('Diperbarui')
+            ->assertDontSee('Berlaku hari ini');
     }
 
     public function test_admin_can_open_history_page_and_edit_link_targets_selected_ustadz(): void
@@ -350,11 +364,13 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $historyPage = $this->get(route('admin.log-penugasan.index'));
         $historyPage->assertOk()
             ->assertSee('Terlaksana')
-            ->assertSee('Absen Ustadz &amp; Santri Lengkap', false)
             ->assertSee('Tidak Terlaksana', false)
-            ->assertSee('Menunggu Pelaksanaan')
-            ->assertSee('Berlaku hari ini')
-            ->assertSee('Belum ada absen ustadz &amp; santri', false)
+            ->assertSee('✓', false)
+            ->assertSee('✕', false)
+            ->assertSee('⏳ Menunggu')
+            ->assertDontSee('Absen Ustadz &amp; Santri Lengkap', false)
+            ->assertDontSee('Berlaku hari ini')
+            ->assertDontSee('Belum ada absen ustadz &amp; santri', false)
             ->assertSee('assignment-history-complete bg-emerald-50/75 border-s-4 border-s-emerald-600', false)
             ->assertSee('assignment-history-overdue bg-rose-50/75 border-s-4 border-s-rose-600', false)
             ->assertSee('assignment-history-waiting bg-white border-s-4 border-s-slate-200', false);
