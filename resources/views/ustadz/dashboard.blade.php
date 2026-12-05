@@ -35,38 +35,21 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         @foreach($kegiatanList as $kegiatan)
                             @php($todayAttendance = $kegiatan->today_attendance)
-                            @php($isValidAttendance = $todayAttendance?->status === 'valid')
-                            @php($hasAttendance = $todayAttendance !== null)
-                                    @if($kegiatan->assignment_locked)
-                                        <div class="dashboard-record block rounded-lg border border-s-4 border-s-rose-500 bg-slate-50 p-4 opacity-80">
-                                            <span class="mb-2 inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-800">
-                                                <span aria-hidden="true">🔒</span> Terkunci • Melewati Tanggal Penugasan ({{ $kegiatan->assignment_date->format('d M Y') }})
-                                            </span>
-                                    @else
-                                        <a href="{{ route('ustadz.kegiatan.show', $kegiatan->id) }}" class="dashboard-record block rounded-lg border border-gray-200 bg-gray-50 p-4 transition hover:-translate-y-0.5 hover:border-blue-400 hover:bg-blue-50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $isValidAttendance ? 'border-s-4 border-s-emerald-600' : ($hasAttendance ? 'border-s-4 border-s-amber-500' : 'border-s-4 border-s-blue-500') }}">
-                                    @endif
-                                            <span class="mb-2 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold {{ $isValidAttendance ? 'border-emerald-300 bg-emerald-600 text-white' : ($hasAttendance ? 'border-amber-300 bg-amber-100 text-amber-900' : 'border-amber-300 bg-amber-100 text-amber-900') }}">
-                                                @if($isValidAttendance)
-                                                    <span aria-hidden="true">✓</span> Sudah Presensi • {{ substr($todayAttendance->jam_mulai, 0, 5) }} WIB
-                                                @elseif($hasAttendance)
-                                                    <span aria-hidden="true">!</span> Presensi Tercatat • Luar Radius
-                                                @else
-                                                    <span aria-hidden="true">◷</span> Belum Check-in Hari Ini
-                                                @endif
-                                            </span>
+                            @php($isComplete = $kegiatan->execution_status === 'terlaksana')
+                            @php($isOverdue = $kegiatan->execution_status === 'tidak_terlaksana')
+                            <a href="{{ route('ustadz.kegiatan.show', $kegiatan) }}" class="dashboard-record block rounded-lg border border-slate-200 border-s-4 p-4 transition hover:-translate-y-0.5 hover:border-blue-400 hover:bg-blue-50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $isComplete ? 'bg-emerald-50/65 border-emerald-300 border-s-emerald-600' : ($isOverdue ? 'bg-rose-50/65 border-rose-300 border-s-rose-600' : 'bg-white border-slate-200 border-s-blue-600') }}">
+                                @if($isComplete)
+                                    <span class="mb-2 inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">✓ Terlaksana</span>
+                                @elseif($isOverdue)
+                                    <span class="mb-2 inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-800">✕ Tidak Terlaksana</span>
+                                @else
+                                    <span class="mb-2 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">⏳ Belum Check-in</span>
+                                @endif
                                 <h3 class="font-semibold text-gray-900 text-sm">{{ $kegiatan->nama_kegiatan }}</h3>
                                 <p class="text-xs text-gray-600 mt-1">Tingkatan: {{ strtoupper($kegiatan->tingkatan) }} | Kelas: {{ $kegiatan->kelas ?? 'Semua' }}</p>
                                 <p class="text-xs text-gray-600 mt-2 line-clamp-2">{{ $kegiatan->deskripsi ?? 'Tidak ada deskripsi.' }}</p>
-                                        @if($kegiatan->assignment_locked)
-                                            <span class="mt-3 inline-flex min-h-[38px] items-center rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800">Penugasan Terkunci</span>
-                                        @else
-                                            <span class="mt-3 inline-block text-xs font-semibold text-blue-700">Buka kegiatan &rarr;</span>
-                                        @endif
-                                    @if($kegiatan->assignment_locked)
-                                        </div>
-                                    @else
-                                        </a>
-                                    @endif
+                                <span class="mt-3 inline-block text-xs font-semibold text-blue-700">Buka / Tinjau Kegiatan &rarr;</span>
+                            </a>
                         @endforeach
                     </div>
                 @else

@@ -4,23 +4,6 @@
             <a href="{{ route('ustadz.dashboard') }}" class="text-sm text-blue-700 hover:underline">&larr; Dashboard</a>
             <h1 class="mt-1 font-semibold text-xl text-gray-900">{{ $kegiatan->nama_kegiatan }}</h1>
             <p class="mt-1 text-sm text-gray-600">{{ strtoupper($kegiatan->tingkatan) }}{{ $kegiatan->kelas ? ' - Kelas '.$kegiatan->kelas : ' - Semua kelas' }}</p>
-            @if($assignmentLocked)
-                <span class="mt-3 inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-3 py-1 text-sm font-semibold text-rose-800">
-                    <span aria-hidden="true">🔒</span> Terkunci • Melewati Tanggal Penugasan ({{ $assignmentDate->format('d M Y') }})
-                </span>
-            @elseif($todaySession)
-                <span class="mt-3 inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm font-semibold {{ $todaySession->status === 'valid' ? 'border-emerald-300 bg-emerald-600 text-white' : 'border-amber-300 bg-amber-100 text-amber-900' }}">
-                    @if($todaySession->status === 'valid')
-                        <span aria-hidden="true">✓</span> Sudah Presensi • {{ substr($todaySession->jam_mulai, 0, 5) }} WIB
-                    @else
-                        <span aria-hidden="true">!</span> Presensi Tercatat • Luar Radius
-                    @endif
-                </span>
-            @else
-                <span class="mt-3 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">
-                    <span aria-hidden="true">◷</span> Belum Check-in Hari Ini
-                </span>
-            @endif
         </div>
     </x-slot>
 
@@ -32,17 +15,14 @@
             @if($errors->any())
                 <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{{ $errors->first() }}</div>
             @endif
-            @if($assignmentLocked)
-                <div role="alert" class="rounded-lg border border-rose-300 bg-rose-50 p-4 text-sm font-medium text-rose-900">
-                    Penugasan hanya berlaku pada tanggal penugasan diberikan ({{ $assignmentDate->format('d M Y') }}) dan telah terkunci otomatis karena sudah berganti hari.
-                </div>
-            @endif
-
             <section class="rounded-lg border border-gray-200 bg-white p-5">
                 <h2 class="text-lg font-semibold text-gray-900">Tahap 1 — Presensi Ustadz</h2>
                 @if($assignmentLocked)
-                    <p class="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">Check-in Ustadz dinonaktifkan karena penugasan telah melewati tanggal berlaku.</p>
+                    <p role="status" class="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">Check-in Ustadz terkunci karena tanggal penugasan ({{ $assignmentDate->format('d M Y') }}) telah lewat.</p>
                 @elseif($todaySession)
+                    <p role="status" class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Check-in Ustadz terkunci karena sudah tercatat pada tanggal penugasan.</p>
+                @endif
+                @if($todaySession)
                     @php($validCheckIn = $todaySession->status === 'valid')
                     <div class="mt-3 rounded-lg border border-s-4 p-4 {{ $validCheckIn ? 'border-emerald-200 border-s-emerald-600 bg-emerald-50' : 'border-amber-200 border-s-amber-500 bg-amber-50' }}">
                         <h3 class="font-semibold {{ $validCheckIn ? 'text-emerald-900' : 'text-amber-900' }}">Presensi Ustadz Tercatat</h3>
@@ -69,6 +49,8 @@
                             {{ $validCheckIn ? 'Tahap absensi santri telah dibuka.' : 'Absensi santri terkunci dan check-in ulang tidak diperbolehkan hari ini.' }}
                         </p>
                     </div>
+                @elseif($assignmentLocked)
+                    <p class="mt-3 text-sm text-gray-600">Check-in GPS dan foto bukti hanya tersedia pada tanggal penugasan.</p>
                 @else
                     <p class="mt-2 text-sm text-gray-600">Selesaikan check-in GPS Haversine dan unggah foto bukti di lokasi pesantren untuk membuka absensi santri.</p>
                 @endif
@@ -84,9 +66,7 @@
 
             <section class="rounded-lg border border-gray-200 bg-white p-5">
                 <h2 class="text-lg font-semibold text-gray-900">Tahap 2 — Presensi Santri</h2>
-                @if($assignmentLocked)
-                    <p role="status" class="mt-3 rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">Form Presensi Santri dinonaktifkan karena penugasan telah melewati tanggal berlaku.</p>
-                @elseif($todaySession?->status === 'valid')
+                @if($todaySession?->status === 'valid')
                     @if($santriList->isNotEmpty())
                         <form method="POST" action="{{ route('ustadz.presensi-santri.store', $todaySession->id) }}" class="mt-4">
                             @csrf
@@ -131,7 +111,7 @@
                     @endif
                 @else
                     <p role="status" class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                        Form absensi santri terkunci. Ustadz wajib menyelesaikan check-in GPS yang berstatus valid di lokasi pesantren terlebih dahulu.
+                        Form absensi santri terkunci. Ustadz wajib menyelesaikan check-in GPS yang berstatus valid pada tanggal kegiatan terlebih dahulu.
                     </p>
                 @endif
             </section>

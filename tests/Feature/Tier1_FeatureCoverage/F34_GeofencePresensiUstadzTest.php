@@ -95,7 +95,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             ->assertSee('Form absensi santri terkunci');
     }
 
-    public function test_previous_day_assignment_locks_activity_and_rejects_both_attendance_submissions(): void
+    public function test_previous_day_assignment_locks_checkin_but_allows_santri_attendance_updates(): void
     {
         $ustadz = $this->createUstadz();
         $kegiatan = KegiatanPondok::create([
@@ -113,18 +113,19 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
         ]);
         $assignmentDate = now()->format('d M Y');
+        $assignmentDay = now()->toDateString();
         $this->travelTo($today);
 
         $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
             ->assertOk()
-            ->assertSee('Terkunci • Melewati Tanggal Penugasan')
-            ->assertSee($assignmentDate)
-            ->assertSee('Penugasan Terkunci')
-            ->assertDontSee(route('ustadz.kegiatan.show', $kegiatan->id), false);
+            ->assertSee('✕ Tidak Terlaksana')
+            ->assertSee(route('ustadz.kegiatan.show', $kegiatan->id), false)
+            ->assertSee('Buka / Tinjau Kegiatan')
+            ->assertDontSee('Penugasan Terkunci');
 
         $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
             ->assertOk()
-            ->assertSee('telah terkunci otomatis karena sudah berganti hari')
+            ->assertSee('Check-in Ustadz terkunci karena tanggal penugasan')
             ->assertSee($assignmentDate)
             ->assertDontSee('name="foto_bukti"', false);
 
@@ -149,7 +150,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
         $session = PresensiKegiatan::create([
             'kegiatan_pondok_id' => $kegiatan->id,
             'ustadz_id' => $ustadz->id,
-            'tanggal' => $today->toDateString(),
+            'tanggal' => $assignmentDay,
             'hari' => 'Kamis',
             'jam_mulai' => '07:00:00',
             'latitude' => self::PESANTREN_LAT,
@@ -157,14 +158,25 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             'status' => 'valid',
         ]);
 
+        $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
+            ->assertOk()
+            ->assertSee('Check-in Ustadz terkunci karena tanggal penugasan')
+            ->assertSee('name="presensi['.$santri->id.']"', false)
+            ->assertSee('Simpan Presensi Santri');
+
+        $this->get(route('ustadz.presensi-santri.create', $session->id))
+            ->assertOk()
+            ->assertSee('name="presensi['.$santri->id.']"', false)
+            ->assertSee('Simpan Presensi Santri');
+
         $this->post(route('ustadz.presensi-santri.store', $session->id), [
             'presensi' => [$santri->id => 'hadir'],
-        ])->assertSessionHasErrors(['presensi' => 'Penugasan kegiatan terkunci otomatis karena tanggal penugasan '
-            .$assignmentDate.' telah lewat.']);
+        ])->assertSessionHasNoErrors();
 
-        $this->assertDatabaseMissing('presensi_santri', [
+        $this->assertDatabaseHas('presensi_santri', [
             'presensi_kegiatan_id' => $session->id,
             'santri_id' => $santri->id,
+            'status' => 'hadir',
         ]);
     }
 
@@ -201,8 +213,8 @@ class F34_GeofencePresensiUstadzTest extends TestCase
 
         $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
             ->assertOk()
-            ->assertSee('Sudah Presensi • 07:45 WIB')
-            ->assertSee('border-s-emerald-600', false);
+            ->assertSee('⏳ Belum Check-in')
+            ->assertSee('border-s-blue-600', false);
 
         $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
             ->assertOk()
@@ -225,6 +237,62 @@ class F34_GeofencePresensiUstadzTest extends TestCase
             ->assertSee('value="'.$kegiatan->id.'" disabled', false)
             ->assertSee('value="'.$kegiatanBelumAbsen->id.'"', false)
             ->assertSee('Kegiatan yang sudah memiliki presensi hari ini dinonaktifkan');
+    }
+
+    public function test_dashboard_marks_a_card_complete_only_after_every_assigned_santri_has_attendance(): void
+    {
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create([
+            'nama_kegiatan' => 'Tahfidz Lengkap',
+            'tingkatan' => 'tsanawiyah',
+            'kelas' => '7',
+        ]);
+        $ustadz->kegiatanPondok()->attach($kegiatan->id);
+        $santriSatu = Santri::create([
+            'nama' => 'Santri Lengkap Satu',
+            'nis' => '2026011',
+            'tingkatan' => 'tsanawiyah',
+            'kelas' => '7',
+        ]);
+        $santriDua = Santri::create([
+            'nama' => 'Santri Lengkap Dua',
+            'nis' => '2026012',
+            'tingkatan' => 'tsanawiyah',
+            'kelas' => '7',
+        ]);
+        $session = PresensiKegiatan::create([
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'ustadz_id' => $ustadz->id,
+            'tanggal' => now()->toDateString(),
+            'hari' => 'Selasa',
+            'jam_mulai' => '07:00:00',
+            'latitude' => self::PESANTREN_LAT,
+            'longitude' => self::PESANTREN_LON,
+            'status' => 'valid',
+        ]);
+        PresensiSantri::create([
+            'presensi_kegiatan_id' => $session->id,
+            'santri_id' => $santriSatu->id,
+            'status' => 'hadir',
+        ]);
+
+        $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
+            ->assertOk()
+            ->assertSee('⏳ Belum Check-in')
+            ->assertDontSee('✓ Terlaksana');
+
+        PresensiSantri::create([
+            'presensi_kegiatan_id' => $session->id,
+            'santri_id' => $santriDua->id,
+            'status' => 'izin',
+        ]);
+
+        $response = $this->get(route('ustadz.dashboard'));
+        $response->assertOk()
+            ->assertSee('✓ Terlaksana')
+            ->assertSee('bg-emerald-50/65 border-emerald-300 border-s-emerald-600', false)
+            ->assertDontSee('⏳ Belum Check-in');
+        $this->assertSame(1, substr_count($response->getContent(), '✓ Terlaksana'));
     }
 
     public function test_checkin_within_150m_radius_sets_status_valid(): void

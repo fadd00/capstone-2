@@ -29,12 +29,30 @@ class PresensiUstadzController extends Controller
         $ustadz = $request->user();
         $kegiatanList = $ustadz->kegiatanPondok()->orderBy('nama_kegiatan')->get();
         $this->penugasanService->annotateActivities($ustadz, $kegiatanList);
-        $todaySessions = PresensiKegiatan::where('ustadz_id', $ustadz->id)
-            ->whereDate('tanggal', now()->toDateString())
+        $assignmentDates = $kegiatanList->mapWithKeys(fn (KegiatanPondok $kegiatan): array => [
+            $kegiatan->id => $kegiatan->assignment_date->toDateString(),
+        ]);
+        $sessions = PresensiKegiatan::with('presensiSantri')
+            ->where('ustadz_id', $ustadz->id)
+            ->whereIn('kegiatan_pondok_id', $kegiatanList->modelKeys())
+            ->whereIn('tanggal', $assignmentDates->values())
             ->get()
-            ->keyBy('kegiatan_pondok_id');
-        $kegiatanList->each(function (KegiatanPondok $kegiatan) use ($todaySessions): void {
-            $kegiatan->setAttribute('today_attendance', $todaySessions->get($kegiatan->id));
+            ->keyBy(fn (PresensiKegiatan $session): string => $session->kegiatan_pondok_id.'|'.$session->tanggal->toDateString());
+        $kegiatanList->each(function (KegiatanPondok $kegiatan) use ($assignmentDates, $sessions): void {
+            $assignmentDate = $assignmentDates->get($kegiatan->id);
+            $session = $sessions->get($kegiatan->id.'|'.$assignmentDate);
+            $participantIds = $kegiatan->santriPeserta()->pluck('id');
+            $attendedIds = $session?->presensiSantri->pluck('santri_id')->unique() ?? collect();
+            $attendanceComplete = $participantIds->isNotEmpty()
+                && $participantIds->diff($attendedIds)->isEmpty();
+            $isComplete = $session?->status === 'valid' && $attendanceComplete;
+            $isOverdue = $assignmentDate < now()->toDateString();
+
+            $kegiatan->setAttribute('today_attendance', $session);
+            $kegiatan->setAttribute(
+                'execution_status',
+                $isComplete ? 'terlaksana' : ($isOverdue ? 'tidak_terlaksana' : 'menunggu')
+            );
         });
 
         return view('ustadz.dashboard', compact('kegiatanList'));
@@ -54,7 +72,7 @@ class PresensiUstadzController extends Controller
         $todaySession = PresensiKegiatan::with('presensiSantri')
             ->where('ustadz_id', $ustadz->id)
             ->where('kegiatan_pondok_id', $kegiatan->id)
-            ->whereDate('tanggal', now()->toDateString())
+            ->whereDate('tanggal', $assignmentDate->toDateString())
             ->first();
 
         $santriList = collect();

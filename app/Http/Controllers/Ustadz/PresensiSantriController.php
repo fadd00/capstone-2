@@ -5,36 +5,26 @@ namespace App\Http\Controllers\Ustadz;
 use App\Http\Controllers\Controller;
 use App\Models\PresensiKegiatan;
 use App\Models\PresensiSantri;
-use App\Services\PenugasanKegiatanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PresensiSantriController extends Controller
 {
-    public function __construct(
-        protected PenugasanKegiatanService $penugasanService
-    ) {}
-
     public function create(int $session_id): View
     {
         $session = PresensiKegiatan::with(['kegiatanPondok', 'ustadz.kegiatanPondok'])->findOrFail($session_id);
 
-        if ($session->ustadz_id !== Auth::id() && ! Auth::user()->hasRole('admin')) {
+        if ($session->ustadz_id !== Auth::id()) {
             abort(403, 'Akses tidak sah ke sesi presensi ustadz lain.');
         }
 
         $assignedActivity = $session->ustadz?->kegiatanPondok
             ->firstWhere('id', $session->kegiatan_pondok_id);
-        $assignmentDate = $this->penugasanService->assignmentDate(
-            $session->ustadz_id,
-            $session->kegiatan_pondok_id,
-            $assignedActivity?->pivot?->created_at ?? $session->tanggal ?? $session->created_at
-        );
-        $assignmentLocked = $this->penugasanService->isExpired($assignmentDate);
-        $canTakeAttendance = ! $assignmentLocked && $this->hasValidCheckInToday($session);
+        abort_unless($assignedActivity, 403, 'Kegiatan tidak lagi ditugaskan kepada Anda.');
+
+        $canTakeAttendance = $this->hasValidCheckIn($session);
         $santriList = $canTakeAttendance
             ? $session->kegiatanPondok->santriPeserta()->orderBy('nama')->get()
             : collect();
@@ -47,9 +37,7 @@ class PresensiSantriController extends Controller
             'session',
             'santriList',
             'existingAttendance',
-            'canTakeAttendance',
-            'assignmentDate',
-            'assignmentLocked'
+            'canTakeAttendance'
         ));
     }
 
@@ -57,27 +45,17 @@ class PresensiSantriController extends Controller
     {
         $session = PresensiKegiatan::with(['kegiatanPondok', 'ustadz.kegiatanPondok'])->findOrFail($session_id);
 
-        if ($session->ustadz_id !== Auth::id() && ! Auth::user()->hasRole('admin')) {
+        if ($session->ustadz_id !== Auth::id()) {
             abort(403, 'Akses tidak sah ke sesi presensi ustadz lain.');
         }
 
         $assignedActivity = $session->ustadz?->kegiatanPondok
             ->firstWhere('id', $session->kegiatan_pondok_id);
-        $assignmentDate = $this->penugasanService->assignmentDate(
-            $session->ustadz_id,
-            $session->kegiatan_pondok_id,
-            $assignedActivity?->pivot?->created_at ?? $session->tanggal ?? $session->created_at
-        );
-        if ($this->penugasanService->isExpired($assignmentDate)) {
-            throw ValidationException::withMessages([
-                'presensi' => 'Penugasan kegiatan terkunci otomatis karena tanggal penugasan '
-                    .$assignmentDate->format('d M Y').' telah lewat.',
-            ]);
-        }
+        abort_unless($assignedActivity, 403, 'Kegiatan tidak lagi ditugaskan kepada Anda.');
 
-        if (! $this->hasValidCheckInToday($session)) {
-            throw ValidationException::withMessages([
-                'presensi' => 'Anda wajib menyelesaikan check-in GPS valid di lokasi pesantren untuk kegiatan ini hari ini sebelum mengabsen santri.',
+        if (! $this->hasValidCheckIn($session)) {
+            return back()->withErrors([
+                'presensi' => 'Anda wajib memiliki check-in GPS valid pada tanggal kegiatan sebelum mengabsen santri.',
             ]);
         }
 
@@ -116,13 +94,12 @@ class PresensiSantriController extends Controller
         return redirect()->back()->with('success', 'Presensi santri berhasil dicatat.');
     }
 
-    private function hasValidCheckInToday(PresensiKegiatan $session): bool
+    private function hasValidCheckIn(PresensiKegiatan $session): bool
     {
-        return $session->tanggal?->toDateString() === now()->toDateString()
-            && $session->status === 'valid'
+        return $session->status === 'valid'
             && PresensiKegiatan::where('ustadz_id', Auth::id())
                 ->where('kegiatan_pondok_id', $session->kegiatan_pondok_id)
-                ->whereDate('tanggal', now()->toDateString())
+                ->whereDate('tanggal', $session->tanggal?->toDateString())
                 ->where('status', 'valid')
                 ->exists();
     }

@@ -27,6 +27,7 @@ class DataIntegrityHardeningTest extends TestCase
     {
         $ustadz = $this->createUstadz();
         $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Tahfidz 7', 'tingkatan' => 'tsanawiyah', 'kelas' => '7']);
+        $ustadz->kegiatanPondok()->attach($kegiatan->id);
         $peserta = Santri::create(['nama' => 'Peserta', 'nis' => 'P1', 'tingkatan' => 'tsanawiyah', 'kelas' => '7']);
         $luar = Santri::create(['nama' => 'Luar Kelas', 'nis' => 'L1', 'tingkatan' => 'aliyah', 'kelas' => '10']);
         $sesi = PresensiKegiatan::create([
