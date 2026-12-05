@@ -32,7 +32,7 @@
                 ['label' => 'Dashboard', 'route' => 'ustadz.dashboard', 'active' => request()->routeIs('ustadz.dashboard')],
             ]],
             ['title' => 'Presensi', 'items' => [
-                ['label' => 'Check-in GPS', 'route' => 'ustadz.presensi-kegiatan.create', 'active' => request()->routeIs('ustadz.presensi-kegiatan.create')],
+                ['label' => 'Presensi Ustadz', 'route' => 'ustadz.presensi-kegiatan.create', 'active' => request()->routeIs('ustadz.presensi-kegiatan.create')],
                 ['label' => 'Riwayat & Presensi Santri', 'route' => 'ustadz.presensi-kegiatan.index', 'active' => request()->routeIs('ustadz.presensi-kegiatan.index', 'ustadz.presensi-kegiatan.show', 'ustadz.presensi-santri.*')],
             ]],
             ['title' => 'Tahfidz', 'items' => [

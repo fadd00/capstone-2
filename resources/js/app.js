@@ -56,6 +56,19 @@ function initConfirmDialog() {
     });
 }
 
+function initDateOfBirthValidation() {
+    document.querySelectorAll('input[data-date-of-birth]').forEach((input) => {
+        const validate = () => {
+            const isFutureDate = input.max && input.value && input.value > input.max;
+            input.setCustomValidity(isFutureDate ? 'Tanggal lahir tidak boleh melebihi tanggal hari ini.' : '');
+        };
+
+        input.addEventListener('input', validate);
+        input.addEventListener('change', validate);
+        input.form?.addEventListener('submit', validate);
+    });
+}
+
 /**
  * 2. Native <dialog> bridge for custom event-driven modals (e.g., Breeze profile delete)
  */
@@ -667,6 +680,7 @@ function initDashboardParallax() {
 
 document.addEventListener('DOMContentLoaded', () => {
     initConfirmDialog();
+    initDateOfBirthValidation();
     initAppModals();
     initPopoverDropdowns();
     initSidebarDrawer();

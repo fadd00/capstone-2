@@ -81,7 +81,7 @@
                                     <td data-label="Nama" class="px-4 py-3 font-semibold text-gray-900">{{ $adminUser->name }}</td>
                                     <td data-label="Email" class="px-4 py-3 text-gray-700">{{ $adminUser->email }}</td>
                                     <td data-label="Terdaftar Pada" class="px-4 py-3 text-gray-600">{{ $adminUser->created_at?->format('d M Y H:i') ?? '-' }}</td>
-                                    <td data-label="Aksi" class="px-4 py-3 text-center">
+                                    <td data-label="Aksi" data-action-columns="{{ Auth::id() !== $adminUser->id ? 2 : 1 }}" class="px-4 py-3 text-center">
                                         <form action="{{ route('admin.akun.reset.update', $adminUser->id) }}"
                                               method="POST"
                                               class="inline"

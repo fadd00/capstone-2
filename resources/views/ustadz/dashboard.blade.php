@@ -11,7 +11,7 @@
                 <h2 id="quick-actions-heading" class="sr-only">Aksi Cepat</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <a href="{{ route('ustadz.presensi-kegiatan.create') }}" class="dashboard-card dashboard-accent-blue p-4 bg-white border border-gray-200 rounded-lg hover:border-gray-400 transition">
-                        <h3 class="font-semibold text-gray-900">Check-in Presensi GPS</h3>
+                        <h3 class="font-semibold text-gray-900">Presensi Ustadz</h3>
                         <p class="text-xs text-gray-600 mt-1">Catat kehadiran kegiatan dengan geolokasi pesantren.</p>
                     </a>
                     <a href="{{ route('ustadz.presensi-kegiatan.index') }}" class="dashboard-card dashboard-accent-teal p-4 bg-white border border-gray-200 rounded-lg hover:border-gray-400 transition">
@@ -34,14 +34,13 @@
                 @if($kegiatanList->isNotEmpty())
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         @foreach($kegiatanList as $kegiatan)
-                            @php($todayAttendance = $kegiatan->today_attendance)
                             @php($isComplete = $kegiatan->execution_status === 'terlaksana')
                             @php($isOverdue = $kegiatan->execution_status === 'tidak_terlaksana')
-                            <a href="{{ route('ustadz.kegiatan.show', $kegiatan) }}" class="dashboard-record block rounded-lg border border-slate-200 border-s-4 p-4 transition hover:-translate-y-0.5 hover:border-blue-400 hover:bg-blue-50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $isComplete ? 'bg-emerald-50/65 border-emerald-300 border-s-emerald-600' : ($isOverdue ? 'bg-rose-50/65 border-rose-300 border-s-rose-600' : 'bg-white border-slate-200 border-s-blue-600') }}">
+                            <a href="{{ route('ustadz.kegiatan.show', $kegiatan) }}" class="dashboard-record block rounded-lg border border-slate-200 border-s-4 p-4 transition hover:-translate-y-0.5 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 {{ $isComplete ? 'bg-emerald-50/90 border-emerald-300 border-s-emerald-600' : ($isOverdue ? 'bg-rose-50/90 border-rose-300 border-s-rose-600' : 'bg-white border-slate-200 border-s-blue-600') }}">
                                 @if($isComplete)
-                                    <span class="mb-2 inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">✓ Terlaksana</span>
+                                    <span class="mb-2 inline-flex items-center gap-1 rounded-full border border-emerald-400 bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-900">✓ Terlaksana</span>
                                 @elseif($isOverdue)
-                                    <span class="mb-2 inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-800">✕ Tidak Terlaksana</span>
+                                    <span class="mb-2 inline-flex items-center gap-1 rounded-full border border-rose-400 bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-900">✕ Tidak Terlaksana</span>
                                 @else
                                     <span class="mb-2 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">⏳ Belum Check-in</span>
                                 @endif

@@ -98,6 +98,25 @@ class F28_SantriCrudTest extends TestCase
         ]);
     }
 
+    public function test_santri_birth_date_cannot_be_in_the_future(): void
+    {
+        $admin = $this->createAdmin();
+        $payload = [
+            'nama' => 'Santri Tanggal Masa Depan',
+            'nis' => '2026999',
+            'tingkatan' => 'tsanawiyah',
+            'kelas' => '7',
+            'jenis_kelamin' => 'putra',
+            'tanggal_lahir' => now()->addDay()->toDateString(),
+        ];
+
+        $this->actingAs($admin)
+            ->post(route('admin.santri.store'), $payload)
+            ->assertSessionHasErrors('tanggal_lahir');
+
+        $this->assertDatabaseMissing('santri', ['nis' => $payload['nis']]);
+    }
+
     public function test_create_santri_validation_fails_on_duplicate_nis_or_missing_required_fields(): void
     {
         $admin = $this->createAdmin();
@@ -140,9 +159,16 @@ class F28_SantriCrudTest extends TestCase
         $responseShow->assertOk();
         $responseShow->assertSee('Zaid bin Tsabit');
 
+        $responseCreate = $this->actingAs($admin)->get(route('admin.santri.create'));
+        $responseCreate->assertOk()
+            ->assertSee('max="'.now()->toDateString().'"', false)
+            ->assertSee('data-date-of-birth', false);
+
         $responseEdit = $this->actingAs($admin)->get(route('admin.santri.edit', $santri->id));
         $responseEdit->assertOk();
         $responseEdit->assertSee('Zaid bin Tsabit');
+        $responseEdit->assertSee('max="'.now()->toDateString().'"', false)
+            ->assertSee('data-date-of-birth', false);
     }
 
     public function test_admin_can_update_santri_attributes(): void

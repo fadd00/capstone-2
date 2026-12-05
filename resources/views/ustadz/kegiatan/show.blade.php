@@ -50,9 +50,9 @@
                         </p>
                     </div>
                 @elseif($assignmentLocked)
-                    <p class="mt-3 text-sm text-gray-600">Check-in GPS dan foto bukti hanya tersedia pada tanggal penugasan.</p>
+                    <p class="mt-3 text-sm text-gray-600">Presensi Ustadz dan foto bukti hanya tersedia pada tanggal penugasan.</p>
                 @else
-                    <p class="mt-2 text-sm text-gray-600">Selesaikan check-in GPS Haversine dan unggah foto bukti di lokasi pesantren untuk membuka absensi santri.</p>
+                    <p class="mt-2 text-sm text-gray-600">Selesaikan Presensi Ustadz dengan validasi GPS Haversine dan unggah foto bukti di lokasi pesantren untuk membuka absensi santri.</p>
                 @endif
                 @if(!$assignmentLocked && !$todaySession)
                 <div class="mt-4 rounded-lg border border-gray-100 bg-gray-50 p-4">

@@ -1,7 +1,7 @@
-<x-app-layout title="Check-in Presensi GPS">
+<x-app-layout title="Presensi Ustadz">
     <x-slot name="header">
         <h1 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Check-in Presensi Kegiatan (GPS Haversine)') }}
+            {{ __('Presensi Ustadz') }}
         </h1>
     </x-slot>
 

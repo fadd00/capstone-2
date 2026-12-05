@@ -46,7 +46,7 @@
                                             {{ $item->status_selesai ? 'Selesai' : 'Belum Selesai' }}
                                         </span>
                                     </td>
-                                    <td data-label="Aksi" class="px-4 py-3 text-center">
+                                    <td data-label="Aksi" data-action-columns="1" class="px-4 py-3 text-center">
                                         <a href="{{ route('ustadz.setoran-hafalan.show', $item->id) }}" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-blue-200/90 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-2xs transition-all duration-150 hover:border-blue-600 hover:bg-blue-600 hover:text-white"><svg class="h-3.5 w-3.5 shrink-0" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z"/><circle cx="12" cy="12" r="2.5" stroke-width="1.8"/></svg>Detail</a>
                                     </td>
                                 </tr>

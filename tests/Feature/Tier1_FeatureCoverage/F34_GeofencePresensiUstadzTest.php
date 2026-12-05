@@ -61,6 +61,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
 
         $responseCreate = $this->actingAs($ustadz)->get(route('ustadz.presensi-kegiatan.create'));
         $responseCreate->assertOk()
+            ->assertSee('Presensi Ustadz')
             ->assertSee('enctype="multipart/form-data"', false)
             ->assertSee('data-camera-open', false)
             ->assertSee('data-camera-switch', false)
@@ -86,6 +87,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
         $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
             ->assertOk()
             ->assertSee(route('ustadz.kegiatan.show', $kegiatan->id), false)
+            ->assertSee('Presensi Ustadz')
             ->assertSee('Belum Check-in');
 
         $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
@@ -119,6 +121,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
         $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
             ->assertOk()
             ->assertSee('✕ Tidak Terlaksana')
+            ->assertSee('bg-rose-50/90 border-rose-300 border-s-rose-600', false)
             ->assertSee(route('ustadz.kegiatan.show', $kegiatan->id), false)
             ->assertSee('Buka / Tinjau Kegiatan')
             ->assertDontSee('Penugasan Terkunci');
@@ -290,7 +293,7 @@ class F34_GeofencePresensiUstadzTest extends TestCase
         $response = $this->get(route('ustadz.dashboard'));
         $response->assertOk()
             ->assertSee('✓ Terlaksana')
-            ->assertSee('bg-emerald-50/65 border-emerald-300 border-s-emerald-600', false)
+            ->assertSee('bg-emerald-50/90 border-emerald-300 border-s-emerald-600', false)
             ->assertDontSee('⏳ Belum Check-in');
         $this->assertSame(1, substr_count($response->getContent(), '✓ Terlaksana'));
     }

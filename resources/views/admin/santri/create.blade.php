@@ -53,7 +53,7 @@
 
                     <div>
                         <x-input-label for="tanggal_lahir" value="Tanggal Lahir" />
-                        <x-text-input id="tanggal_lahir" name="tanggal_lahir" type="date" autocomplete="bday" class="mt-1 block w-full" :value="old('tanggal_lahir')" />
+                        <x-text-input id="tanggal_lahir" name="tanggal_lahir" type="date" autocomplete="bday" max="{{ now()->toDateString() }}" data-date-of-birth class="mt-1 block w-full" :value="old('tanggal_lahir')" />
                         <x-input-error class="mt-2" :messages="$errors->get('tanggal_lahir')" />
                     </div>
 

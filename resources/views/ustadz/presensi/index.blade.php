@@ -5,7 +5,7 @@
                 {{ __('Riwayat Presensi Kegiatan Ustadz') }}
             </h1>
             <a href="{{ route('ustadz.presensi-kegiatan.create') }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-emerald-700 px-4 py-2 text-center text-sm font-medium text-white shadow-xs hover:bg-emerald-800 sm:w-auto">
-                + Check-in Presensi Baru
+                + Presensi Ustadz Baru
             </a>
         </div>
     </x-slot>
@@ -63,7 +63,7 @@
                                     <td data-label="Materi" class="px-6 py-4 text-gray-600 max-w-xs truncate">
                                         {{ $session->materi ?? '-' }}
                                     </td>
-                                    <td data-label="Aksi" class="px-6 py-4 whitespace-nowrap text-center">
+                                    <td data-label="Aksi" data-action-columns="2" class="px-6 py-4 whitespace-nowrap text-center">
                                         <a href="{{ route('ustadz.presensi-santri.create', $session->id) }}" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-emerald-200/90 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 shadow-2xs transition-all duration-150 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white">
                                             Presensi Santri
                                         </a>

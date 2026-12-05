@@ -169,7 +169,7 @@ class SantriController extends Controller
             'tingkatan' => ['required', Rule::in(array_keys(Santri::TINGKATAN))],
             'kelas' => $kelas ? ['required', Rule::in($kelas)] : ['exclude'],
             'wali_murid_id' => ['nullable', Rule::in(User::whereHas('roles', fn ($q) => $q->where('name', 'wali_murid'))->pluck('id'))],
-            'tanggal_lahir' => ['nullable', 'date'],
+            'tanggal_lahir' => ['nullable', 'date', 'before_or_equal:today'],
         ], [
             'nama.required' => 'Nama wajib diisi.',
             'nama.not_regex' => 'Nama santri tidak boleh mengandung angka.',
@@ -184,6 +184,7 @@ class SantriController extends Controller
             'kelas.in' => 'Kelas tidak sesuai tingkatan ('.implode(', ', $kelas ?? []).').',
             'wali_murid_id.in' => 'Wali murid tidak ditemukan.',
             'tanggal_lahir.date' => 'Tanggal lahir tidak valid.',
+            'tanggal_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi tanggal hari ini.',
         ])->validate() + ['kelas' => null];
     }
 }
