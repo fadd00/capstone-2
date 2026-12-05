@@ -514,6 +514,18 @@
     background-color: #fff1f2 !important;
 }
 
+#main-content .dashboard-record[class~="!bg-white"] {
+    background-color: #ffffff !important;
+}
+
+#main-content .dashboard-record[class~="!border-slate-200"] {
+    border-color: #e2e8f0 !important;
+}
+
+#main-content .dashboard-record[class~="!border-s-blue-600"] {
+    border-inline-start-color: #2563eb !important;
+}
+
 #main-content .dashboard-record[class~="!border-rose-400"] {
     border-color: #fb7185 !important;
 }
@@ -532,6 +544,18 @@
     border-color: #be123c !important;
     background-color: #e11d48 !important;
     color: #ffffff !important;
+}
+
+#main-content .dashboard-record .dashboard-status-waiting {
+    border-color: #cbd5e1 !important;
+    background-color: #f1f5f9 !important;
+    color: #334155 !important;
+}
+
+#main-content .dashboard-record .dashboard-status-scheduled {
+    border-color: #bfdbfe !important;
+    background-color: #eff6ff !important;
+    color: #1e40af !important;
 }
 
 #main-content .assignment-choice-indicator {
@@ -1009,6 +1033,22 @@ dialog.app-dialog::backdrop {
         min-width: 0;
     }
 
+    .responsive-table.assignment-history-table tbody td.assignment-history-actions[data-label="Aksi"] {
+        display: block;
+        width: 100%;
+        margin-block-start: 0.5rem;
+        padding-block-start: 0.75rem !important;
+        padding-block-end: 0.25rem !important;
+        border-block-start: 1px solid #f1f5f9;
+        border-block-end: 0;
+    }
+
+    .assignment-history-action-list {
+        display: grid;
+        width: 100%;
+        gap: 0.5rem;
+    }
+
     .assignment-history-action-list > a,
     .assignment-history-action-list > form > button {
         min-height: 38px;
@@ -1097,7 +1137,7 @@ input[type="checkbox"]:not(.peer):focus-visible {
     outline-offset: 2px;
 }
 
-input[type="radio"]:not(.peer) {
+input[type="radio"][name="jenis_kelamin"] {
     appearance: none;
     inline-size: 1.125rem;
     block-size: 1.125rem;
@@ -1108,12 +1148,12 @@ input[type="radio"]:not(.peer) {
     transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
-input[type="radio"]:not(.peer):checked {
+input[type="radio"][name="jenis_kelamin"]:checked {
     border-color: #2563eb;
     background: radial-gradient(circle, #ffffff 0 0.2rem, #2563eb 0.22rem);
 }
 
-input[type="radio"]:not(.peer):focus-visible {
+input[type="radio"][name="jenis_kelamin"]:focus-visible {
     outline: 2px solid #2563eb;
     outline-offset: 2px;
 }
@@ -1197,6 +1237,62 @@ input[type="radio"]:not(.peer):focus-visible {
     .responsive-table.assignment-history-table tbody tr > td:first-child {
         border-inline-start: 0;
     }
+}
+
+label:has(input[value="hadir" i]):hover span {
+    background-color: #ecfdf5 !important;
+    border-color: #10b981 !important;
+    color: #047857 !important;
+}
+
+label:has(input[value="hadir" i]:checked) span,
+label:has(input[value="hadir" i]:checked):hover span,
+input[value="hadir" i]:checked + span {
+    background-color: #059669 !important;
+    border-color: #059669 !important;
+    color: #ffffff !important;
+}
+
+label:has(input[value="izin" i]):hover span {
+    background-color: #eff6ff !important;
+    border-color: #3b82f6 !important;
+    color: #1d4ed8 !important;
+}
+
+label:has(input[value="izin" i]:checked) span,
+label:has(input[value="izin" i]:checked):hover span,
+input[value="izin" i]:checked + span {
+    background-color: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #ffffff !important;
+}
+
+label:has(input[value="sakit" i]):hover span {
+    background-color: #fffbeb !important;
+    border-color: #f59e0b !important;
+    color: #b45309 !important;
+}
+
+label:has(input[value="sakit" i]:checked) span,
+label:has(input[value="sakit" i]:checked):hover span,
+input[value="sakit" i]:checked + span {
+    background-color: #f59e0b !important;
+    border-color: #f59e0b !important;
+    color: #ffffff !important;
+}
+
+label:has(input[value="alpha" i]):hover span {
+    background-color: #fff1f2 !important;
+    border-color: #f43f5e !important;
+    color: #be123c !important;
+}
+
+label:has(input[value="alpha" i]:checked) span,
+label:has(input[value="alpha" i]:checked):hover span,
+input[value="alpha" i]:checked + span {
+    background-color: #e11d48 !important;
+    border-color: #e11d48 !important;
+    color: #ffffff !important;
 }
 
 .assignment-row:target > td {

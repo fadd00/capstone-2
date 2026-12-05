@@ -54,12 +54,21 @@
                                     <td data-label="Kegiatan Pondok" class="px-4 py-3 font-semibold text-gray-800">{{ $presensi->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-' }}</td>
                                     <td data-label="Ustadz Pengampu" class="px-4 py-3">{{ $presensi->presensiKegiatan?->ustadz?->name ?? '-' }}</td>
                                     <td data-label="Status Kehadiran" class="px-4 py-3">
+                                        @php
+                                            $status = strtolower($presensi->status);
+                                            $statusStyles = [
+                                                'hadir' => 'background-color: #d1fae5 !important; color: #065f46 !important; border: 1px solid #6ee7b7 !important;',
+                                                'izin' => 'background-color: #dbeafe !important; color: #1e40af !important; border: 1px solid #93c5fd !important;',
+                                                'sakit' => 'background-color: #fef3c7 !important; color: #92400e !important; border: 1px solid #fcd34d !important;',
+                                                'alpha' => 'background-color: #ffe4e6 !important; color: #9f1239 !important; border: 1px solid #fda4af !important;',
+                                            ];
+                                        @endphp
                                         <span class="px-2.5 py-1 rounded-full text-xs font-semibold
-                                            {{ $presensi->status === 'hadir' ? 'bg-green-100 text-green-800' : '' }}
-                                            {{ $presensi->status === 'izin' ? 'bg-blue-100 text-blue-800' : '' }}
-                                            {{ $presensi->status === 'sakit' ? 'bg-yellow-100 text-yellow-800' : '' }}
-                                            {{ $presensi->status === 'alpha' ? 'bg-red-100 text-red-800' : '' }}
-                                        ">
+                                            {{ $status === 'hadir' ? '!bg-emerald-100 !text-emerald-800 !border !border-emerald-300' : '' }}
+                                            {{ $status === 'izin' ? '!bg-blue-100 !text-blue-800 !border !border-blue-300' : '' }}
+                                            {{ $status === 'sakit' ? '!bg-amber-100 !text-amber-800 !border !border-amber-300' : '' }}
+                                            {{ $status === 'alpha' ? '!bg-rose-100 !text-rose-800 !border !border-rose-300' : '' }}
+                                        " style="{{ $statusStyles[$status] ?? '' }}">
                                             {{ $presensi->status }}
                                         </span>
                                     </td>

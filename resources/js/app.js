@@ -56,6 +56,57 @@ function initConfirmDialog() {
     });
 }
 
+function initAttendanceStatusPills() {
+    const statusColors = {
+        hadir: '#059669',
+        izin: '#2563eb',
+        sakit: '#f59e0b',
+        alpha: '#e11d48',
+    };
+    const groups = new Map();
+
+    document.querySelectorAll('input[type="radio"][data-attendance-status]').forEach((input) => {
+        const scope = input.form || document;
+        let groupsByName = groups.get(scope);
+        if (!groupsByName) {
+            groupsByName = new Map();
+            groups.set(scope, groupsByName);
+        }
+
+        let group = groupsByName.get(input.name);
+        if (!group) {
+            group = [];
+            groupsByName.set(input.name, group);
+        }
+        group.push(input);
+    });
+
+    groups.forEach((groupsByName) => {
+        groupsByName.forEach((group) => {
+            const syncPills = () => {
+                group.forEach((radio) => {
+                    const pill = radio.nextElementSibling;
+                    if (!(pill instanceof HTMLSpanElement)) return;
+
+                    const color = statusColors[radio.value.toLowerCase()];
+                    if (radio.checked && color) {
+                        pill.style.setProperty('background-color', color, 'important');
+                        pill.style.setProperty('border-color', color, 'important');
+                        pill.style.setProperty('color', '#ffffff', 'important');
+                    } else {
+                        pill.style.removeProperty('background-color');
+                        pill.style.removeProperty('border-color');
+                        pill.style.removeProperty('color');
+                    }
+                });
+            };
+
+            group.forEach((radio) => radio.addEventListener('change', syncPills));
+            syncPills();
+        });
+    });
+}
+
 function initDateOfBirthValidation() {
     document.querySelectorAll('input[data-date-of-birth]').forEach((input) => {
         const validate = () => {
@@ -680,6 +731,7 @@ function initDashboardParallax() {
 
 document.addEventListener('DOMContentLoaded', () => {
     initConfirmDialog();
+    initAttendanceStatusPills();
     initDateOfBirthValidation();
     initAppModals();
     initPopoverDropdowns();
