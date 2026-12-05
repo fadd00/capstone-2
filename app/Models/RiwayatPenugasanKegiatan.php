@@ -23,7 +23,17 @@ class RiwayatPenugasanKegiatan extends Model
         'aksi',
         'status',
         'catatan',
+        'waktu_mulai',
+        'waktu_selesai',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'waktu_mulai' => 'immutable_datetime',
+            'waktu_selesai' => 'immutable_datetime',
+        ];
+    }
 
     public function ustadz(): BelongsTo
     {

@@ -7,6 +7,7 @@ use App\Models\KegiatanPondok;
 use App\Models\PresensiKegiatan;
 use App\Models\RiwayatPenugasanKegiatan;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -209,23 +210,41 @@ class PenugasanKegiatanController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'kegiatan_ids' => ['nullable', 'array'],
             'kegiatan_ids.*' => ['required', 'integer', 'distinct', 'exists:kegiatan_pondok,id'],
+            'waktu_mulai' => ['nullable', 'date'],
+            'waktu_selesai' => ['nullable', 'date'],
         ]);
 
-        $ustadz = User::role('ustadz')->findOrFail($id);
-        $kegiatanIds = $request->input('kegiatan_ids') ?? [];
-        $kegiatanIds = array_map('intval', $kegiatanIds);
+        $waktuMulai = CarbonImmutable::parse($validated['waktu_mulai'] ?? now());
+        $waktuSelesai = CarbonImmutable::parse($validated['waktu_selesai'] ?? $waktuMulai->endOfDay());
+        if ($waktuSelesai->lt($waktuMulai)) {
+            return back()
+                ->withErrors(['waktu_selesai' => 'Batas akhir aktif harus sama dengan atau setelah waktu mulai.'])
+                ->withInput();
+        }
 
-        DB::transaction(function () use ($ustadz, $kegiatanIds): void {
+        $ustadz = User::role('ustadz')->findOrFail($id);
+        $kegiatanIds = $validated['kegiatan_ids'] ?? [];
+        $kegiatanIds = array_map('intval', $kegiatanIds);
+        $schedule = [
+            'waktu_mulai' => $waktuMulai->toDateTimeString(),
+            'waktu_selesai' => $waktuSelesai->toDateTimeString(),
+        ];
+
+        DB::transaction(function () use ($ustadz, $kegiatanIds, $schedule): void {
             $currentIds = $ustadz->kegiatanPondok()
                 ->pluck('kegiatan_pondok.id')
                 ->map(fn ($id) => (int) $id)
                 ->all();
             $removedIds = array_diff($currentIds, $kegiatanIds);
 
-            $ustadz->kegiatanPondok()->sync($kegiatanIds);
+            $syncData = [];
+            foreach ($kegiatanIds as $kegiatanId) {
+                $syncData[$kegiatanId] = $schedule;
+            }
+            $ustadz->kegiatanPondok()->sync($syncData);
 
             foreach ($kegiatanIds as $kegiatanId) {
                 $history = RiwayatPenugasanKegiatan::query()
@@ -239,6 +258,7 @@ class PenugasanKegiatanController extends Controller
                     $history->update([
                         'admin_id' => Auth::id(),
                         'aksi' => RiwayatPenugasanKegiatan::ACTION_UPDATED,
+                        ...$schedule,
                     ]);
 
                     continue;
@@ -252,6 +272,7 @@ class PenugasanKegiatanController extends Controller
                         ? RiwayatPenugasanKegiatan::ACTION_UPDATED
                         : RiwayatPenugasanKegiatan::ACTION_ASSIGNED,
                     'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
+                    ...$schedule,
                 ]);
             }
 

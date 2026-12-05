@@ -66,6 +66,22 @@
                                         <form id="form-kegiatan-{{ $ustadz->id }}" method="POST" action="{{ route('admin.penugasan-kegiatan.update', $ustadz->id) }}">
                                             @csrf
                                             @method('PUT')
+                                            @php($currentSchedule = $ustadz->kegiatanPondok->first()?->pivot)
+                                            <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                <div>
+                                                    <label for="waktu-mulai-{{ $ustadz->id }}" class="mb-1 block text-xs font-semibold text-slate-700">Waktu Mulai Aktif</label>
+                                                    <input id="waktu-mulai-{{ $ustadz->id }}" name="waktu_mulai" type="datetime-local" step="60" required
+                                                           value="{{ old('waktu_mulai', $currentSchedule?->waktu_mulai ? \Carbon\Carbon::parse($currentSchedule->waktu_mulai)->format('Y-m-d\TH:i') : now()->format('Y-m-d\TH:i')) }}"
+                                                           class="block w-full rounded-lg border-slate-300 text-xs shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                                </div>
+                                                <div>
+                                                    <label for="waktu-selesai-{{ $ustadz->id }}" class="mb-1 block text-xs font-semibold text-slate-700">Batas Akhir Aktif</label>
+                                                    <input id="waktu-selesai-{{ $ustadz->id }}" name="waktu_selesai" type="datetime-local" step="60" required
+                                                           value="{{ old('waktu_selesai', $currentSchedule?->waktu_selesai ? \Carbon\Carbon::parse($currentSchedule->waktu_selesai)->format('Y-m-d\TH:i') : now()->endOfDay()->format('Y-m-d\TH:i')) }}"
+                                                           class="block w-full rounded-lg border-slate-300 text-xs shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                                </div>
+                                            </div>
+                                            <p class="mb-3 text-xs text-slate-500">Jadwal ini diterapkan pada semua kegiatan yang dipilih untuk ustadz ini.</p>
                                             <fieldset>
                                                 <legend class="sr-only">Kegiatan untuk {{ $ustadz->name }}</legend>
                                                 <div class="w-full min-w-0 grid grid-cols-1 gap-2 text-start md:grid-cols-2 md:gap-2.5">

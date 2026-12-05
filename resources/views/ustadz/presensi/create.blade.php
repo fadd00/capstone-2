@@ -20,10 +20,10 @@
                 @elseif($availableKegiatanList->isEmpty())
                     @if($lockedKegiatanList->isNotEmpty())
                         <div role="alert" class="rounded-md border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900">
-                            Seluruh kegiatan yang tersedia telah terkunci karena tanggal penugasannya terlewati:
+                            Seluruh kegiatan yang tersedia berada di luar jadwal aktif:
                             <ul class="mt-2 list-inside list-disc">
                                 @foreach($lockedKegiatanList as $kegiatan)
-                                    <li>{{ $kegiatan->nama_kegiatan }} — {{ $kegiatan->assignment_date->format('d M Y') }}</li>
+                                    <li>{{ $kegiatan->nama_kegiatan }} — {{ now()->lt($kegiatan->waktu_mulai) ? 'mulai '.$kegiatan->waktu_mulai->format('d M Y, H:i') : 'berakhir '.$kegiatan->waktu_selesai->format('d M Y, H:i') }}</li>
                                 @endforeach
                             </ul>
                         </div>
@@ -35,8 +35,8 @@
                 @else
                     @if($lockedKegiatanList->isNotEmpty())
                         <div role="status" class="mb-4 rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
-                            Beberapa kegiatan telah terkunci karena tanggal penugasannya terlewati:
-                            {{ $lockedKegiatanList->map(fn ($kegiatan) => $kegiatan->nama_kegiatan.' ('.$kegiatan->assignment_date->format('d M Y').')')->implode(', ') }}.
+                            Beberapa kegiatan berada di luar jadwal aktif:
+                            {{ $lockedKegiatanList->map(fn ($kegiatan) => $kegiatan->nama_kegiatan.' ('.(now()->lt($kegiatan->waktu_mulai) ? 'mulai '.$kegiatan->waktu_mulai->format('d M Y, H:i') : 'berakhir '.$kegiatan->waktu_selesai->format('d M Y, H:i')).')')->implode(', ') }}.
                         </div>
                     @endif
                     @include('ustadz.presensi._checkin-form', [

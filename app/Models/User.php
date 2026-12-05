@@ -64,7 +64,7 @@ class User extends Authenticatable
     public function kegiatanPondok()
     {
         return $this->belongsToMany(KegiatanPondok::class, 'ustadz_kegiatan', 'user_id', 'kegiatan_pondok_id')
-            ->withPivot('id', 'created_at');
+            ->withPivot('id', 'created_at', 'waktu_mulai', 'waktu_selesai');
     }
 
     // Relasi Ustadz -> Santri Binaan (Many-to-Many)

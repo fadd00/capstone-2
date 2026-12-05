@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Ustadz;
 use App\Http\Controllers\Controller;
 use App\Models\PresensiKegiatan;
 use App\Models\KegiatanPondok;
-use App\Models\RiwayatPenugasanKegiatan;
 use App\Models\User;
 use App\Services\GeolocationService;
 use App\Services\PenugasanKegiatanService;
@@ -28,49 +27,36 @@ class PresensiUstadzController extends Controller
     {
         /** @var User $ustadz */
         $ustadz = $request->user();
-        $kegiatanById = $ustadz->kegiatanPondok()->orderBy('nama_kegiatan')->get()->keyBy('id');
-        $riwayatPenugasan = RiwayatPenugasanKegiatan::query()
-            ->where('ustadz_id', $ustadz->id)
-            ->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
-            ->with('kegiatanPondok')
-            ->orderByDesc('updated_at')
-            ->orderByDesc('created_at')
-            ->get()
-            ->unique('kegiatan_pondok_id');
-
-        foreach ($riwayatPenugasan as $riwayat) {
-            $kegiatan = $kegiatanById->get($riwayat->kegiatan_pondok_id)
-                ?? $riwayat->kegiatanPondok;
-
-            if (! $kegiatan) {
-                continue;
-            }
-
-            $kegiatanById->put($kegiatan->id, $kegiatan);
-        }
-
-        $kegiatanList = $kegiatanById->values()->sortBy('nama_kegiatan')->values();
-        $this->penugasanService->annotateActivities($ustadz, $kegiatanList);
-        $assignmentDates = $kegiatanList->mapWithKeys(fn (KegiatanPondok $kegiatan): array => [
-            $kegiatan->id => $kegiatan->assignment_date->toDateString(),
+        $kegiatanList = $this->penugasanService->assignedActivities($ustadz);
+        $scheduleDates = $kegiatanList->flatMap(fn (KegiatanPondok $kegiatan): array => [
+            $kegiatan->waktu_mulai->toDateString(),
+            $kegiatan->waktu_selesai->toDateString(),
         ]);
-        $sessions = PresensiKegiatan::withCount('presensiSantri')
-            ->where('ustadz_id', $ustadz->id)
-            ->whereIn('kegiatan_pondok_id', $kegiatanList->modelKeys())
-            ->whereIn('tanggal', $assignmentDates->values())
-            ->get()
-            ->groupBy(fn (PresensiKegiatan $session): string => $session->kegiatan_pondok_id.'|'.$session->tanggal->toDateString());
-        $kegiatanList->each(function (KegiatanPondok $kegiatan) use ($assignmentDates, $sessions): void {
-            $assignmentDate = $assignmentDates->get($kegiatan->id);
-            $matchingSessions = $sessions->get($kegiatan->id.'|'.$assignmentDate, collect());
+        $sessions = $kegiatanList->isEmpty()
+            ? collect()
+            : PresensiKegiatan::withCount('presensiSantri')
+                ->where('ustadz_id', $ustadz->id)
+                ->whereIn('kegiatan_pondok_id', $kegiatanList->modelKeys())
+                ->whereDate('tanggal', '>=', $scheduleDates->min())
+                ->whereDate('tanggal', '<=', $scheduleDates->max())
+                ->get()
+                ->groupBy('kegiatan_pondok_id');
+        $now = now();
+        $kegiatanList->each(function (KegiatanPondok $kegiatan) use ($sessions, $now): void {
+            $matchingSessions = $sessions->get($kegiatan->id, collect())
+                ->filter(fn (PresensiKegiatan $session): bool => $session->tanggal->toDateString() >= $kegiatan->waktu_mulai->toDateString()
+                    && $session->tanggal->toDateString() <= $kegiatan->waktu_selesai->toDateString());
             $sessionWithSantriAttendance = $matchingSessions->first(
                 fn (PresensiKegiatan $session): bool => $session->presensi_santri_count > 0
             );
 
             $kegiatan->setAttribute('today_attendance', $matchingSessions->first());
+            $isComplete = $sessionWithSantriAttendance !== null;
+            $isScheduled = $now->lt($kegiatan->waktu_mulai);
+            $isOverdue = $now->gt($kegiatan->waktu_selesai);
             $kegiatan->setAttribute(
                 'execution_status',
-                $sessionWithSantriAttendance ? 'terlaksana' : 'tidak_terlaksana'
+                $isComplete ? 'terlaksana' : ($isScheduled ? 'terjadwal' : ($isOverdue ? 'tidak_terlaksana' : 'menunggu'))
             );
         });
 
@@ -81,28 +67,20 @@ class PresensiUstadzController extends Controller
     {
         /** @var User $ustadz */
         $ustadz = $request->user();
-        $riwayatPenugasan = RiwayatPenugasanKegiatan::query()
-            ->where('ustadz_id', $ustadz->id)
-            ->where('kegiatan_pondok_id', $id)
-            ->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
-            ->with('kegiatanPondok')
-            ->latest('updated_at')
-            ->first();
-        $kegiatan = $ustadz->kegiatanPondok()->where('kegiatan_pondok.id', $id)->first()
-            ?? $riwayatPenugasan?->kegiatanPondok;
+        $kegiatan = $this->penugasanService->assignedActivities($ustadz)->firstWhere('id', $id);
 
         abort_if(! $kegiatan, 404);
 
-        $assignmentDate = $this->penugasanService->assignmentDate(
-            $ustadz->id,
-            $kegiatan->id,
-            $kegiatan->pivot?->created_at
-        );
-        $assignmentLocked = $this->penugasanService->isExpired($assignmentDate);
+        $waktuMulai = $kegiatan->waktu_mulai;
+        $waktuSelesai = $kegiatan->waktu_selesai;
+        $assignmentLocked = $kegiatan->assignment_locked;
         $todaySession = PresensiKegiatan::with('presensiSantri')
             ->where('ustadz_id', $ustadz->id)
             ->where('kegiatan_pondok_id', $kegiatan->id)
-            ->whereDate('tanggal', $assignmentDate->toDateString())
+            ->whereDate('tanggal', '>=', $waktuMulai->toDateString())
+            ->whereDate('tanggal', '<=', $waktuSelesai->toDateString())
+            ->latest('tanggal')
+            ->latest('id')
             ->first();
 
         $santriList = collect();
@@ -117,7 +95,8 @@ class PresensiUstadzController extends Controller
             'todaySession',
             'santriList',
             'existingAttendance',
-            'assignmentDate',
+            'waktuMulai',
+            'waktuSelesai',
             'assignmentLocked'
         ));
     }
@@ -136,12 +115,31 @@ class PresensiUstadzController extends Controller
     {
         /** @var User $ustadz */
         $ustadz = $request->user();
-        $kegiatanList = $ustadz->kegiatanPondok()->orderBy('nama_kegiatan')->get();
-        $this->penugasanService->annotateActivities($ustadz, $kegiatanList);
-        $todaySessions = PresensiKegiatan::where('ustadz_id', $ustadz->id)
-            ->whereDate('tanggal', now()->toDateString())
-            ->get()
-            ->keyBy('kegiatan_pondok_id');
+        $kegiatanList = $this->penugasanService->assignedActivities($ustadz);
+        $scheduleDates = $kegiatanList->flatMap(fn (KegiatanPondok $kegiatan): array => [
+            $kegiatan->waktu_mulai->toDateString(),
+            $kegiatan->waktu_selesai->toDateString(),
+        ]);
+        $sessions = $kegiatanList->isEmpty()
+            ? collect()
+            : PresensiKegiatan::where('ustadz_id', $ustadz->id)
+                ->whereIn('kegiatan_pondok_id', $kegiatanList->modelKeys())
+                ->whereDate('tanggal', '>=', $scheduleDates->min())
+                ->whereDate('tanggal', '<=', $scheduleDates->max())
+                ->latest('tanggal')
+                ->latest('id')
+                ->get()
+                ->groupBy('kegiatan_pondok_id');
+        $todaySessions = collect();
+        foreach ($kegiatanList as $kegiatan) {
+            $session = $sessions->get($kegiatan->id, collect())->first(
+                fn (PresensiKegiatan $candidate): bool => $candidate->tanggal->toDateString() >= $kegiatan->waktu_mulai->toDateString()
+                    && $candidate->tanggal->toDateString() <= $kegiatan->waktu_selesai->toDateString()
+            );
+            if ($session) {
+                $todaySessions->put($kegiatan->id, $session);
+            }
+        }
         $lockedKegiatanList = $kegiatanList->filter(
             fn (KegiatanPondok $kegiatan): bool => $kegiatan->assignment_locked
         )->values();
@@ -172,33 +170,31 @@ class PresensiUstadzController extends Controller
 
         /** @var User $ustadz */
         $ustadz = $request->user();
-        $kegiatan = $ustadz->kegiatanPondok()
-            ->where('kegiatan_pondok.id', $validated['kegiatan_pondok_id'])
-            ->first();
+        $kegiatan = $this->penugasanService->assignedActivities($ustadz)
+            ->firstWhere('id', (int) $validated['kegiatan_pondok_id']);
         if (! $kegiatan) {
             abort(403, 'Kegiatan tidak ditugaskan kepada Anda.');
         }
 
-        $assignmentDate = $this->penugasanService->assignmentDate(
-            $ustadz->id,
-            $kegiatan->id,
-            $kegiatan->pivot?->created_at
-        );
-        if ($this->penugasanService->isExpired($assignmentDate)) {
+        if ($kegiatan->assignment_locked) {
+            $message = now()->lt($kegiatan->waktu_mulai)
+                ? 'Presensi belum dibuka. Jadwal mulai pada '.$kegiatan->waktu_mulai->format('d M Y, H:i').'.'
+                : 'Waktu aktif penugasan berakhir pada '.$kegiatan->waktu_selesai->format('d M Y, H:i').'.';
+
             return back()->withErrors([
-                'kegiatan_pondok_id' => 'Penugasan kegiatan terkunci otomatis karena tanggalnya telah lewat ('
-                    .$assignmentDate->format('d M Y').').',
+                'kegiatan_pondok_id' => $message,
             ]);
         }
 
         $existingCheckIn = PresensiKegiatan::where('kegiatan_pondok_id', $validated['kegiatan_pondok_id'])
             ->where('ustadz_id', $ustadz->id)
-            ->where('tanggal', $checkInTime->toDateString())
+            ->whereDate('tanggal', '>=', $kegiatan->waktu_mulai->toDateString())
+            ->whereDate('tanggal', '<=', $kegiatan->waktu_selesai->toDateString())
             ->first();
 
         if ($existingCheckIn) {
             return back()->withErrors([
-                'kegiatan_pondok_id' => 'Presensi kegiatan ini hari ini sudah tercatat pada pukul '.$existingCheckIn->jam_mulai.'. Check-in ulang tidak diperbolehkan.',
+                'kegiatan_pondok_id' => 'Presensi kegiatan ini sudah tercatat selama jadwal aktif pada pukul '.$existingCheckIn->jam_mulai.'. Check-in ulang tidak diperbolehkan.',
             ]);
         }
 

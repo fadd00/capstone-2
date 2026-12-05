@@ -18,7 +18,11 @@
             <section class="rounded-lg border border-gray-200 bg-white p-5">
                 <h2 class="text-lg font-semibold text-gray-900">Tahap 1 — Presensi Ustadz</h2>
                 @if($assignmentLocked)
-                    <p role="status" class="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">Check-in Ustadz terkunci karena tanggal penugasan ({{ $assignmentDate->format('d M Y') }}) telah lewat.</p>
+                    @if(now()->lt($waktuMulai))
+                        <p role="status" class="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Check-in Ustadz belum dibuka. Jadwal mulai {{ $waktuMulai->format('d M Y, H:i') }}.</p>
+                    @else
+                        <p role="status" class="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">Check-in Ustadz terkunci karena batas jadwal {{ $waktuSelesai->format('d M Y, H:i') }} telah lewat.</p>
+                    @endif
                 @elseif($todaySession)
                     <p role="status" class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Check-in Ustadz terkunci karena sudah tercatat pada tanggal penugasan.</p>
                 @endif
@@ -50,7 +54,7 @@
                         </p>
                     </div>
                 @elseif($assignmentLocked)
-                    <p class="mt-3 text-sm text-gray-600">Presensi Ustadz dan foto bukti hanya tersedia pada tanggal penugasan.</p>
+                    <p class="mt-3 text-sm text-gray-600">Presensi Ustadz dan foto bukti hanya tersedia selama jadwal aktif.</p>
                 @else
                     <p class="mt-2 text-sm text-gray-600">Selesaikan Presensi Ustadz dengan validasi GPS Haversine dan unggah foto bukti di lokasi pesantren untuk membuka absensi santri.</p>
                 @endif
@@ -89,10 +93,10 @@
                                                     <fieldset class="flex flex-wrap justify-center gap-3">
                                                         <legend class="sr-only">Status kehadiran {{ $santri->nama }}</legend>
                                                         @foreach(['hadir' => 'Hadir', 'izin' => 'Izin', 'sakit' => 'Sakit', 'alpha' => 'Alpha'] as $statusKey => $statusLabel)
-                                                            @php($pillColors = ['hadir' => 'peer-checked:border-emerald-600 peer-checked:bg-emerald-600 peer-checked:text-white', 'izin' => 'peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-checked:text-white', 'sakit' => 'peer-checked:border-amber-500 peer-checked:bg-amber-400 peer-checked:text-amber-950', 'alpha' => 'peer-checked:border-rose-600 peer-checked:bg-red-600 peer-checked:bg-rose-600 peer-checked:text-white'])
-                                                            <label for="attendance-{{ $santri->id }}-{{ $statusKey }}" class="cursor-pointer">
-                                                                <input id="attendance-{{ $santri->id }}-{{ $statusKey }}" type="radio" name="presensi[{{ $santri->id }}]" value="{{ $statusKey }}" {{ $currentStatus === $statusKey ? 'checked' : '' }} class="peer sr-only">
-                                                                <span class="inline-flex min-w-16 items-center justify-center rounded-full border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-all duration-150 hover:border-blue-300 hover:bg-blue-50/30 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 {{ $pillColors[$statusKey] }}">{{ $statusLabel }}</span>
+                                                            @php($pillColors = ['hadir' => 'hover:!bg-emerald-50 hover:!border-emerald-500 hover:!text-emerald-700 peer-checked:!bg-emerald-600 peer-checked:!border-emerald-600 peer-checked:!text-white shadow-xs', 'izin' => 'hover:!bg-blue-50 hover:!border-blue-500 hover:!text-blue-700 peer-checked:!bg-blue-600 peer-checked:!border-blue-600 peer-checked:!text-white shadow-xs', 'sakit' => 'hover:!bg-amber-50 hover:!border-amber-500 hover:!text-amber-700 peer-checked:!bg-amber-500 peer-checked:!border-amber-500 peer-checked:!text-white shadow-xs', 'alpha' => 'hover:!bg-rose-50 hover:!border-rose-500 hover:!text-rose-700 peer-checked:!bg-rose-600 peer-checked:!border-rose-600 peer-checked:!text-white shadow-xs'])
+                                                            <label for="attendance-{{ $santri->id }}-{{ $statusKey }}" class="inline-flex items-center cursor-pointer">
+                                                                <input id="attendance-{{ $santri->id }}-{{ $statusKey }}" type="radio" name="presensi[{{ $santri->id }}]" value="{{ $statusKey }}" {{ $currentStatus === $statusKey ? 'checked' : '' }} class="sr-only peer" data-attendance-status>
+                                                                <span class="inline-flex min-w-16 items-center justify-center rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 {{ $pillColors[$statusKey] }}">{{ $statusLabel }}</span>
                                                             </label>
                                                         @endforeach
                                                     </fieldset>

@@ -16,17 +16,18 @@
                 <option value="">-- Pilih Kegiatan yang Ditugaskan --</option>
                 @foreach($kegiatanList as $kegiatan)
                     @php($todaySession = $todaySessions->get($kegiatan->id))
+                    @php($scheduleLabel = now()->lt($kegiatan->waktu_mulai) ? ' - Terjadwal '.$kegiatan->waktu_mulai->format('d M Y, H:i') : ' - Jadwal berakhir '.$kegiatan->waktu_selesai->format('d M Y, H:i'))
                     <option value="{{ $kegiatan->id }}" {{ $todaySession || $kegiatan->assignment_locked ? 'disabled' : '' }} {{ old('kegiatan_pondok_id') == $kegiatan->id ? 'selected' : '' }}>
-                        {{ $kegiatan->nama_kegiatan }} ({{ strtoupper($kegiatan->tingkatan) }} {{ $kegiatan->kelas ? '- Kelas ' . $kegiatan->kelas : '' }}){{ $kegiatan->assignment_locked ? ' - Terkunci sejak '.$kegiatan->assignment_date->format('d M Y') : ($todaySession ? ' - Sudah presensi pukul '.substr($todaySession->jam_mulai, 0, 5) : '') }}
+                        {{ $kegiatan->nama_kegiatan }} ({{ strtoupper($kegiatan->tingkatan) }} {{ $kegiatan->kelas ? '- Kelas ' . $kegiatan->kelas : '' }}){{ $kegiatan->assignment_locked ? $scheduleLabel : ($todaySession ? ' - Sudah presensi pukul '.substr($todaySession->jam_mulai, 0, 5) : '') }}
                     </option>
                 @endforeach
             </select>
             <x-input-error id="kegiatan-error" class="mt-2" :messages="$errors->get('kegiatan_pondok_id')" />
             @if($todaySessions->isNotEmpty())
-                <p class="mt-2 text-xs text-amber-800">Kegiatan yang sudah memiliki presensi hari ini dinonaktifkan dan tidak dapat di-check-in ulang.</p>
+                <p class="mt-2 text-xs text-amber-800">Kegiatan yang sudah memiliki presensi selama jadwal aktif dinonaktifkan dan tidak dapat di-check-in ulang.</p>
             @endif
             @if($kegiatanList->contains(fn ($kegiatan) => $kegiatan->assignment_locked))
-                <p class="mt-2 text-xs text-rose-800">Kegiatan dengan tanggal penugasan yang telah lewat terkunci dan tidak dapat dipilih.</p>
+                <p class="mt-2 text-xs text-rose-800">Kegiatan di luar jadwal aktif terkunci dan tidak dapat dipilih.</p>
             @endif
         @endif
     </div>
@@ -94,7 +95,7 @@
     </fieldset>
 
     <div class="flex items-center gap-4 pt-4">
-        <x-primary-button>Check-in Presensi</x-primary-button>
+        <x-primary-button>Attendance</x-primary-button>
         <a href="{{ $checkInBackUrl }}" class="text-sm text-gray-600 hover:text-gray-900">Batal</a>
     </div>
 </form>
