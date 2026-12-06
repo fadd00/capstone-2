@@ -27,7 +27,7 @@ Sistem informasi pesantren yang berfokus pada **Pondok Akademik**: master data (
 - Node.js ≥ 18 dan npm
 
 ### Windows
-- PHP ≥ 8.4 (disarankan PHP 8.5) dengan ekstensi aktif: `pdo_sqlite`, `sqlite3`, `openssl`, `mbstring`, `fileinfo`, `gd`, `zip`, `curl`
+- PHP 8.4 (disarankan PHP 8.5) dengan ekstensi aktif: `pdo_sqlite`, `sqlite3`, `openssl`, `mbstring`, `fileinfo`, `gd`, `zip`, `curl`
 > **Catatan Pengguna Windows (PHP Standalone/Winget):** Salin `php.ini-development` menjadi `php.ini`, lalu aktifkan `extension_dir = "ext"` beserta ekstensi di atas dengan menghapus tanda titik koma (`;`).
 
 ---
