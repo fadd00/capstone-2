@@ -14,6 +14,7 @@ use App\Http\Controllers\Ustadz\PresensiUstadzController;
 use App\Http\Controllers\Ustadz\TahfidzController;
 use App\Http\Controllers\WaliMurid\WaliMuridDashboardController;
 use App\Http\Controllers\WaliMurid\WaliMuridReportController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -121,11 +122,12 @@ Route::middleware(['auth', 'role:wali_murid'])->prefix('wali-murid')->name('wali
 |--------------------------------------------------------------------------
 */
 Route::get('/dashboard', function () {
-    $user = auth()->user();
+    /** @var \App\Models\User|null $user */
+    $user = Auth::user();
     $home = match (true) {
-        $user->hasRole('admin') => 'admin.dashboard',
-        $user->hasRole('ustadz') => 'ustadz.dashboard',
-        $user->hasRole('wali_murid') => 'wali-murid.dashboard',
+        $user?->hasRole('admin') => 'admin.dashboard',
+        $user?->hasRole('ustadz') => 'ustadz.dashboard',
+        $user?->hasRole('wali_murid') => 'wali-murid.dashboard',
         default => null,
     };
 

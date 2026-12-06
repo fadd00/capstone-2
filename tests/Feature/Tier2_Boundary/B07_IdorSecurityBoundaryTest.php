@@ -167,11 +167,11 @@ class B07_IdorSecurityBoundaryTest extends TestCase
         ];
 
         $responseSetoran = $this->actingAs($ustadz)->post(route('ustadz.setoran-hafalan.store'), $payload);
-        $responseSetoran->assertForbidden();
+        $responseSetoran->assertSessionHasErrors(['santri_id']);
         $this->assertDatabaseMissing('setoran_hafalan', ['santri_id' => $unassignedSantri->id]);
 
         $responseMurojaah = $this->actingAs($ustadz)->post(route('ustadz.murojaah.store'), $payload);
-        $responseMurojaah->assertForbidden();
+        $responseMurojaah->assertSessionHasErrors(['santri_id']);
         $this->assertDatabaseMissing('murojaah', ['santri_id' => $unassignedSantri->id]);
     }
 

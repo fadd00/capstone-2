@@ -21,17 +21,7 @@
                 <form method="POST" action="{{ route('ustadz.murojaah.store') }}" class="space-y-4">
                     @csrf
 
-                    <div>
-                        <label for="santri_id" class="block text-sm font-medium text-gray-700">Santri Binaan <span aria-hidden="true" class="text-red-600">*</span></label>
-                        <select name="santri_id" id="santri_id" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600 text-sm">
-                            <option value="">-- Pilih Santri Binaan --</option>
-                            @foreach($santriBinaan as $santri)
-                                <option value="{{ $santri->id }}" {{ old('santri_id') == $santri->id ? 'selected' : '' }}>
-                                    {{ $santri->nama }} (NIS: {{ $santri->nis }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+                    @include('ustadz.tahfidz._santri-selector')
 
                     <div>
                         <label for="tanggal" class="block text-sm font-medium text-gray-700">Tanggal Murojaah <span aria-hidden="true" class="text-red-600">*</span></label>

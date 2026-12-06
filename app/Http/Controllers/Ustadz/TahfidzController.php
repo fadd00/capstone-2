@@ -33,10 +33,14 @@ class TahfidzController extends Controller
 
     public function createSetoran(Request $request): View
     {
-        $santriBinaan = $request->user()->santriBinaan()->orderBy('nama')->get();
+        $santris = $request->user()->santriBinaan()
+            ->select(['santri.id', 'santri.nis', 'santri.nama', 'santri.tingkatan', 'santri.kelas'])
+            ->orderBy('tingkatan')
+            ->orderBy('nama')
+            ->get();
         $surahList = config('quran.surah');
 
-        return view('ustadz.tahfidz.setoran.create', compact('santriBinaan', 'surahList'));
+        return view('ustadz.tahfidz.setoran.create', compact('santris', 'surahList'));
     }
 
     public function storeSetoran(Request $request): RedirectResponse
@@ -68,10 +72,14 @@ class TahfidzController extends Controller
 
     public function createMurojaah(Request $request): View
     {
-        $santriBinaan = $request->user()->santriBinaan()->orderBy('nama')->get();
+        $santris = $request->user()->santriBinaan()
+            ->select(['santri.id', 'santri.nis', 'santri.nama', 'santri.tingkatan', 'santri.kelas'])
+            ->orderBy('tingkatan')
+            ->orderBy('nama')
+            ->get();
         $surahList = config('quran.surah');
 
-        return view('ustadz.tahfidz.murojaah.create', compact('santriBinaan', 'surahList'));
+        return view('ustadz.tahfidz.murojaah.create', compact('santris', 'surahList'));
     }
 
     public function storeMurojaah(Request $request): RedirectResponse
@@ -95,8 +103,10 @@ class TahfidzController extends Controller
      */
     private function validatedTahfidz(Request $request): array
     {
+        $santriBinaanIds = $request->user()->santriBinaan()->pluck('santri.id')->all();
+
         $validated = $request->validate([
-            'santri_id' => ['required', 'integer', 'exists:santri,id'],
+            'santri_id' => ['required', 'integer', 'exists:santri,id', Rule::in($santriBinaanIds)],
             'tanggal' => ['required', 'date'],
             'surat' => ['required', 'string', Rule::in(config('quran.surah'))],
             'ayat_mulai' => ['required', 'integer', 'min:1'],
@@ -119,10 +129,6 @@ class TahfidzController extends Controller
             }
         }
 
-        if (! $request->user()->santriBinaan()->where('santri.id', $validated['santri_id'])->exists()) {
-            abort(403, 'Santri bukan binaan ustadz ini.');
-        }
-
         return [
             'santri_id' => $validated['santri_id'],
             'ustadz_id' => $request->user()->id,
@@ -140,9 +146,7 @@ class TahfidzController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user() ?? abort(401, 'Unauthenticated.');
-        $isBinaan = $user->santriBinaan()->where('santri.id', $santriId)->exists();
-
-        if ($ustadzId !== $user->id || ! $isBinaan) {
+        if ($ustadzId !== $user->id) {
             abort(403, 'Akses ditolak.');
         }
     }

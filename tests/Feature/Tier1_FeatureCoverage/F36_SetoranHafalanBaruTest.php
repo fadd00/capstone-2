@@ -14,8 +14,7 @@ use Tests\TestCase;
  * Source: dokum-cp1 §5.3 Q-UST-05, Build Plan §9.1
  * Minimum 5 test methods covering:
  * - Viewing setoran index and create forms
- * - Recording valid setoran for santri binaan
- * - Rejection when recording for non-binaan santri (403)
+ * - Recording valid setoran for assigned santri and rejecting unassigned santri
  * - Validation on juz outside 1-30 and invalid nilai (0-100)
  * - Viewing setoran detail
  * - Role-based authorization guard (403 for non-ustadz)
@@ -27,6 +26,11 @@ class F36_SetoranHafalanBaruTest extends TestCase
     public function test_ustadz_can_view_setoran_index_and_create_form(): void
     {
         $ustadz = $this->createUstadz();
+        $tsanawiyah = Santri::create(['nama' => 'Santri Tsanawiyah', 'nis' => '2026048', 'tingkatan' => 'tsanawiyah']);
+        $aliyah = Santri::create(['nama' => 'Santri Aliyah', 'nis' => '2026049', 'tingkatan' => 'aliyah']);
+        $takhassus = Santri::create(['nama' => 'Santri Takhassus', 'nis' => '2026054', 'tingkatan' => 'takhassus']);
+        $unassigned = Santri::create(['nama' => 'Santri Bukan Binaan', 'nis' => '2026055', 'tingkatan' => 'aliyah']);
+        $ustadz->santriBinaan()->attach([$tsanawiyah->id, $aliyah->id, $takhassus->id]);
 
         $responseIndex = $this->actingAs($ustadz)->get(route('ustadz.setoran-hafalan.index'));
         $responseIndex->assertOk();
@@ -39,6 +43,14 @@ class F36_SetoranHafalanBaruTest extends TestCase
                     && $surahList[77] === 'An-Naba'
                     && $surahList[113] === 'An-Nas';
             })
+            ->assertViewHas('santris', function ($santris) use ($tsanawiyah, $aliyah, $takhassus) {
+                return $santris->pluck('id')->all() === [$aliyah->id, $takhassus->id, $tsanawiyah->id];
+            })
+            ->assertDontSee($unassigned->nama)
+            ->assertSee('id="select-santri-binaan"', false)
+            ->assertDontSee('select-tingkatan')
+            ->assertDontSee('filterSantriBinaan')
+            ->assertSee('Santri Aliyah — ALIYAH (NIS: 2026049)')
             ->assertSee('<option value="Al-Fatihah"', false)
             ->assertSee('1. Al-Fatihah')
             ->assertSee('<option value="An-Naba"', false)
@@ -91,8 +103,7 @@ class F36_SetoranHafalanBaruTest extends TestCase
         $unassignedSantri = Santri::create([
             'nama' => 'Santri Bukan Binaan',
             'nis' => '2026051',
-            'tingkatan' => 'tsanawiyah',
-            'kelas' => '7',
+            'tingkatan' => 'takhassus',
         ]);
 
         $payload = [
@@ -107,10 +118,7 @@ class F36_SetoranHafalanBaruTest extends TestCase
 
         $response = $this->actingAs($ustadz)->post(route('ustadz.setoran-hafalan.store'), $payload);
 
-        $this->assertTrue(
-            $response->status() === 403 || $response->isClientError() || $response->isRedirection(),
-            'Expected unassigned mentorship to be rejected'
-        );
+        $response->assertSessionHasErrors(['santri_id']);
         $this->assertDatabaseMissing('setoran_hafalan', ['santri_id' => $unassignedSantri->id]);
     }
 

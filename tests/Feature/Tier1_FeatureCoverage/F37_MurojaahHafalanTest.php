@@ -14,8 +14,7 @@ use Tests\TestCase;
  * Source: dokum-cp1 §5.3 Q-UST-05, Build Plan §9.2
  * Minimum 5 test methods covering:
  * - Viewing murojaah index and create forms
- * - Recording valid murojaah session for santri binaan
- * - Rejection when recording murojaah for unassigned santri (403)
+ * - Recording valid murojaah session for assigned santri and rejecting unassigned santri
  * - Validation on invalid juz range and missing fields
  * - Viewing murojaah detail
  * - Role-based authorization guard (403 for non-ustadz)
@@ -27,12 +26,30 @@ class F37_MurojaahHafalanTest extends TestCase
     public function test_ustadz_can_view_murojaah_index_and_create_form(): void
     {
         $ustadz = $this->createUstadz();
+        $santri = Santri::create([
+            'nama' => 'Santri Aliyah',
+            'nis' => '2026059',
+            'tingkatan' => 'aliyah',
+        ]);
+        $ustadz->santriBinaan()->attach($santri->id);
+        $unassigned = Santri::create([
+            'nama' => 'Santri Bukan Binaan',
+            'nis' => '2026058',
+            'tingkatan' => 'aliyah',
+        ]);
 
         $responseIndex = $this->actingAs($ustadz)->get(route('ustadz.murojaah.index'));
         $responseIndex->assertOk();
 
         $responseCreate = $this->actingAs($ustadz)->get(route('ustadz.murojaah.create'));
         $responseCreate->assertOk()
+            ->assertViewHas('santris', fn ($santris) => $santris->contains('id', $santri->id))
+            ->assertViewHas('santris', fn ($santris) => ! $santris->pluck('id')->contains($unassigned->id))
+            ->assertDontSee($unassigned->nama)
+            ->assertSee('id="select-santri-binaan"', false)
+            ->assertDontSee('select-tingkatan')
+            ->assertDontSee('filterSantriBinaan')
+            ->assertSee('Santri Aliyah — ALIYAH (NIS: 2026059)')
             ->assertViewHas('surahList', function ($surahList) {
                 return count($surahList) === 114
                     && $surahList[0] === 'Al-Fatihah'
@@ -90,7 +107,7 @@ class F37_MurojaahHafalanTest extends TestCase
         $unassignedSantri = Santri::create([
             'nama' => 'Santri Lain',
             'nis' => '2026061',
-            'tingkatan' => 'tsanawiyah',
+            'tingkatan' => 'aliyah',
         ]);
 
         $payload = [
@@ -104,10 +121,7 @@ class F37_MurojaahHafalanTest extends TestCase
 
         $response = $this->actingAs($ustadz)->post(route('ustadz.murojaah.store'), $payload);
 
-        $this->assertTrue(
-            $response->status() === 403 || $response->isClientError() || $response->isRedirection(),
-            'Expected unassigned mentorship check to reject'
-        );
+        $response->assertSessionHasErrors(['santri_id']);
         $this->assertDatabaseMissing('murojaah', ['santri_id' => $unassignedSantri->id]);
     }
 
