@@ -17,6 +17,8 @@
             @endif
             @if ($errors->any())
                 <div role="alert" class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{{ $errors->first() }}</div>
+            @elseif($attendanceExpired && ! $isTerlaksana)
+                <div role="alert" class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-sm">Waktu penugasan telah berakhir pada {{ $attendanceEndAt->format('d M Y, H:i') }} WIB. Pengisian presensi santri baru terkunci.</div>
             @elseif (!$canTakeAttendance)
                 <div role="alert" class="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-sm">Form absensi terkunci. Ustadz wajib memiliki check-in GPS valid pada tanggal kegiatan terlebih dahulu.</div>
             @endif

@@ -67,6 +67,11 @@ class User extends Authenticatable
             ->withPivot('id', 'created_at', 'waktu_mulai', 'waktu_selesai');
     }
 
+    public function riwayatPenugasanKegiatan()
+    {
+        return $this->hasMany(RiwayatPenugasanKegiatan::class, 'ustadz_id');
+    }
+
     // Relasi Ustadz -> Santri Binaan (Many-to-Many)
     public function santriBinaan()
     {

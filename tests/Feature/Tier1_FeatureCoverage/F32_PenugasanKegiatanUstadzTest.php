@@ -7,8 +7,9 @@ use App\Models\PresensiKegiatan;
 use App\Models\PresensiSantri;
 use App\Models\RiwayatPenugasanKegiatan;
 use App\Models\Santri;
+use App\Services\PenugasanKegiatanService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\UploadedFile;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
 
@@ -18,9 +19,9 @@ use Tests\TestCase;
  * Source: dokum-cp1 §5.2 Q-ADM-09, Build Plan §6.3
  * Minimum 5 test methods covering:
  * - Viewing assignment index
- * - Assigning multiple activities to ustadz
- * - Syncing / replacing existing assignments
- * - Removing all assignments
+ * - Appending non-overlapping assignments to ustadz
+ * - Rejecting overlapping assignment windows
+ * - Editing, revoking, and deleting a single assignment history row
  * - Validation on non-existent activity IDs
  * - Role-based authorization guard (403 for non-admin)
  */
@@ -59,7 +60,7 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $waktuMulai = now()->addHour()->startOfMinute();
         $waktuSelesai = $waktuMulai->copy()->addHours(2);
         $payload = [
-            'kegiatan_ids' => [$kegiatan1->id, $kegiatan2->id],
+            'kegiatan_ids' => [$kegiatan1->id],
             'waktu_mulai' => $waktuMulai->format('Y-m-d\TH:i'),
             'waktu_selesai' => $waktuSelesai->format('Y-m-d\TH:i'),
         ];
@@ -68,6 +69,14 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
 
         $response->assertSessionHasNoErrors();
         $response->assertRedirect();
+        $secondStart = $waktuSelesai->copy()->addHour();
+        $secondEnd = $secondStart->copy()->addHours(2);
+        $secondResponse = $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan2->id],
+            'waktu_mulai' => $secondStart->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $secondEnd->format('Y-m-d\TH:i'),
+        ]);
+        $secondResponse->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('ustadz_kegiatan', [
             'user_id' => $ustadz->id,
@@ -76,8 +85,8 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $this->assertDatabaseHas('ustadz_kegiatan', [
             'user_id' => $ustadz->id,
             'kegiatan_pondok_id' => $kegiatan2->id,
-            'waktu_mulai' => $waktuMulai->toDateTimeString(),
-            'waktu_selesai' => $waktuSelesai->toDateTimeString(),
+            'waktu_mulai' => $secondStart->toDateTimeString(),
+            'waktu_selesai' => $secondEnd->toDateTimeString(),
         ]);
         $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
             'ustadz_id' => $ustadz->id,
@@ -138,30 +147,79 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
             ->assertDontSee('Berlaku hari ini');
     }
 
-    public function test_admin_can_open_history_page_and_edit_link_targets_selected_ustadz(): void
+    public function test_admin_log_opens_an_edit_dialog_for_selected_history(): void
     {
         $admin = $this->createAdmin();
-        $first = $this->createUstadz(['name' => 'Ustadz Teratas']);
         $selected = $this->createUstadz(['name' => 'Ustadz Dipilih']);
         $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Kegiatan Terpilih', 'tingkatan' => 'semua']);
         $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $selected->id), [
             'kegiatan_ids' => [$kegiatan->id],
         ]);
+        $history = RiwayatPenugasanKegiatan::where('ustadz_id', $selected->id)->firstOrFail();
 
         $historyPage = $this->actingAs($admin)->get(route('admin.log-penugasan.index'));
         $historyPage->assertOk()
             ->assertSee('Riwayat &amp; Monitoring Penugasan Kegiatan', false)
-            ->assertSee(route('admin.penugasan-kegiatan.index', ['ustadz_id' => $selected->id]), false)
+            ->assertSee('edit-riwayat-'.$history->id, false)
+            ->assertSee(route('admin.penugasan-kegiatan.update', $selected->id))
+            ->assertSee('Edit Jadwal Penugasan')
+            ->assertSee('name="waktu_mulai"', false)
+            ->assertSee('name="waktu_selesai"', false)
+            ->assertSee('Simpan Jadwal')
             ->assertSeeInOrder(['Laporan Murojaah', 'Log Penugasan']);
-
-        $assignmentPage = $this->get(route('admin.penugasan-kegiatan.index', ['ustadz_id' => $selected->id]));
-        $assignmentPage->assertOk()
-            ->assertSee('ring-blue-200', false)
-            ->assertSeeInOrder(['Ustadz Dipilih', 'Ustadz Teratas'])
-            ->assertViewHas('updatedUstadzId', $selected->id);
     }
 
-    public function test_admin_can_sync_and_replace_assigned_activities(): void
+    public function test_log_backfills_legacy_pivot_and_lists_all_assignments_newest_first(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz(['name' => 'Ustadz Backfill']);
+        $legacyActivity = KegiatanPondok::create(['nama_kegiatan' => 'Kegiatan Pivot Lama', 'tingkatan' => 'semua']);
+        $newActivity = KegiatanPondok::create(['nama_kegiatan' => 'Kegiatan Baru Log', 'tingkatan' => 'semua']);
+        $legacyStart = now()->subHours(4)->startOfMinute();
+        $legacyEnd = $legacyStart->copy()->addHour();
+        $ustadz->kegiatanPondok()->attach($legacyActivity->id, [
+            'waktu_mulai' => $legacyStart,
+            'waktu_selesai' => $legacyEnd,
+        ]);
+        $newStart = now()->addHour()->startOfMinute();
+        $newEnd = $newStart->copy()->addHour();
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$newActivity->id],
+            'waktu_mulai' => $newStart->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $newEnd->format('Y-m-d\TH:i'),
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('riwayat_penugasan_kegiatan', [
+            'ustadz_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $legacyActivity->id,
+        ]);
+        $historyPage = $this->actingAs($admin)->get(route('admin.log-penugasan.index'));
+        $historyPage->assertOk()
+            ->assertSee($ustadz->name)
+            ->assertSee($legacyActivity->nama_kegiatan)
+            ->assertSee($newActivity->nama_kegiatan)
+            ->assertSee($legacyStart->format('d M Y, H:i').' – '.$legacyEnd->format('H:i').' WIB')
+            ->assertViewHas('riwayatPenugasan', fn ($records) => $records->total() === 2
+                && $records->first()->kegiatan_pondok_id === $newActivity->id
+                && $records->last()->kegiatan_pondok_id === $legacyActivity->id);
+
+        $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
+            'ustadz_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $legacyActivity->id,
+            'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
+            'waktu_mulai' => $legacyStart->toDateTimeString(),
+            'waktu_selesai' => $legacyEnd->toDateTimeString(),
+        ]);
+        $this->actingAs($admin)->get(route('admin.log-penugasan.index'))->assertOk();
+        $this->assertSame(
+            1,
+            RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)
+                ->where('kegiatan_pondok_id', $legacyActivity->id)
+                ->count()
+        );
+    }
+
+    public function test_admin_appends_new_assignment_without_removing_existing_pivot_activity(): void
     {
         $admin = $this->createAdmin();
         $ustadz = $this->createUstadz();
@@ -169,7 +227,11 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $kegiatanOld = KegiatanPondok::create(['nama_kegiatan' => 'Kegiatan Lama', 'tingkatan' => 'semua']);
         $kegiatanNew = KegiatanPondok::create(['nama_kegiatan' => 'Kegiatan Baru', 'tingkatan' => 'semua']);
 
-        $ustadz->kegiatanPondok()->attach($kegiatanOld->id);
+        $legacyStart = now()->subDay()->setTime(8, 0);
+        $ustadz->kegiatanPondok()->attach($kegiatanOld->id, [
+            'waktu_mulai' => $legacyStart,
+            'waktu_selesai' => $legacyStart->copy()->addHour(),
+        ]);
 
         $payload = [
             'kegiatan_ids' => [$kegiatanNew->id],
@@ -179,7 +241,7 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
 
         $response->assertSessionHasNoErrors();
 
-        $this->assertDatabaseMissing('ustadz_kegiatan', [
+        $this->assertDatabaseHas('ustadz_kegiatan', [
             'user_id' => $ustadz->id,
             'kegiatan_pondok_id' => $kegiatanOld->id,
         ]);
@@ -187,11 +249,9 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
             'user_id' => $ustadz->id,
             'kegiatan_pondok_id' => $kegiatanNew->id,
         ]);
-        $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
+        $this->assertDatabaseMissing('riwayat_penugasan_kegiatan', [
             'ustadz_id' => $ustadz->id,
             'kegiatan_pondok_id' => $kegiatanOld->id,
-            'aksi' => RiwayatPenugasanKegiatan::ACTION_REVOKED,
-            'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
         ]);
         $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
             'ustadz_id' => $ustadz->id,
@@ -201,7 +261,7 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_clear_all_assigned_activities(): void
+    public function test_empty_assignment_submission_does_not_remove_existing_assignments(): void
     {
         $admin = $this->createAdmin();
         $ustadz = $this->createUstadz();
@@ -216,32 +276,106 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $response = $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), $payload);
 
         $response->assertSessionHasNoErrors();
-        $this->assertDatabaseMissing('ustadz_kegiatan', ['user_id' => $ustadz->id]);
-        $this->assertCount(0, $ustadz->fresh()->kegiatanPondok);
-        $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
+        $this->assertDatabaseHas('ustadz_kegiatan', [
+            'user_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan->id,
+        ]);
+        $this->assertCount(1, $ustadz->fresh()->kegiatanPondok);
+        $this->assertDatabaseMissing('riwayat_penugasan_kegiatan', [
             'ustadz_id' => $ustadz->id,
             'kegiatan_pondok_id' => $kegiatan->id,
-            'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
         ]);
     }
 
-    public function test_resaving_an_active_activity_marks_its_history_as_updated(): void
+    public function test_second_non_overlapping_assignment_is_appended_to_the_same_activity(): void
     {
         $admin = $this->createAdmin();
         $ustadz = $this->createUstadz();
         $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Kajian Update', 'tingkatan' => 'semua']);
-        $payload = ['kegiatan_ids' => [$kegiatan->id]];
+        $start = now()->addHour()->startOfMinute();
+        $end = $start->copy()->addHour();
+        $payload = [
+            'kegiatan_ids' => [$kegiatan->id],
+            'waktu_mulai' => $start->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $end->format('Y-m-d\TH:i'),
+        ];
 
         $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), $payload);
-        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), $payload);
+        $secondStart = $end->copy()->addHour();
+        $secondEnd = $secondStart->copy()->addHour();
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+            'waktu_mulai' => $secondStart->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $secondEnd->format('Y-m-d\TH:i'),
+        ])->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
+        $this->assertSame(2, RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)
+            ->where('kegiatan_pondok_id', $kegiatan->id)
+            ->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
+            ->count());
+        $this->assertSame(
+            $start->toDateTimeString(),
+            RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)->orderBy('waktu_mulai')->first()->waktu_mulai->toDateTimeString()
+        );
+        $this->assertSame(2, app(PenugasanKegiatanService::class)->assignedActivities($ustadz)->count());
+
+        $dashboard = $this->actingAs($ustadz)->get(route('ustadz.dashboard'));
+        $dashboard->assertOk()
+            ->assertSeeInOrder([
+                'Jadwal: '.$start->format('d M Y, H:i').' – '.$end->format('H:i').' WIB',
+                'Jadwal: '.$secondStart->format('d M Y, H:i').' – '.$secondEnd->format('H:i').' WIB',
+            ]);
+    }
+
+    public function test_overlapping_assignment_is_rejected_with_specific_validation_error(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $first = KegiatanPondok::create(['nama_kegiatan' => 'Kajian Jadwal Pertama', 'tingkatan' => 'semua']);
+        $second = KegiatanPondok::create(['nama_kegiatan' => 'Kajian Jadwal Bentrok', 'tingkatan' => 'semua']);
+        $start = now()->addHour()->startOfMinute();
+        $end = $start->copy()->addHours(2);
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$first->id],
+            'waktu_mulai' => $start->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $end->format('Y-m-d\TH:i'),
+        ])->assertSessionHasNoErrors();
+
+        $response = $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$second->id],
+            'waktu_mulai' => $start->copy()->addHour()->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $end->copy()->addHour()->format('Y-m-d\TH:i'),
+        ]);
+
+        $response->assertSessionHasErrors('waktu_mulai');
+        $response->assertSessionHas('errors', fn ($errors) => str_contains(
+            $errors->first('waktu_mulai'),
+            "Jadwal bentrok (double job) dengan penugasan '{$first->nama_kegiatan}'"
+        ));
+        $this->get(route('admin.penugasan-kegiatan.index', ['ustadz_id' => $ustadz->id]))
+            ->assertOk()
+            ->assertSee("Jadwal bentrok (double job) dengan penugasan '{$first->nama_kegiatan}'");
+        $this->assertSame(1, RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)->count());
+    }
+
+    public function test_assignment_end_must_be_strictly_after_start(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Jadwal Tidak Valid', 'tingkatan' => 'semua']);
+        $start = now()->addHour()->startOfMinute();
+
+        $response = $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+            'waktu_mulai' => $start->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $start->format('Y-m-d\TH:i'),
+        ]);
+
+        $response->assertSessionHasErrors('waktu_selesai');
+        $this->assertDatabaseMissing('riwayat_penugasan_kegiatan', [
             'ustadz_id' => $ustadz->id,
             'kegiatan_pondok_id' => $kegiatan->id,
-            'aksi' => RiwayatPenugasanKegiatan::ACTION_UPDATED,
-            'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
         ]);
-        $this->assertSame(1, RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)->count());
     }
 
     public function test_admin_can_revoke_an_active_history_entry(): void
@@ -267,6 +401,198 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
             'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
             'admin_id' => $admin->id,
         ]);
+    }
+
+    public function test_revoking_one_of_multiple_assignments_keeps_other_active_assignment(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Kajian Multi Sesi', 'tingkatan' => 'semua']);
+        $firstStart = now()->addHour()->startOfMinute();
+        $firstEnd = $firstStart->copy()->addHour();
+        $secondStart = $firstEnd->copy()->addHour();
+        $secondEnd = $secondStart->copy()->addHour();
+
+        foreach ([[$firstStart, $firstEnd], [$secondStart, $secondEnd]] as [$start, $end]) {
+            $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+                'kegiatan_ids' => [$kegiatan->id],
+                'waktu_mulai' => $start->format('Y-m-d\TH:i'),
+                'waktu_selesai' => $end->format('Y-m-d\TH:i'),
+            ])->assertSessionHasNoErrors();
+        }
+
+        $histories = RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)
+            ->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
+            ->orderBy('waktu_mulai')
+            ->get();
+        $this->actingAs($admin)
+            ->patch(route('admin.penugasan-kegiatan.riwayat.revoke', $histories->first()))
+            ->assertRedirect(route('admin.log-penugasan.index'));
+
+        $this->assertDatabaseHas('ustadz_kegiatan', [
+            'user_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan->id,
+        ]);
+        $this->assertSame(
+            1,
+            RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)
+                ->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
+                ->count()
+        );
+        $this->assertSame(
+            1,
+            app(PenugasanKegiatanService::class)->assignedActivities($ustadz)->count()
+        );
+    }
+
+    public function test_editing_a_log_updates_only_that_assignment_instance(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Kajian Edit Item', 'tingkatan' => 'semua']);
+        $start = now()->addHour()->startOfMinute();
+        $end = $start->copy()->addHour();
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+            'waktu_mulai' => $start->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $end->format('Y-m-d\TH:i'),
+        ])->assertSessionHasNoErrors();
+        $secondStart = $end->copy()->addHours(2);
+        $secondEnd = $secondStart->copy()->addHour();
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+            'waktu_mulai' => $secondStart->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $secondEnd->format('Y-m-d\TH:i'),
+        ])->assertSessionHasNoErrors();
+
+        $first = RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)
+            ->orderBy('waktu_mulai')
+            ->firstOrFail();
+        $overlapStart = $secondStart->copy()->addMinutes(10);
+        $overlapEnd = $secondStart->copy()->addMinutes(30);
+        $this->from(route('admin.log-penugasan.index'))->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'riwayat_id' => $first->id,
+            'kegiatan_ids' => [$kegiatan->id],
+            'waktu_mulai' => $overlapStart->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $overlapEnd->format('Y-m-d\TH:i'),
+        ])->assertSessionHasErrors('waktu_mulai')
+            ->assertRedirect(route('admin.log-penugasan.index'));
+        $this->get(route('admin.log-penugasan.index'))
+            ->assertOk()
+            ->assertSee('Perubahan penugasan belum disimpan')
+            ->assertSee('showModal()', false);
+
+        $editedStart = $start->copy()->subMinutes(30);
+        $editedEnd = $start->copy()->subMinutes(1);
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'riwayat_id' => $first->id,
+            'kegiatan_ids' => [$kegiatan->id],
+            'waktu_mulai' => $editedStart->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $editedEnd->format('Y-m-d\TH:i'),
+        ])->assertSessionHasNoErrors()
+            ->assertRedirect(route('admin.log-penugasan.index'));
+
+        $this->assertSame(2, RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)->count());
+        $this->assertSame(
+            $editedStart->toDateTimeString(),
+            $first->fresh()->waktu_mulai->toDateTimeString()
+        );
+        $this->assertSame(
+            $secondStart->toDateTimeString(),
+            RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)->where('id', '!=', $first->id)->first()->waktu_mulai->toDateTimeString()
+        );
+        $this->assertDatabaseHas('ustadz_kegiatan', [
+            'user_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'waktu_mulai' => $secondStart->toDateTimeString(),
+            'waktu_selesai' => $secondEnd->toDateTimeString(),
+        ]);
+    }
+
+    public function test_assignment_is_visible_to_ustadz_and_revoke_removes_active_access(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kajian Jadwal Dicabut',
+            'tingkatan' => 'semua',
+        ]);
+        $waktuMulai = now()->addHour()->startOfMinute();
+        $waktuSelesai = $waktuMulai->copy()->addHours(2);
+
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+            'waktu_mulai' => $waktuMulai->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $waktuSelesai->format('Y-m-d\TH:i'),
+        ])->assertSessionHasNoErrors();
+
+        $history = RiwayatPenugasanKegiatan::query()->firstOrFail();
+        $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
+            ->assertOk()
+            ->assertSee($kegiatan->nama_kegiatan)
+            ->assertSee('Jadwal: '.$waktuMulai->format('d M Y, H:i').' – '.$waktuSelesai->format('H:i').' WIB');
+        $this->get(route('ustadz.kegiatan.show', $kegiatan->id))
+            ->assertOk()
+            ->assertSee($waktuMulai->format('d M Y, H:i'))
+            ->assertSee($waktuSelesai->format('H:i'));
+
+        $this->actingAs($admin)->get(route('admin.log-penugasan.index'))
+            ->assertOk()
+            ->assertSee($kegiatan->nama_kegiatan)
+            ->assertSee($waktuMulai->format('d M Y, H:i').' – '.$waktuSelesai->format('H:i').' WIB')
+            ->assertSee('Aktif')
+            ->assertSee(route('admin.penugasan-kegiatan.riwayat.revoke', $history), false);
+
+        $session = PresensiKegiatan::create([
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'ustadz_id' => $ustadz->id,
+            'tanggal' => now()->toDateString(),
+            'hari' => 'Senin',
+            'jam_mulai' => now()->format('H:i:s'),
+            'latitude' => -7.797068,
+            'longitude' => 110.370529,
+            'status' => 'valid',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.penugasan-kegiatan.riwayat.revoke', $history))
+            ->assertRedirect(route('admin.log-penugasan.index'));
+
+        $this->assertDatabaseMissing('ustadz_kegiatan', [
+            'user_id' => $ustadz->id,
+            'kegiatan_pondok_id' => $kegiatan->id,
+        ]);
+        $this->assertDatabaseHas('riwayat_penugasan_kegiatan', [
+            'id' => $history->id,
+            'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
+            'aksi' => RiwayatPenugasanKegiatan::ACTION_REVOKED,
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.log-penugasan.index'))
+            ->assertOk()
+            ->assertSee('Ditarik')
+            ->assertSee('assignment-history-revoked bg-amber-50/75 border-s-4 border-s-amber-500', false)
+            ->assertDontSee('edit-riwayat-'.$history->id, false)
+            ->assertDontSee(route('admin.penugasan-kegiatan.riwayat.revoke', $history), false);
+        $this->actingAs($ustadz)->get(route('ustadz.dashboard'))
+            ->assertOk()
+            ->assertDontSee($kegiatan->nama_kegiatan);
+        $this->get(route('ustadz.kegiatan.show', $kegiatan->id))->assertNotFound();
+        $this->post(route('ustadz.presensi-kegiatan.store'), [
+            'kegiatan_pondok_id' => $kegiatan->id,
+            'latitude' => -7.797068,
+            'longitude' => 110.370529,
+            'foto_bukti' => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertForbidden();
+        $this->get(route('ustadz.presensi-santri.create', $session->id))->assertForbidden();
+        $this->post(route('ustadz.presensi-santri.store', $session->id), [
+            'presensi' => [],
+        ])->assertForbidden();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.penugasan-kegiatan.riwayat.revoke', $history))
+            ->assertStatus(409)
+            ->assertSee('Penugasan ini sudah ditarik.');
     }
 
     public function test_deleting_an_active_history_entry_also_detaches_its_activity(): void
@@ -297,9 +623,8 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
             'kegiatan_ids' => [$kegiatan->id],
         ]);
-        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
-            'kegiatan_ids' => [],
-        ]);
+        $history = RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)->firstOrFail();
+        $this->actingAs($admin)->patch(route('admin.penugasan-kegiatan.riwayat.revoke', $history));
 
         $response = $this->actingAs($admin)->get(route('admin.log-penugasan.index', [
             'search' => 'Riwayat Pagi',
@@ -328,24 +653,31 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
             'nama_kegiatan' => 'Kegiatan Menunggu',
             'tingkatan' => 'semua',
         ]);
-        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
-            'kegiatan_ids' => [$completedActivity->id, $incompleteActivity->id, $waitingActivity->id],
-        ])->assertSessionHasNoErrors();
-        $overdueTimestamp = now()->subDay();
-        DB::table('riwayat_penugasan_kegiatan')
-            ->where('ustadz_id', $ustadz->id)
-            ->where('kegiatan_pondok_id', $incompleteActivity->id)
-            ->update([
-                'created_at' => $overdueTimestamp,
-                'updated_at' => $overdueTimestamp,
-            ]);
+        $now = now();
+        $completedStart = $now->copy()->subDays(2)->setTime(6, 0);
+        $completedEnd = $completedStart->copy()->addHour();
+        $incompleteStart = $now->copy()->subDay()->setTime(6, 0);
+        $incompleteEnd = $incompleteStart->copy()->addHour();
+        $waitingStart = $now->copy()->subMinutes(30);
+        $waitingEnd = $now->copy()->addHour();
+        foreach ([
+            [$completedActivity, $completedStart, $completedEnd],
+            [$incompleteActivity, $incompleteStart, $incompleteEnd],
+            [$waitingActivity, $waitingStart, $waitingEnd],
+        ] as [$activity, $start, $end]) {
+            $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+                'kegiatan_ids' => [$activity->id],
+                'waktu_mulai' => $start->format('Y-m-d\TH:i'),
+                'waktu_selesai' => $end->format('Y-m-d\TH:i'),
+            ])->assertSessionHasNoErrors();
+        }
 
         $session = PresensiKegiatan::create([
             'kegiatan_pondok_id' => $completedActivity->id,
             'ustadz_id' => $ustadz->id,
-            'tanggal' => now()->toDateString(),
+            'tanggal' => $completedStart->toDateString(),
             'hari' => 'Kamis',
-            'jam_mulai' => '07:00:00',
+            'jam_mulai' => $completedStart->copy()->addMinutes(30)->format('H:i:s'),
             'latitude' => -7.797068,
             'longitude' => 110.370529,
             'status' => 'valid',
@@ -391,17 +723,46 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
                 && $records->first()->kegiatan_pondok_id === $waitingActivity->id);
     }
 
+    public function test_history_filters_assignments_that_have_not_reached_their_start_time(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create([
+            'nama_kegiatan' => 'Kajian Belum Dimulai',
+            'tingkatan' => 'semua',
+        ]);
+        $waktuMulai = now()->addHour()->startOfMinute();
+        $waktuSelesai = $waktuMulai->copy()->addHour();
+
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+            'waktu_mulai' => $waktuMulai->format('Y-m-d\TH:i'),
+            'waktu_selesai' => $waktuSelesai->format('Y-m-d\TH:i'),
+        ])->assertSessionHasNoErrors();
+
+        $response = $this->get(route('admin.log-penugasan.index', ['pelaksanaan' => 'terjadwal']));
+        $response->assertOk()
+            ->assertSee('🕒 Terjadwal')
+            ->assertViewHas('riwayatPenugasan', fn ($records) => $records->total() === 1
+                && $records->first()->execution_status === 'terjadwal'
+                && $records->first()->kegiatan_pondok_id === $kegiatan->id);
+    }
+
     public function test_reassigning_a_withdrawn_activity_creates_a_new_history_entry(): void
     {
         $admin = $this->createAdmin();
         $ustadz = $this->createUstadz();
         $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Kajian Berulang', 'tingkatan' => 'semua']);
 
-        foreach ([[$kegiatan->id], [], [$kegiatan->id]] as $kegiatanIds) {
-            $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
-                'kegiatan_ids' => $kegiatanIds,
-            ])->assertSessionHasNoErrors();
-        }
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+        ])->assertSessionHasNoErrors();
+        $firstHistory = RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)->firstOrFail();
+        $this->actingAs($admin)->patch(route('admin.penugasan-kegiatan.riwayat.revoke', $firstHistory))
+            ->assertRedirect(route('admin.log-penugasan.index'));
+        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
+            'kegiatan_ids' => [$kegiatan->id],
+        ])->assertSessionHasNoErrors();
 
         $history = RiwayatPenugasanKegiatan::where('ustadz_id', $ustadz->id)
             ->where('kegiatan_pondok_id', $kegiatan->id)

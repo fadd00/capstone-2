@@ -33,12 +33,20 @@ class KegiatanPondok extends Model
     {
         return $this->jadwal
             ? 'jadwal:'.$this->jadwal->id.':'.$this->waktu_mulai->toDateString()
-            : (string) $this->id;
+            : ($this->has_multiple_active_assignments && $this->assignment_history_id
+                ? 'penugasan:'.$this->assignment_history_id
+                : (string) $this->id);
     }
 
     public function getAttendanceRouteParametersAttribute(): array
     {
-        return $this->jadwal ? ['id' => $this->id, 'jadwal' => $this->jadwal->id] : ['id' => $this->id];
+        if ($this->jadwal) {
+            return ['id' => $this->id, 'jadwal' => $this->jadwal->id];
+        }
+
+        return $this->has_multiple_active_assignments && $this->assignment_history_id
+            ? ['id' => $this->id, 'penugasan' => $this->assignment_history_id]
+            : ['id' => $this->id];
     }
 
     /** Sesi presensi ter-cascade saat kegiatan dihapus, jadi kegiatan dengan riwayat ditolak. */

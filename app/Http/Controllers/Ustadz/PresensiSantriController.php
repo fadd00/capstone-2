@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ustadz;
 use App\Http\Controllers\Controller;
 use App\Models\PresensiKegiatan;
 use App\Models\PresensiSantri;
+use App\Services\PenugasanKegiatanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,19 +13,28 @@ use Illuminate\View\View;
 
 class PresensiSantriController extends Controller
 {
+    public function __construct(private PenugasanKegiatanService $penugasanService) {}
+
     public function create(int $session_id): View
     {
-        $session = PresensiKegiatan::with(['kegiatanPondok', 'jadwalKegiatan', 'ustadz.kegiatanPondok'])->findOrFail($session_id);
+        $session = PresensiKegiatan::with(['kegiatanPondok', 'jadwalKegiatan', 'ustadz'])->findOrFail($session_id);
 
         if ($session->ustadz_id !== Auth::id()) {
             abort(403, 'Akses tidak sah ke sesi presensi ustadz lain.');
         }
 
-        $assignedActivity = $session->ustadz?->kegiatanPondok
-            ->firstWhere('id', $session->kegiatan_pondok_id);
+        $assignedActivity = $session->jadwalKegiatan
+            ? null
+            : $this->penugasanService->activeAssignmentForSession($session);
         abort_unless($session->jadwalKegiatan || $assignedActivity, 403, 'Kegiatan tidak lagi ditugaskan kepada Anda.');
 
-        $canTakeAttendance = $this->hasValidCheckIn($session);
+        $attendanceEndAt = $this->penugasanService->attendanceWindowEndsAt($session);
+        $isTerlaksana = $this->penugasanService->isExecutionComplete(
+            true,
+            $session->presensiSantri()->exists()
+        );
+        $attendanceExpired = $attendanceEndAt !== null && now(config('app.timezone'))->gt($attendanceEndAt);
+        $canTakeAttendance = $this->hasValidCheckIn($session) && (! $attendanceExpired || $isTerlaksana);
         $santriList = $canTakeAttendance
             ? $session->santriPeserta()->orderBy('nama')->get()
             : collect();
@@ -37,25 +47,40 @@ class PresensiSantriController extends Controller
             'session',
             'santriList',
             'existingAttendance',
-            'canTakeAttendance'
+            'canTakeAttendance',
+            'attendanceExpired',
+            'attendanceEndAt',
+            'isTerlaksana'
         ));
     }
 
     public function store(Request $request, int $session_id): RedirectResponse
     {
-        $session = PresensiKegiatan::with(['kegiatanPondok', 'jadwalKegiatan', 'ustadz.kegiatanPondok'])->findOrFail($session_id);
+        $session = PresensiKegiatan::with(['kegiatanPondok', 'jadwalKegiatan', 'ustadz'])->findOrFail($session_id);
 
         if ($session->ustadz_id !== Auth::id()) {
             abort(403, 'Akses tidak sah ke sesi presensi ustadz lain.');
         }
 
-        $assignedActivity = $session->ustadz?->kegiatanPondok
-            ->firstWhere('id', $session->kegiatan_pondok_id);
+        $assignedActivity = $session->jadwalKegiatan
+            ? null
+            : $this->penugasanService->activeAssignmentForSession($session);
         abort_unless($session->jadwalKegiatan || $assignedActivity, 403, 'Kegiatan tidak lagi ditugaskan kepada Anda.');
 
         if (! $this->hasValidCheckIn($session)) {
             return back()->withErrors([
                 'presensi' => 'Anda wajib memiliki check-in GPS valid pada tanggal kegiatan sebelum mengabsen santri.',
+            ]);
+        }
+
+        $attendanceEndAt = $this->penugasanService->attendanceWindowEndsAt($session);
+        $isTerlaksana = $this->penugasanService->isExecutionComplete(
+            true,
+            $session->presensiSantri()->exists()
+        );
+        if ($attendanceEndAt !== null && now(config('app.timezone'))->gt($attendanceEndAt) && ! $isTerlaksana) {
+            return back()->withErrors([
+                'presensi' => 'Waktu penugasan telah berakhir pada '.$attendanceEndAt->format('d M Y, H:i').' WIB. Presensi santri baru terkunci.',
             ]);
         }
 

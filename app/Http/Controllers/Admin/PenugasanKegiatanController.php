@@ -12,6 +12,7 @@ use App\Services\PenugasanKegiatanService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -21,20 +22,45 @@ use Spatie\Permission\Models\Role;
 
 class PenugasanKegiatanController extends Controller
 {
+    public function __construct(private PenugasanKegiatanService $penugasanService) {}
+
     public function index(Request $request): View
     {
-        $request->validate(['ustadz_id' => ['nullable', 'integer']]);
+        $request->validate([
+            'ustadz_id' => ['nullable', 'integer'],
+            'riwayat_id' => ['nullable', 'integer', 'exists:riwayat_penugasan_kegiatan,id'],
+        ]);
 
         Role::firstOrCreate(['name' => 'ustadz', 'guard_name' => 'web']);
-        $updatedUstadzId = $request->input('ustadz_id', $request->session()->get('updated_ustadz_id'));
+        $editHistory = $request->filled('riwayat_id')
+            ? RiwayatPenugasanKegiatan::with('kegiatanPondok')->findOrFail($request->integer('riwayat_id'))
+            : null;
+        if ($editHistory && $editHistory->status !== RiwayatPenugasanKegiatan::STATUS_ACTIVE) {
+            abort(404, 'Jadwal yang sudah ditarik tidak dapat diedit.');
+        }
+
+        $updatedUstadzId = $request->input(
+            'ustadz_id',
+            $editHistory?->ustadz_id ?? $request->session()->get('updated_ustadz_id')
+        );
+        if ($editHistory && (int) $updatedUstadzId !== $editHistory->ustadz_id) {
+            abort(404);
+        }
         $ustadzList = User::role('ustadz')
-            ->with('kegiatanPondok')
+            ->with([
+                'kegiatanPondok',
+                'riwayatPenugasanKegiatan' => fn ($query) => $query
+                    ->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
+                    ->with('kegiatanPondok')
+                    ->orderBy('waktu_mulai')
+                    ->orderBy('id'),
+            ])
             ->when($updatedUstadzId, fn ($query) => $query->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$updatedUstadzId]))
             ->orderBy('name')
             ->get();
         $kegiatanList = KegiatanPondok::orderBy('nama_kegiatan')->get();
 
-        return view('admin.penugasan.kegiatan', compact('ustadzList', 'kegiatanList', 'updatedUstadzId'));
+        return view('admin.penugasan.kegiatan', compact('ustadzList', 'kegiatanList', 'updatedUstadzId', 'editHistory'));
     }
 
     public function historyIndex(Request $request): View
@@ -42,8 +68,10 @@ class PenugasanKegiatanController extends Controller
         $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'in:aktif,ditarik'],
-            'pelaksanaan' => ['nullable', 'in:terlaksana,menunggu,tidak_terlaksana'],
+            'pelaksanaan' => ['nullable', 'in:terlaksana,terjadwal,menunggu,tidak_terlaksana'],
         ]);
+
+        $this->penugasanService->backfillMissingHistoryFromPivot();
 
         $historyQuery = RiwayatPenugasanKegiatan::with(['ustadz', 'kegiatanPondok', 'admin'])
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
@@ -60,188 +88,167 @@ class PenugasanKegiatanController extends Controller
                     });
                 });
             })
-            ->orderByDesc('updated_at')
+            ->orderByDesc('waktu_mulai')
             ->orderByDesc('id');
         if ($request->filled('pelaksanaan')) {
-            $this->applyExecutionFilter($historyQuery, $request->input('pelaksanaan'));
+            $records = $historyQuery->get();
+            $this->attachExecutionStatus($records);
+            $records = $records
+                ->where('execution_status', $request->input('pelaksanaan'))
+                ->values();
+            $perPage = 15;
+            $page = LengthAwarePaginator::resolveCurrentPage();
+            $riwayatPenugasan = new LengthAwarePaginator(
+                $records->forPage($page, $perPage)->values(),
+                $records->count(),
+                $perPage,
+                $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
+        } else {
+            $riwayatPenugasan = $historyQuery->paginate(15)->withQueryString();
+            $this->attachExecutionStatus($riwayatPenugasan->getCollection());
         }
-
-        $riwayatPenugasan = $historyQuery->paginate(15)->withQueryString();
-        $this->attachExecutionStatus($riwayatPenugasan);
 
         return view('admin.log-penugasan.index', compact('riwayatPenugasan'));
     }
 
-    private function applyExecutionFilter($query, string $execution): void
+    private function attachExecutionStatus(EloquentCollection $records): void
     {
-        $hasUstadzAttendance = static function ($attendanceQuery): void {
-            $attendanceQuery->selectRaw('1')
-                ->from('presensi_kegiatan')
-                ->where('presensi_kegiatan.slot_presensi', 0)
-                ->whereColumn('presensi_kegiatan.ustadz_id', 'riwayat_penugasan_kegiatan.ustadz_id')
-                ->whereColumn('presensi_kegiatan.kegiatan_pondok_id', 'riwayat_penugasan_kegiatan.kegiatan_pondok_id')
-                ->whereRaw(
-                    'DATE(presensi_kegiatan.tanggal) = DATE(COALESCE(riwayat_penugasan_kegiatan.updated_at, riwayat_penugasan_kegiatan.created_at))'
-                );
-        };
-        $hasSantriAttendance = static function ($attendanceQuery): void {
-            $attendanceQuery->selectRaw('1')
-                ->from('presensi_santri')
-                ->join('presensi_kegiatan', 'presensi_kegiatan.id', '=', 'presensi_santri.presensi_kegiatan_id')
-                ->where('presensi_kegiatan.slot_presensi', 0)
-                ->whereColumn('presensi_kegiatan.kegiatan_pondok_id', 'riwayat_penugasan_kegiatan.kegiatan_pondok_id')
-                ->whereRaw(
-                    'DATE(presensi_kegiatan.tanggal) = DATE(COALESCE(riwayat_penugasan_kegiatan.updated_at, riwayat_penugasan_kegiatan.created_at))'
-                );
-        };
-        $incompleteAttendance = static function ($incompleteQuery) use ($hasUstadzAttendance, $hasSantriAttendance): void {
-            $incompleteQuery->whereNotExists($hasUstadzAttendance)
-                ->orWhereNotExists($hasSantriAttendance);
-        };
-
-        if ($execution === 'terlaksana') {
-            $query->whereExists($hasUstadzAttendance)
-                ->whereExists($hasSantriAttendance);
-
-            return;
-        }
-
-        if ($execution === 'menunggu') {
-            $query->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
-                ->whereRaw(
-                    'DATE(COALESCE(riwayat_penugasan_kegiatan.updated_at, riwayat_penugasan_kegiatan.created_at)) >= ?',
-                    [now()->toDateString()]
-                )
-                ->where($incompleteAttendance);
-
-            return;
-        }
-
-        $query->where($incompleteAttendance)
-            ->where(function ($expiredQuery): void {
-                $expiredQuery->where('status', RiwayatPenugasanKegiatan::STATUS_REVOKED)
-                    ->orWhereRaw(
-                        'DATE(COALESCE(riwayat_penugasan_kegiatan.updated_at, riwayat_penugasan_kegiatan.created_at)) < ?',
-                        [now()->toDateString()]
-                    );
-            });
-    }
-
-    private function attachExecutionStatus(LengthAwarePaginator $riwayatPenugasan): void
-    {
-        $records = $riwayatPenugasan->getCollection();
         if ($records->isEmpty()) {
             return;
         }
 
         $rows = $records->map(function (RiwayatPenugasanKegiatan $record): array {
+            [, $start, $end] = $this->penugasanService->assignmentWindow(
+                $record->waktu_mulai,
+                $record->waktu_selesai,
+                $record->updated_at ?? $record->created_at
+            );
+
             return [
                 'record' => $record,
-                'date' => ($record->updated_at ?? $record->created_at)->toDateString(),
+                'start' => $start,
+                'end' => $end,
+                'start_date' => $start->toDateString(),
+                'end_date' => $end->toDateString(),
             ];
         });
         $ustadzIds = $rows->pluck('record.ustadz_id')->unique()->values();
         $activityIds = $rows->pluck('record.kegiatan_pondok_id')->unique()->values();
-        $dates = $rows->pluck('date')->unique()->values();
-
-        $checkInKeys = PresensiKegiatan::query()
+        $firstDate = $rows->min('start_date');
+        $lastDate = $rows->max('end_date');
+        $sessions = PresensiKegiatan::query()
+            ->withCount('presensiSantri')
             ->where('slot_presensi', 0)
             ->whereIn('ustadz_id', $ustadzIds)
             ->whereIn('kegiatan_pondok_id', $activityIds)
-            ->whereIn('tanggal', $dates)
-            ->get(['ustadz_id', 'kegiatan_pondok_id', 'tanggal'])
-            ->mapWithKeys(fn (PresensiKegiatan $session): array => [
-                $this->checkInKey(
-                    $session->ustadz_id,
-                    $session->kegiatan_pondok_id,
-                    $session->tanggal->toDateString()
-                ) => true,
-            ]);
-
-        $santriAttendanceKeys = DB::table('presensi_santri')
-            ->join('presensi_kegiatan', 'presensi_kegiatan.id', '=', 'presensi_santri.presensi_kegiatan_id')
-            ->where('presensi_kegiatan.slot_presensi', 0)
-            ->whereIn('presensi_kegiatan.kegiatan_pondok_id', $activityIds)
-            ->whereIn('presensi_kegiatan.tanggal', $dates)
-            ->distinct()
-            ->get(['presensi_kegiatan.kegiatan_pondok_id', 'presensi_kegiatan.tanggal'])
-            ->mapWithKeys(fn (object $attendance): array => [
-                $this->santriAttendanceKey(
-                    $attendance->kegiatan_pondok_id,
-                    $attendance->tanggal
-                ) => true,
-            ]);
+            ->whereBetween('tanggal', [$firstDate, $lastDate])
+            ->get();
 
         foreach ($rows as $row) {
             /** @var RiwayatPenugasanKegiatan $record */
             $record = $row['record'];
-            $hasUstadzAttendance = $checkInKeys->has($this->checkInKey(
-                $record->ustadz_id,
-                $record->kegiatan_pondok_id,
-                $row['date']
-            ));
-            $hasSantriAttendance = $santriAttendanceKeys->has($this->santriAttendanceKey(
-                $record->kegiatan_pondok_id,
-                $row['date']
-            ));
-            $isComplete = $hasUstadzAttendance && $hasSantriAttendance;
-            $isWithinActiveWindow = $record->status === RiwayatPenugasanKegiatan::STATUS_ACTIVE
-                && $row['date'] >= now()->toDateString();
+            $matchingSessions = $sessions->filter(function (PresensiKegiatan $session) use ($record, $row): bool {
+                $sessionStart = CarbonImmutable::parse(
+                    $session->tanggal->toDateString().' '.$session->jam_mulai,
+                    config('app.timezone')
+                );
 
-            $record->setAttribute('execution_date', $row['date']);
-            $record->setAttribute('execution_completed', $isComplete);
-            $record->setAttribute(
-                'execution_status',
-                $isComplete ? 'terlaksana' : ($isWithinActiveWindow ? 'menunggu' : 'tidak_terlaksana')
+                return $session->ustadz_id === $record->ustadz_id
+                    && $session->kegiatan_pondok_id === $record->kegiatan_pondok_id
+                    && $sessionStart->betweenIncluded($row['start'], $row['end']);
+            });
+            $hasUstadzAttendance = $matchingSessions->isNotEmpty();
+            $hasSantriAttendance = $matchingSessions->contains(
+                fn (PresensiKegiatan $session): bool => $session->presensi_santri_count > 0
             );
-            $record->setAttribute('execution_reason', match (true) {
-                $isComplete => 'Absen Ustadz & Santri Lengkap',
-                $isWithinActiveWindow && $row['date'] === now()->toDateString() => 'Berlaku hari ini',
-                $isWithinActiveWindow => 'Tanggal penugasan belum tiba',
-                ! $hasUstadzAttendance && ! $hasSantriAttendance => 'Belum ada absen ustadz & santri',
-                ! $hasUstadzAttendance => 'Belum ada absen ustadz',
-                default => 'Absen santri belum diisi',
+            $isComplete = $this->penugasanService->isExecutionComplete(
+                $hasUstadzAttendance,
+                $hasSantriAttendance
+            );
+            $executionStatus = $this->penugasanService->executionStatus(
+                $row['start'],
+                $row['end'],
+                $hasUstadzAttendance,
+                $hasSantriAttendance
+            );
+
+            $record->setAttribute('execution_date', $row['start_date']);
+            $record->setAttribute('execution_start', $row['start']);
+            $record->setAttribute('execution_end', $row['end']);
+            $record->setAttribute('execution_completed', $isComplete);
+            $record->setAttribute('execution_status', $executionStatus);
+            $record->setAttribute('execution_reason', match ($executionStatus) {
+                'terlaksana' => 'Absen Ustadz & Santri Lengkap',
+                'terjadwal' => 'Waktu penugasan belum dimulai',
+                'menunggu' => 'Menunggu kelengkapan absen',
+                default => 'Waktu penugasan telah berakhir',
             });
         }
     }
 
-    private function checkInKey(int|string $ustadzId, int|string $activityId, string $date): string
-    {
-        return $ustadzId.'|'.$activityId.'|'.$date;
-    }
-
-    private function santriAttendanceKey(int|string $activityId, string $date): string
-    {
-        return $activityId.'|'.$date;
-    }
-
-    public function update(Request $request, int $id, PenugasanKegiatanService $penugasan): RedirectResponse
+    public function update(Request $request, int $id): RedirectResponse
     {
         $validated = $request->validate([
             'kegiatan_ids' => ['nullable', 'array'],
             'kegiatan_ids.*' => ['required', 'integer', 'distinct', 'exists:kegiatan_pondok,id'],
             'waktu_mulai' => ['nullable', 'date'],
             'waktu_selesai' => ['nullable', 'date'],
+            'riwayat_id' => ['nullable', 'integer', 'exists:riwayat_penugasan_kegiatan,id'],
         ]);
 
-        $waktuMulai = CarbonImmutable::parse($validated['waktu_mulai'] ?? now());
-        $waktuSelesai = CarbonImmutable::parse($validated['waktu_selesai'] ?? $waktuMulai->endOfDay());
-        if ($waktuSelesai->lt($waktuMulai)) {
-            return back()
-                ->withErrors(['waktu_selesai' => 'Batas akhir aktif harus sama dengan atau setelah waktu mulai.'])
-                ->withInput();
+        $waktuMulai = CarbonImmutable::parse($validated['waktu_mulai'] ?? now(), config('app.timezone'));
+        $waktuSelesai = CarbonImmutable::parse(
+            $validated['waktu_selesai'] ?? $waktuMulai->endOfDay(),
+            config('app.timezone')
+        );
+        if ($waktuSelesai->lte($waktuMulai)) {
+            throw ValidationException::withMessages([
+                'waktu_selesai' => 'Waktu selesai harus lebih besar dari waktu mulai.',
+            ]);
+        }
+        $riwayatId = isset($validated['riwayat_id']) ? (int) $validated['riwayat_id'] : null;
+        $kegiatanIds = array_map('intval', $validated['kegiatan_ids'] ?? []);
+
+        if ($riwayatId) {
+            $editingHistory = RiwayatPenugasanKegiatan::query()
+                ->where('ustadz_id', $id)
+                ->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
+                ->find($riwayatId);
+            if (! $editingHistory) {
+                throw ValidationException::withMessages([
+                    'riwayat_id' => 'Penugasan aktif yang akan diedit tidak ditemukan.',
+                ]);
+            }
+            if ($kegiatanIds !== [] && $kegiatanIds !== [(int) $editingHistory->kegiatan_pondok_id]) {
+                throw ValidationException::withMessages([
+                    'kegiatan_ids' => 'Saat mengedit, hanya kegiatan pada log penugasan yang dipilih yang dapat diperbarui.',
+                ]);
+            }
+            $kegiatanIds = [(int) $editingHistory->kegiatan_pondok_id];
         }
 
         $ustadz = User::role('ustadz')->findOrFail($id);
-        $kegiatanIds = $validated['kegiatan_ids'] ?? [];
-        $kegiatanIds = array_map('intval', $kegiatanIds);
         $schedule = [
             'waktu_mulai' => $waktuMulai->toDateTimeString(),
             'waktu_selesai' => $waktuSelesai->toDateTimeString(),
         ];
 
-        DB::transaction(function () use ($ustadz, $kegiatanIds, $schedule, $penugasan, $waktuMulai, $waktuSelesai): void {
+        DB::transaction(function () use ($ustadz, $kegiatanIds, $schedule, $waktuMulai, $waktuSelesai, $riwayatId): void {
             User::query()->lockForUpdate()->findOrFail($ustadz->id);
+            $editingHistory = $riwayatId
+                ? RiwayatPenugasanKegiatan::query()->lockForUpdate()->findOrFail($riwayatId)
+                : null;
+            if ($editingHistory && (
+                $editingHistory->ustadz_id !== $ustadz->id
+                || $editingHistory->status !== RiwayatPenugasanKegiatan::STATUS_ACTIVE
+            )) {
+                throw ValidationException::withMessages([
+                    'riwayat_id' => 'Penugasan aktif yang akan diedit tidak ditemukan.',
+                ]);
+            }
+
             if ($kegiatanIds !== []) {
                 $jadwalList = JadwalKegiatan::with('kegiatanPondok')
                     ->where('ustadz_id', $ustadz->id)
@@ -249,90 +256,52 @@ class PenugasanKegiatanController extends Controller
                     ->where('tanggal_selesai', '>=', $waktuMulai->toDateString())
                     ->get();
                 foreach ($jadwalList as $jadwal) {
-                    if ($penugasan->overlapsWindow($jadwal, $waktuMulai, $waktuSelesai)) {
+                    if ($this->penugasanService->overlapsWindow($jadwal, $waktuMulai, $waktuSelesai)) {
                         throw ValidationException::withMessages(['waktu_mulai' => 'Penugasan bertabrakan dengan jadwal '.$jadwal->kegiatanPondok->nama_kegiatan.'.']);
                     }
                 }
             }
 
-            $currentIds = $ustadz->kegiatanPondok()
-                ->pluck('kegiatan_pondok.id')
-                ->map(fn ($id) => (int) $id)
-                ->all();
-            $removedIds = array_diff($currentIds, $kegiatanIds);
-
-            $syncData = [];
             foreach ($kegiatanIds as $kegiatanId) {
-                $syncData[$kegiatanId] = $schedule;
-            }
-            $ustadz->kegiatanPondok()->sync($syncData);
+                $this->penugasanService->assertNoDoubleJob(
+                    $ustadz->id,
+                    $waktuMulai,
+                    $waktuSelesai,
+                    $riwayatId
+                );
 
-            foreach ($kegiatanIds as $kegiatanId) {
-                $history = RiwayatPenugasanKegiatan::query()
-                    ->where('ustadz_id', $ustadz->id)
-                    ->where('kegiatan_pondok_id', $kegiatanId)
-                    ->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
-                    ->latest('id')
-                    ->first();
-
-                if ($history) {
-                    $history->update([
+                if ($riwayatId && $editingHistory) {
+                    $editingHistory->update([
                         'admin_id' => Auth::id(),
                         'aksi' => RiwayatPenugasanKegiatan::ACTION_UPDATED,
                         ...$schedule,
                     ]);
-
-                    continue;
-                }
-
-                RiwayatPenugasanKegiatan::create([
-                    'ustadz_id' => $ustadz->id,
-                    'kegiatan_pondok_id' => $kegiatanId,
-                    'admin_id' => Auth::id(),
-                    'aksi' => in_array($kegiatanId, $currentIds, true)
-                        ? RiwayatPenugasanKegiatan::ACTION_UPDATED
-                        : RiwayatPenugasanKegiatan::ACTION_ASSIGNED,
-                    'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
-                    ...$schedule,
-                ]);
-            }
-
-            foreach ($removedIds as $kegiatanId) {
-                $history = RiwayatPenugasanKegiatan::query()
-                    ->where('ustadz_id', $ustadz->id)
-                    ->where('kegiatan_pondok_id', $kegiatanId)
-                    ->where('status', RiwayatPenugasanKegiatan::STATUS_ACTIVE)
-                    ->latest('id')
-                    ->first();
-
-                if ($history) {
-                    $history->update([
+                } else {
+                    RiwayatPenugasanKegiatan::create([
+                        'ustadz_id' => $ustadz->id,
+                        'kegiatan_pondok_id' => $kegiatanId,
                         'admin_id' => Auth::id(),
-                        'aksi' => RiwayatPenugasanKegiatan::ACTION_REVOKED,
-                        'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
+                        'aksi' => RiwayatPenugasanKegiatan::ACTION_ASSIGNED,
+                        'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
+                        ...$schedule,
                     ]);
-
-                    continue;
                 }
 
-                RiwayatPenugasanKegiatan::create([
-                    'ustadz_id' => $ustadz->id,
-                    'kegiatan_pondok_id' => $kegiatanId,
-                    'admin_id' => Auth::id(),
-                    'aksi' => RiwayatPenugasanKegiatan::ACTION_REVOKED,
-                    'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
-                ]);
+                $this->penugasanService->syncPivotToLatestActiveAssignment($ustadz, $kegiatanId);
             }
         }, 3);
 
         $kegiatanNames = KegiatanPondok::whereIn('id', $kegiatanIds)->orderBy('nama_kegiatan')->pluck('nama_kegiatan');
         $activitySummary = $kegiatanNames->isEmpty()
-            ? 'tidak ada kegiatan yang ditugaskan'
+            ? 'tidak ada penugasan baru yang ditambahkan'
             : 'kegiatan yang ditugaskan: '. $kegiatanNames->implode(', ');
 
-        return redirect()->route('admin.penugasan-kegiatan.index')
-            ->with('updated_ustadz_id', $ustadz->id)
-            ->with('success', "Penugasan untuk {$ustadz->name} berhasil diperbarui; {$activitySummary}.")
+        $redirect = $riwayatId
+            ? redirect()->route('admin.log-penugasan.index')
+            : redirect()->route('admin.penugasan-kegiatan.index')->with('updated_ustadz_id', $ustadz->id);
+
+        return $redirect
+            ->with('success', "Penugasan untuk {$ustadz->name} berhasil ".($riwayatId ? 'diperbarui' : 'ditambahkan')."; {$activitySummary}.")
             ->with('assignment_ustadz_name', $ustadz->name)
             ->with('assignment_kegiatan_names', $kegiatanNames->all());
     }
@@ -340,6 +309,8 @@ class PenugasanKegiatanController extends Controller
     public function revokeHistory(RiwayatPenugasanKegiatan $riwayat): RedirectResponse
     {
         DB::transaction(function () use ($riwayat): void {
+            $history = RiwayatPenugasanKegiatan::query()->findOrFail($riwayat->id);
+            $ustadz = User::query()->lockForUpdate()->findOrFail($history->ustadz_id);
             $history = RiwayatPenugasanKegiatan::query()
                 ->lockForUpdate()
                 ->findOrFail($riwayat->id);
@@ -350,16 +321,16 @@ class PenugasanKegiatanController extends Controller
                 'Penugasan ini sudah ditarik.'
             );
 
-            User::query()
-                ->findOrFail($history->ustadz_id)
-                ->kegiatanPondok()
-                ->detach($history->kegiatan_pondok_id);
-
             $history->update([
                 'admin_id' => Auth::id(),
                 'aksi' => RiwayatPenugasanKegiatan::ACTION_REVOKED,
                 'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
             ]);
+
+            $this->penugasanService->syncPivotToLatestActiveAssignment(
+                $ustadz,
+                (int) $history->kegiatan_pondok_id
+            );
         });
 
         return redirect()->route('admin.log-penugasan.index')
@@ -369,18 +340,14 @@ class PenugasanKegiatanController extends Controller
     public function deleteHistory(RiwayatPenugasanKegiatan $riwayat): RedirectResponse
     {
         DB::transaction(function () use ($riwayat): void {
+            $history = RiwayatPenugasanKegiatan::query()->findOrFail($riwayat->id);
+            $ustadz = User::query()->lockForUpdate()->findOrFail($history->ustadz_id);
             $history = RiwayatPenugasanKegiatan::query()
                 ->lockForUpdate()
                 ->findOrFail($riwayat->id);
-
-            if ($history->status === RiwayatPenugasanKegiatan::STATUS_ACTIVE) {
-                User::query()
-                    ->findOrFail($history->ustadz_id)
-                    ->kegiatanPondok()
-                    ->detach($history->kegiatan_pondok_id);
-            }
-
+            $kegiatanId = (int) $history->kegiatan_pondok_id;
             $history->delete();
+            $this->penugasanService->syncPivotToLatestActiveAssignment($ustadz, $kegiatanId);
         });
 
         return redirect()->route('admin.log-penugasan.index')

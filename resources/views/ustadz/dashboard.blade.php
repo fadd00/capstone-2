@@ -45,7 +45,7 @@
                                 @elseif($isScheduled)
                                     <span class="dashboard-status-scheduled mb-2 inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800">🕒 Terjadwal ({{ $kegiatan->waktu_mulai->format('d M Y, H:i') }})</span>
                                 @else
-                                    <span class="dashboard-status-waiting mb-2 inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">⏳ Menunggu</span>
+                                    <span class="dashboard-status-waiting mb-2 inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">⏳ Menunggu</span>
                                 @endif
                                 <h3 class="font-semibold text-gray-900 text-sm">{{ $kegiatan->nama_kegiatan }}</h3>
                                 @if($kegiatan->jadwal)
@@ -58,6 +58,18 @@
                                 <p class="text-xs text-gray-600 mt-1">Tingkatan: {{ strtoupper($kegiatan->tingkatan) }} | Kelas: {{ $kegiatan->kelas ?? 'Semua' }} {{ \App\Models\Santri::JENIS_KELAMIN[$kegiatan->jadwal?->jenis_kelamin] ?? '' }}</p>
                                 @endif
                                 <p class="text-xs text-gray-600 mt-2 line-clamp-2">{{ $kegiatan->deskripsi ?? 'Tidak ada deskripsi.' }}</p>
+                                @if($kegiatan->waktu_mulai && $kegiatan->waktu_selesai)
+                                    @php($formatWaktuSelesai = $kegiatan->waktu_mulai->toDateString() === $kegiatan->waktu_selesai->toDateString() ? 'H:i' : 'd M Y, H:i')
+                                    <p class="mt-2 inline-flex items-center gap-1 text-xs font-medium text-slate-700">
+                                        <span aria-hidden="true">🗓</span>
+                                        Jadwal: {{ $kegiatan->waktu_mulai->format('d M Y, H:i') }} – {{ $kegiatan->waktu_selesai->format($formatWaktuSelesai) }} WIB
+                                    </p>
+                                @elseif($kegiatan->assignment_date)
+                                    <p class="mt-2 inline-flex items-center gap-1 text-xs font-medium text-slate-700">
+                                        <span aria-hidden="true">🗓</span>
+                                        Jadwal: {{ $kegiatan->assignment_date->format('d M Y') }}
+                                    </p>
+                                @endif
                                 <span class="mt-3 inline-block text-xs font-semibold text-blue-700">Buka / Tinjau Kegiatan &rarr;</span>
                             </a>
                         @endforeach
