@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Presensi Santri: ') . ($session->kegiatanPondok->nama_kegiatan ?? 'Kegiatan') }}
+                {{ __('Presensi Santri: ') . $session->activity_label }}
             </h1>
             <a href="{{ route('ustadz.presensi-kegiatan.show', $session->id) }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-gray-200 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-300 sm:w-auto">
                 Kembali ke Detail Sesi
@@ -32,8 +32,15 @@
                         <dd class="font-semibold">{{ $session->jam_mulai }} {{ $session->jam_selesai ? '- ' . $session->jam_selesai : '' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-gray-500 uppercase">Target Tingkatan</dt>
-                        <dd class="font-semibold">{{ strtoupper($session->kegiatanPondok->tingkatan ?? 'Semua') }} {{ $session->kegiatanPondok->kelas ? '- Kelas ' . $session->kegiatanPondok->kelas : '' }}</dd>
+                        <dt class="text-xs text-gray-500 uppercase">Peserta</dt>
+                        <dd class="font-semibold">
+                            @if($session->jadwalKegiatan?->peserta === 'binaan')
+                                Santri Binaan
+                            @else
+                                {{ strtoupper($session->kegiatanPondok->tingkatan ?? 'Semua') }} {{ $session->kegiatanPondok->kelas ? '- Kelas ' . $session->kegiatanPondok->kelas : '' }}
+                            @endif
+                            {{ \App\Models\Santri::JENIS_KELAMIN[$session->jadwalKegiatan?->jenis_kelamin] ?? '' }}
+                        </dd>
                     </div>
                 </dl>
 

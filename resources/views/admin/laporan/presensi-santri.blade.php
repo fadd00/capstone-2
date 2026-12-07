@@ -94,7 +94,7 @@
                                     </td>
                                     <td data-label="Tingkatan / Kelas" class="px-4 py-3 text-xs">{{ strtoupper($presensi->santri->tingkatan ?? '-') }} / {{ $presensi->santri?->kelas_label ?? "-" }}</td>
                                     <td data-label="Kegiatan Pondok" class="px-4 py-3 font-medium text-emerald-800">
-                                        {{ $presensi->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-' }}
+                                        {{ $presensi->presensiKegiatan?->activity_label ?? '-' }}
                                     </td>
                                     <td data-label="Ustadz Pengampu" class="px-4 py-3 text-xs text-gray-600">
                                         {{ $presensi->presensiKegiatan?->ustadz?->name ?? '-' }}

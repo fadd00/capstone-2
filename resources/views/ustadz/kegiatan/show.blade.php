@@ -3,7 +3,19 @@
         <div>
             <a href="{{ route('ustadz.dashboard') }}" class="text-sm text-blue-700 hover:underline">&larr; Dashboard</a>
             <h1 class="mt-1 font-semibold text-xl text-gray-900">{{ $kegiatan->nama_kegiatan }}</h1>
+            @if($kegiatan->jadwal)
+                <p class="mt-1 text-sm text-gray-600">
+                    {{ $waktuMulai->format('H:i') }}–{{ $waktuSelesai->format('H:i') }} WIB
+                    @if($kegiatan->jadwal->peserta === 'binaan')
+                        · Santri Binaan
+                    @else
+                        · {{ strtoupper($kegiatan->tingkatan) }}{{ $kegiatan->kelas ? ' · Kelas '.$kegiatan->kelas : '' }}
+                    @endif
+                    {{ \App\Models\Santri::JENIS_KELAMIN[$kegiatan->jadwal->jenis_kelamin] ?? '' }}
+                </p>
+            @else
             <p class="mt-1 text-sm text-gray-600">{{ strtoupper($kegiatan->tingkatan) }}{{ $kegiatan->kelas ? ' - Kelas '.$kegiatan->kelas : ' - Semua kelas' }}</p>
+            @endif
         </div>
     </x-slot>
 
@@ -24,7 +36,7 @@
                         <p role="status" class="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">Check-in Ustadz terkunci karena batas jadwal {{ $waktuSelesai->format('d M Y, H:i') }} telah lewat.</p>
                     @endif
                 @elseif($todaySession)
-                    <p role="status" class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Check-in Ustadz terkunci karena sudah tercatat pada tanggal penugasan.</p>
+                    <p role="status" class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Check-in Ustadz terkunci karena sudah tercatat untuk sesi ini.</p>
                 @endif
                 @if($todaySession)
                     @php($validCheckIn = $todaySession->status === 'valid')
@@ -50,7 +62,7 @@
                             @endif
                         </dl>
                         <p class="mt-3 text-sm {{ $validCheckIn ? 'text-emerald-800' : 'text-amber-900' }}">
-                            {{ $validCheckIn ? 'Tahap absensi santri telah dibuka.' : 'Absensi santri terkunci dan check-in ulang tidak diperbolehkan hari ini.' }}
+                            {{ $validCheckIn ? 'Tahap absensi santri telah dibuka.' : 'Absensi santri terkunci dan check-in ulang untuk sesi ini tidak diperbolehkan.' }}
                         </p>
                     </div>
                 @elseif($assignmentLocked)
@@ -62,7 +74,7 @@
                 <div class="mt-4 rounded-lg border border-gray-100 bg-gray-50 p-4">
                     @include('ustadz.presensi._checkin-form', [
                         'selectedKegiatan' => $kegiatan,
-                        'checkInBackUrl' => route('ustadz.kegiatan.show', $kegiatan->id),
+                        'checkInBackUrl' => route('ustadz.kegiatan.show', $kegiatan->attendance_route_parameters),
                     ])
                 </div>
                 @endif
@@ -111,7 +123,7 @@
                             </div>
                         </form>
                     @else
-                        <p class="mt-3 rounded-md bg-gray-50 p-4 text-sm text-gray-600">Tidak ada santri pada tingkatan/kelas kegiatan ini.</p>
+                        <p class="mt-3 rounded-md bg-gray-50 p-4 text-sm text-gray-600">Belum ada santri yang sesuai dengan peserta kegiatan ini.</p>
                     @endif
                 @else
                     <p role="status" class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

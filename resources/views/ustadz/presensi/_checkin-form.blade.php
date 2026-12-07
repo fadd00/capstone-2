@@ -4,10 +4,14 @@
     <div>
         @if($selectedKegiatan)
             <x-input-label for="kegiatan_pondok_id" value="Kegiatan" />
-            <input id="kegiatan_pondok_id" type="hidden" name="kegiatan_pondok_id" value="{{ $selectedKegiatan->id }}">
+            <input id="kegiatan_pondok_id" type="hidden" name="kegiatan_pondok_id" value="{{ $selectedKegiatan->attendance_selection }}">
             <p class="mt-1 rounded-md border border-blue-200 bg-blue-50 p-3 text-sm font-semibold text-blue-900">
                 {{ $selectedKegiatan->nama_kegiatan }} ({{ strtoupper($selectedKegiatan->tingkatan) }}{{ $selectedKegiatan->kelas ? ' - Kelas '.$selectedKegiatan->kelas : '' }})
+                @if($selectedKegiatan->jadwal)
+                    · {{ $selectedKegiatan->waktu_mulai->format('H:i') }}–{{ $selectedKegiatan->waktu_selesai->format('H:i') }} WIB
+                @endif
             </p>
+            <x-input-error class="mt-2" :messages="$errors->get('kegiatan_pondok_id')" />
         @else
             <x-input-label for="kegiatan_pondok_id" value="Pilih Kegiatan Pondok" />
             <select id="kegiatan_pondok_id" name="kegiatan_pondok_id"
@@ -15,16 +19,21 @@
                     class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-emerald-600 focus:ring-emerald-600 text-sm" required>
                 <option value="">-- Pilih Kegiatan yang Ditugaskan --</option>
                 @foreach($kegiatanList as $kegiatan)
-                    @php($todaySession = $todaySessions->get($kegiatan->id))
+                    @php($todaySession = $kegiatan->today_attendance)
                     @php($scheduleLabel = now()->lt($kegiatan->waktu_mulai) ? ' - Terjadwal '.$kegiatan->waktu_mulai->format('d M Y, H:i') : ' - Jadwal berakhir '.$kegiatan->waktu_selesai->format('d M Y, H:i'))
-                    <option value="{{ $kegiatan->id }}" {{ $todaySession || $kegiatan->assignment_locked ? 'disabled' : '' }} {{ old('kegiatan_pondok_id') == $kegiatan->id ? 'selected' : '' }}>
-                        {{ $kegiatan->nama_kegiatan }} ({{ strtoupper($kegiatan->tingkatan) }} {{ $kegiatan->kelas ? '- Kelas ' . $kegiatan->kelas : '' }}){{ $kegiatan->assignment_locked ? $scheduleLabel : ($todaySession ? ' - Sudah presensi pukul '.substr($todaySession->jam_mulai, 0, 5) : '') }}
+                    <option value="{{ $kegiatan->attendance_selection }}" {{ $todaySession || $kegiatan->assignment_locked ? 'disabled' : '' }} {{ old('kegiatan_pondok_id') == $kegiatan->attendance_selection ? 'selected' : '' }}>
+                        {{ $kegiatan->nama_kegiatan }} ({{ strtoupper($kegiatan->tingkatan) }} {{ $kegiatan->kelas ? '- Kelas ' . $kegiatan->kelas : '' }})
+                        @if($kegiatan->jadwal)
+                            · {{ $kegiatan->waktu_mulai->format('H:i') }}–{{ $kegiatan->waktu_selesai->format('H:i') }} WIB
+                            {{ \App\Models\Santri::JENIS_KELAMIN[$kegiatan->jadwal->jenis_kelamin] ?? '' }}
+                        @endif
+                        {{ $kegiatan->assignment_locked ? $scheduleLabel : ($todaySession ? ' - Sudah presensi pukul '.substr($todaySession->jam_mulai, 0, 5) : '') }}
                     </option>
                 @endforeach
             </select>
             <x-input-error id="kegiatan-error" class="mt-2" :messages="$errors->get('kegiatan_pondok_id')" />
-            @if($todaySessions->isNotEmpty())
-                <p class="mt-2 text-xs text-amber-800">Kegiatan yang sudah memiliki presensi selama jadwal aktif dinonaktifkan dan tidak dapat di-check-in ulang.</p>
+            @if($kegiatanList->contains(fn ($kegiatan) => $kegiatan->today_attendance))
+                <p class="mt-2 text-xs text-amber-800">Kegiatan yang sudah memiliki presensi selama jadwal aktif dinonaktifkan untuk sesi tersebut.</p>
             @endif
             @if($kegiatanList->contains(fn ($kegiatan) => $kegiatan->assignment_locked))
                 <p class="mt-2 text-xs text-rose-800">Kegiatan di luar jadwal aktif terkunci dan tidak dapat dipilih.</p>

@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\JadwalKegiatan;
 use App\Models\KegiatanPondok;
 use App\Models\PresensiKegiatan;
 use App\Models\RiwayatPenugasanKegiatan;
 use App\Models\User;
+use App\Services\PenugasanKegiatanService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
@@ -74,6 +77,7 @@ class PenugasanKegiatanController extends Controller
         $hasUstadzAttendance = static function ($attendanceQuery): void {
             $attendanceQuery->selectRaw('1')
                 ->from('presensi_kegiatan')
+                ->where('presensi_kegiatan.slot_presensi', 0)
                 ->whereColumn('presensi_kegiatan.ustadz_id', 'riwayat_penugasan_kegiatan.ustadz_id')
                 ->whereColumn('presensi_kegiatan.kegiatan_pondok_id', 'riwayat_penugasan_kegiatan.kegiatan_pondok_id')
                 ->whereRaw(
@@ -84,6 +88,7 @@ class PenugasanKegiatanController extends Controller
             $attendanceQuery->selectRaw('1')
                 ->from('presensi_santri')
                 ->join('presensi_kegiatan', 'presensi_kegiatan.id', '=', 'presensi_santri.presensi_kegiatan_id')
+                ->where('presensi_kegiatan.slot_presensi', 0)
                 ->whereColumn('presensi_kegiatan.kegiatan_pondok_id', 'riwayat_penugasan_kegiatan.kegiatan_pondok_id')
                 ->whereRaw(
                     'DATE(presensi_kegiatan.tanggal) = DATE(COALESCE(riwayat_penugasan_kegiatan.updated_at, riwayat_penugasan_kegiatan.created_at))'
@@ -140,6 +145,7 @@ class PenugasanKegiatanController extends Controller
         $dates = $rows->pluck('date')->unique()->values();
 
         $checkInKeys = PresensiKegiatan::query()
+            ->where('slot_presensi', 0)
             ->whereIn('ustadz_id', $ustadzIds)
             ->whereIn('kegiatan_pondok_id', $activityIds)
             ->whereIn('tanggal', $dates)
@@ -154,6 +160,7 @@ class PenugasanKegiatanController extends Controller
 
         $santriAttendanceKeys = DB::table('presensi_santri')
             ->join('presensi_kegiatan', 'presensi_kegiatan.id', '=', 'presensi_santri.presensi_kegiatan_id')
+            ->where('presensi_kegiatan.slot_presensi', 0)
             ->whereIn('presensi_kegiatan.kegiatan_pondok_id', $activityIds)
             ->whereIn('presensi_kegiatan.tanggal', $dates)
             ->distinct()
@@ -208,7 +215,7 @@ class PenugasanKegiatanController extends Controller
         return $activityId.'|'.$date;
     }
 
-    public function update(Request $request, int $id): RedirectResponse
+    public function update(Request $request, int $id, PenugasanKegiatanService $penugasan): RedirectResponse
     {
         $validated = $request->validate([
             'kegiatan_ids' => ['nullable', 'array'],
@@ -233,7 +240,21 @@ class PenugasanKegiatanController extends Controller
             'waktu_selesai' => $waktuSelesai->toDateTimeString(),
         ];
 
-        DB::transaction(function () use ($ustadz, $kegiatanIds, $schedule): void {
+        DB::transaction(function () use ($ustadz, $kegiatanIds, $schedule, $penugasan, $waktuMulai, $waktuSelesai): void {
+            User::query()->lockForUpdate()->findOrFail($ustadz->id);
+            if ($kegiatanIds !== []) {
+                $jadwalList = JadwalKegiatan::with('kegiatanPondok')
+                    ->where('ustadz_id', $ustadz->id)
+                    ->where('tanggal_mulai', '<=', $waktuSelesai->toDateString())
+                    ->where('tanggal_selesai', '>=', $waktuMulai->toDateString())
+                    ->get();
+                foreach ($jadwalList as $jadwal) {
+                    if ($penugasan->overlapsWindow($jadwal, $waktuMulai, $waktuSelesai)) {
+                        throw ValidationException::withMessages(['waktu_mulai' => 'Penugasan bertabrakan dengan jadwal '.$jadwal->kegiatanPondok->nama_kegiatan.'.']);
+                    }
+                }
+            }
+
             $currentIds = $ustadz->kegiatanPondok()
                 ->pluck('kegiatan_pondok.id')
                 ->map(fn ($id) => (int) $id)
@@ -302,7 +323,7 @@ class PenugasanKegiatanController extends Controller
                     'status' => RiwayatPenugasanKegiatan::STATUS_REVOKED,
                 ]);
             }
-        });
+        }, 3);
 
         $kegiatanNames = KegiatanPondok::whereIn('id', $kegiatanIds)->orderBy('nama_kegiatan')->pluck('nama_kegiatan');
         $activitySummary = $kegiatanNames->isEmpty()

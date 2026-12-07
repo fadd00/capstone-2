@@ -15,7 +15,6 @@
                     @include('ustadz.presensi._checkin-form', [
                         'selectedKegiatan' => null,
                         'checkInBackUrl' => route('ustadz.presensi-kegiatan.index'),
-                        'todaySessions' => $todaySessions,
                     ])
                 @elseif($availableKegiatanList->isEmpty())
                     @if($lockedKegiatanList->isNotEmpty())
@@ -29,7 +28,7 @@
                         </div>
                     @else
                         <p role="status" class="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                            Semua kegiatan yang ditugaskan sudah memiliki presensi hari ini. Check-in ulang tidak diperbolehkan.
+                            Semua sesi yang ditugaskan sudah memiliki presensi. Check-in ulang tidak diperbolehkan.
                         </p>
                     @endif
                 @else
@@ -42,8 +41,10 @@
                     @include('ustadz.presensi._checkin-form', [
                         'selectedKegiatan' => null,
                         'checkInBackUrl' => route('ustadz.presensi-kegiatan.index'),
-                        'todaySessions' => $todaySessions,
                     ])
+                @endif
+                @if($kegiatanList->contains(fn ($kegiatan) => $kegiatan->today_attendance))
+                    <p class="mt-4 text-sm"><a class="text-blue-700 hover:underline" href="{{ route('ustadz.presensi-kegiatan.index') }}">Buka riwayat presensi</a></p>
                 @endif
             </div>
         </div>

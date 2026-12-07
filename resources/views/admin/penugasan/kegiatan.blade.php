@@ -7,6 +7,7 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+            <a href="{{ route('admin.jadwal-kegiatan.index') }}" class="inline-flex rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white">Kelola Jadwal Berulang</a>
             @if(session('success'))
                 <div role="status" aria-live="polite" class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-sm">
                     <p class="font-semibold">{{ session('success') }}</p>

@@ -51,7 +51,7 @@
                                         <span class="text-gray-500 text-xs ms-1">({{ $presensi->presensiKegiatan?->jam_mulai ?? '-' }})</span>
                                     </td>
                                     <td data-label="Santri" class="px-4 py-3 font-medium text-gray-900">{{ $presensi->santri->nama ?? '-' }}</td>
-                                    <td data-label="Kegiatan Pondok" class="px-4 py-3 font-semibold text-gray-800">{{ $presensi->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-' }}</td>
+                                    <td data-label="Kegiatan Pondok" class="px-4 py-3 font-semibold text-gray-800">{{ $presensi->presensiKegiatan?->activity_label ?? '-' }}</td>
                                     <td data-label="Ustadz Pengampu" class="px-4 py-3">{{ $presensi->presensiKegiatan?->ustadz?->name ?? '-' }}</td>
                                     <td data-label="Status Kehadiran" class="px-4 py-3">
                                         @php

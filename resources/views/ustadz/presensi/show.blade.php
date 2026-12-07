@@ -21,7 +21,7 @@
                 <dl class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <dt class="text-xs text-gray-500 uppercase">Kegiatan Pondok</dt>
-                        <dd class="text-lg font-semibold text-gray-900">{{ $session->kegiatanPondok->nama_kegiatan ?? '-' }}</dd>
+                        <dd class="text-lg font-semibold text-gray-900">{{ $session->activity_label }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs text-gray-500 uppercase">Status Validasi GPS</dt>

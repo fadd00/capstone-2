@@ -109,7 +109,7 @@
                         <td>{{ $row->tanggal ? \Carbon\Carbon::parse($row->tanggal)->format('d/m/Y') : '-' }}</td>
                         <td>{{ $row->hari ?? '-' }} ({{ $row->jam_mulai }} - {{ $row->jam_selesai }})</td>
                         <td>{{ $row->ustadz->name ?? '-' }}</td>
-                        <td>{{ $row->kegiatanPondok->nama_kegiatan ?? '-' }}</td>
+                        <td>{{ $row->activity_label ?? '-' }}</td>
                         <td class="text-center">{{ strtoupper($row->status) }}</td>
                     </tr>
                 @empty
@@ -140,7 +140,7 @@
                         <td>{{ $row->santri->nama ?? '-' }}</td>
                         <td>{{ $row->santri->nis ?? '-' }}</td>
                         <td>{{ strtoupper($row->santri->tingkatan ?? '-') }} ({{ $row->santri?->kelas_label ?? "-" }})</td>
-                        <td>{{ $row->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-' }}</td>
+                        <td>{{ $row->presensiKegiatan?->activity_label ?? '-' }}</td>
                         @php
                             $status = strtolower($row->status);
                             $statusStyles = [

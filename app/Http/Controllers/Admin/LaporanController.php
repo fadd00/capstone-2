@@ -116,7 +116,7 @@ class LaporanController extends Controller
 
     protected function getPresensiUstadzQuery(Request $request)
     {
-        $query = PresensiKegiatan::with(['ustadz', 'kegiatanPondok'])->latest('tanggal')->latest('id');
+        $query = PresensiKegiatan::with(['ustadz', 'kegiatanPondok', 'jadwalKegiatan'])->latest('tanggal')->latest('id');
 
         if ($request->filled('ustadz_id')) {
             $query->where('ustadz_id', $request->ustadz_id);
@@ -133,7 +133,7 @@ class LaporanController extends Controller
 
     protected function getPresensiSantriQuery(Request $request)
     {
-        $query = PresensiSantri::with(['santri', 'presensiKegiatan.kegiatanPondok', 'presensiKegiatan.ustadz'])->latest('id');
+        $query = PresensiSantri::with(['santri', 'presensiKegiatan.kegiatanPondok', 'presensiKegiatan.jadwalKegiatan', 'presensiKegiatan.ustadz'])->latest('id');
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);

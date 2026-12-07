@@ -39,7 +39,7 @@
                                         <span class="text-xs text-gray-500 block">{{ $session->hari }}</span>
                                     </td>
                                     <td data-label="Kegiatan" class="px-6 py-4 whitespace-nowrap text-gray-800">
-                                        {{ $session->kegiatanPondok->nama_kegiatan ?? '-' }}
+                                        {{ $session->activity_label }}
                                     </td>
                                     <td data-label="Jam" class="px-6 py-4 whitespace-nowrap text-gray-600">
                                         {{ $session->jam_mulai }} {{ $session->jam_selesai ? '- ' . $session->jam_selesai : '' }}

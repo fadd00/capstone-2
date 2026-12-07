@@ -52,7 +52,7 @@ class WaliMuridReportController extends Controller
     {
         [$children, $targetSantriIds] = $this->resolveAllowedSantri($request);
 
-        $query = PresensiSantri::with(['santri', 'presensiKegiatan.kegiatanPondok', 'presensiKegiatan.ustadz'])
+        $query = PresensiSantri::with(['santri', 'presensiKegiatan.kegiatanPondok', 'presensiKegiatan.jadwalKegiatan', 'presensiKegiatan.ustadz'])
             ->whereIn('santri_id', $targetSantriIds);
 
         if ($request->filled('bulan')) {

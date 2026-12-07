@@ -77,7 +77,7 @@
                                         {{ $presensi->ustadz->name ?? '-' }}
                                     </td>
                                     <td data-label="Kegiatan Pondok" class="px-4 py-3 font-medium text-emerald-800">
-                                        {{ $presensi->kegiatanPondok->nama_kegiatan ?? '-' }}
+                                        {{ $presensi->activity_label ?? '-' }}
                                     </td>
                                     <td data-label="Foto Bukti" class="px-4 py-3">
                                         @if($presensi->foto_bukti)

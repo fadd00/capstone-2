@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\JadwalKegiatan;
 use App\Models\KegiatanPondok;
 use App\Models\RiwayatPenugasanKegiatan;
 use App\Models\User;
@@ -11,6 +12,69 @@ use Illuminate\Support\Collection;
 
 class PenugasanKegiatanService
 {
+    public function jadwalHariIni(User $ustadz, CarbonImmutable $now): Collection
+    {
+        return JadwalKegiatan::with('kegiatanPondok')
+            ->where('ustadz_id', $ustadz->id)
+            ->where('tanggal_mulai', '<=', $now->toDateString())
+            ->where('tanggal_selesai', '>=', $now->toDateString())
+            ->orderBy('jam_mulai')
+            ->get()
+            ->filter(fn (JadwalKegiatan $jadwal) => $jadwal->berlangsungPada($now));
+    }
+
+    public function aktivitasTerjadwal(JadwalKegiatan $jadwal, CarbonImmutable $now): KegiatanPondok
+    {
+        $activity = clone $jadwal->kegiatanPondok;
+        $activity->jadwal = $jadwal;
+        $activity->waktu_mulai = $now->setTimeFromTimeString($jadwal->jam_mulai);
+        $activity->waktu_selesai = $now->setTimeFromTimeString($jadwal->jam_selesai);
+        $activity->assignment_locked = $now->lt($activity->waktu_mulai) || $now->gte($activity->waktu_selesai);
+
+        return $activity;
+    }
+
+    public function overlapsWindow(JadwalKegiatan $jadwal, CarbonImmutable $start, CarbonImmutable $end): bool
+    {
+        $firstDate = $start->startOfDay()->max($jadwal->tanggal_mulai);
+        $lastDate = $end->startOfDay()->min($jadwal->tanggal_selesai);
+
+        foreach ($jadwal->hari as $day) {
+            $date = $firstDate->addDays(($day - $firstDate->dayOfWeekIso + 7) % 7);
+            if ($date->setTimeFromTimeString($jadwal->jam_selesai)->lte($start)) {
+                $date = $date->addWeek();
+            }
+            if ($date->lte($lastDate) && $date->setTimeFromTimeString($jadwal->jam_mulai)->lte($end)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function overlapsSchedule(JadwalKegiatan $first, JadwalKegiatan $second): bool
+    {
+        if ($first->jam_mulai >= $second->jam_selesai || $second->jam_mulai >= $first->jam_selesai) {
+            return false;
+        }
+
+        $start = $first->tanggal_mulai->max($second->tanggal_mulai);
+        $end = $first->tanggal_selesai->min($second->tanggal_selesai);
+
+        return $this->periodContainsDays($start, $end, array_intersect($first->hari, $second->hari));
+    }
+
+    public function periodContainsDays(CarbonImmutable $start, CarbonImmutable $end, array $days): bool
+    {
+        foreach ($days as $day) {
+            if ($start->addDays(($day - $start->dayOfWeekIso + 7) % 7)->lte($end)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function assignedActivities(User $ustadz): Collection
     {
         $activities = $ustadz->kegiatanPondok()

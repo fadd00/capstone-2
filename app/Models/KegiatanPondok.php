@@ -29,6 +29,18 @@ class KegiatanPondok extends Model
         return $this->hasMany(PresensiKegiatan::class, 'kegiatan_pondok_id');
     }
 
+    public function getAttendanceSelectionAttribute(): string
+    {
+        return $this->jadwal
+            ? 'jadwal:'.$this->jadwal->id.':'.$this->waktu_mulai->toDateString()
+            : (string) $this->id;
+    }
+
+    public function getAttendanceRouteParametersAttribute(): array
+    {
+        return $this->jadwal ? ['id' => $this->id, 'jadwal' => $this->jadwal->id] : ['id' => $this->id];
+    }
+
     /** Sesi presensi ter-cascade saat kegiatan dihapus, jadi kegiatan dengan riwayat ditolak. */
     public function deletionBlockedReason(): ?string
     {

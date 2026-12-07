@@ -55,7 +55,7 @@ class LaporanExport extends DefaultValueBinder implements FromCollection, WithCu
                 $row->jam_mulai,
                 $row->jam_selesai,
                 $row->ustadz?->name ?? '-',
-                $row->kegiatanPondok?->nama_kegiatan ?? '-',
+                $row->activity_label ?? '-',
                 $row->status,
             ],
             'presensi-santri' => [
@@ -64,7 +64,7 @@ class LaporanExport extends DefaultValueBinder implements FromCollection, WithCu
                 $row->santri?->nis ?? '-',
                 $row->santri?->tingkatan ?? '-',
                 $row->santri?->kelas ?? '-',
-                $row->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-',
+                $row->presensiKegiatan?->activity_label ?? '-',
                 $row->presensiKegiatan?->ustadz?->name ?? '-',
                 $row->status,
             ],

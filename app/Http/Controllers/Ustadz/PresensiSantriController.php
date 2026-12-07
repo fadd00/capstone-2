@@ -14,7 +14,7 @@ class PresensiSantriController extends Controller
 {
     public function create(int $session_id): View
     {
-        $session = PresensiKegiatan::with(['kegiatanPondok', 'ustadz.kegiatanPondok'])->findOrFail($session_id);
+        $session = PresensiKegiatan::with(['kegiatanPondok', 'jadwalKegiatan', 'ustadz.kegiatanPondok'])->findOrFail($session_id);
 
         if ($session->ustadz_id !== Auth::id()) {
             abort(403, 'Akses tidak sah ke sesi presensi ustadz lain.');
@@ -22,11 +22,11 @@ class PresensiSantriController extends Controller
 
         $assignedActivity = $session->ustadz?->kegiatanPondok
             ->firstWhere('id', $session->kegiatan_pondok_id);
-        abort_unless($assignedActivity, 403, 'Kegiatan tidak lagi ditugaskan kepada Anda.');
+        abort_unless($session->jadwalKegiatan || $assignedActivity, 403, 'Kegiatan tidak lagi ditugaskan kepada Anda.');
 
         $canTakeAttendance = $this->hasValidCheckIn($session);
         $santriList = $canTakeAttendance
-            ? $session->kegiatanPondok->santriPeserta()->orderBy('nama')->get()
+            ? $session->santriPeserta()->orderBy('nama')->get()
             : collect();
 
         $existingAttendance = $canTakeAttendance
@@ -43,7 +43,7 @@ class PresensiSantriController extends Controller
 
     public function store(Request $request, int $session_id): RedirectResponse
     {
-        $session = PresensiKegiatan::with(['kegiatanPondok', 'ustadz.kegiatanPondok'])->findOrFail($session_id);
+        $session = PresensiKegiatan::with(['kegiatanPondok', 'jadwalKegiatan', 'ustadz.kegiatanPondok'])->findOrFail($session_id);
 
         if ($session->ustadz_id !== Auth::id()) {
             abort(403, 'Akses tidak sah ke sesi presensi ustadz lain.');
@@ -51,7 +51,7 @@ class PresensiSantriController extends Controller
 
         $assignedActivity = $session->ustadz?->kegiatanPondok
             ->firstWhere('id', $session->kegiatan_pondok_id);
-        abort_unless($assignedActivity, 403, 'Kegiatan tidak lagi ditugaskan kepada Anda.');
+        abort_unless($session->jadwalKegiatan || $assignedActivity, 403, 'Kegiatan tidak lagi ditugaskan kepada Anda.');
 
         if (! $this->hasValidCheckIn($session)) {
             return back()->withErrors([
@@ -75,7 +75,7 @@ class PresensiSantriController extends Controller
         $attendanceData = $request->input('presensi', $request->input('kehadiran', []));
         $santriIds = array_map('intval', array_keys($attendanceData));
 
-        if ($session->kegiatanPondok->santriPeserta()->whereIn('id', $santriIds)->count() !== count(array_unique($santriIds))) {
+        if ($session->santriPeserta()->whereIn('santri.id', $santriIds)->count() !== count(array_unique($santriIds))) {
             return back()->withErrors(['presensi' => 'Terdapat santri yang tidak valid atau bukan peserta kegiatan ini.']);
         }
 
@@ -96,11 +96,6 @@ class PresensiSantriController extends Controller
 
     private function hasValidCheckIn(PresensiKegiatan $session): bool
     {
-        return $session->status === 'valid'
-            && PresensiKegiatan::where('ustadz_id', Auth::id())
-                ->where('kegiatan_pondok_id', $session->kegiatan_pondok_id)
-                ->whereDate('tanggal', $session->tanggal?->toDateString())
-                ->where('status', 'valid')
-                ->exists();
+        return $session->status === 'valid';
     }
 }
