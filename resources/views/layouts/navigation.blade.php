@@ -67,7 +67,7 @@
 <!-- Sidebar / Responsive Drawer -->
 <aside id="app-sidebar"
        aria-label="Menu utama"
-       class="app-sidebar fixed inset-y-0 left-0 z-40 flex h-dvh max-h-dvh w-72 flex-col justify-between overflow-hidden border-r border-blue-100/20 bg-blue-950/90 backdrop-blur-lg -translate-x-full transition-transform duration-200 lg:translate-x-0 lg:z-30 lg:w-64">
+       class="app-sidebar fixed inset-y-0 left-0 z-40 flex h-dvh max-h-dvh w-72 flex-col justify-between overflow-hidden border-r border-blue-100/20 bg-blue-950/90 backdrop-blur-lg -translate-x-full transition-transform duration-200 lg:sticky lg:shrink-0 lg:self-start lg:translate-x-0 lg:z-30 lg:w-64">
     <div class="h-16 px-4 border-b border-slate-100 flex items-center justify-between shrink-0">
         <a href="{{ route('dashboard') }}" class="flex items-center gap-3 min-w-0">
             <img src="{{ asset('images/logo-ibnu-juraimi.png') }}" alt="" width="300" height="247" class="logo-on-light h-9 w-auto shrink-0">

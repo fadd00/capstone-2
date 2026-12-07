@@ -19,7 +19,7 @@
         <div id="app-layout" class="min-h-screen flex">
             @include('layouts.navigation')
 
-            <div id="app-shell" class="min-h-screen min-w-0 flex flex-1 flex-col justify-between lg:pl-64">
+            <div id="app-shell" class="min-h-screen min-w-0 flex flex-1 flex-col justify-between">
                 <header class="app-topbar sticky top-0 z-30 m-0 flex h-16 w-full items-center justify-between gap-4 rounded-none border-b px-4 text-white backdrop-blur-md sm:px-6 lg:px-8">
                     <div class="w-full flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">

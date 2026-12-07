@@ -123,15 +123,6 @@
     display: none;
 }
 
-@media (min-width: 1024px) {
-    .app-sidebar {
-        position: fixed;
-        inset-block: 0;
-        inset-inline-start: 0;
-        width: 16rem;
-    }
-}
-
 .app-sidebar > div {
     border-color: rgb(191 219 254 / 0.2);
 }
