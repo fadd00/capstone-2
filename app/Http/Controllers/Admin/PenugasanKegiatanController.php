@@ -10,12 +10,16 @@ use App\Models\RiwayatPenugasanKegiatan;
 use App\Models\User;
 use App\Services\PenugasanKegiatanService;
 use Carbon\CarbonImmutable;
+use App\Exports\LaporanExport;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
@@ -69,27 +73,13 @@ class PenugasanKegiatanController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'in:aktif,ditarik'],
             'pelaksanaan' => ['nullable', 'in:terlaksana,terjadwal,menunggu,tidak_terlaksana'],
+            'dari_tanggal' => ['nullable', 'date'],
+            'sampai_tanggal' => ['nullable', 'date', 'after_or_equal:dari_tanggal'],
         ]);
 
         $this->penugasanService->backfillMissingHistoryFromPivot();
 
-        $historyQuery = RiwayatPenugasanKegiatan::with(['ustadz', 'kegiatanPondok', 'admin'])
-            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
-            ->when($request->filled('search'), function ($query) use ($request): void {
-                $search = $request->input('search');
-                $query->where(function ($query) use ($search): void {
-                    $query->whereHas('ustadz', function ($ustadzQuery) use ($search): void {
-                        $ustadzQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%");
-                    })->orWhereHas('kegiatanPondok', function ($kegiatanQuery) use ($search): void {
-                        $kegiatanQuery->where('nama_kegiatan', 'like', "%{$search}%")
-                            ->orWhere('tingkatan', 'like', "%{$search}%")
-                            ->orWhere('kelas', 'like', "%{$search}%");
-                    });
-                });
-            })
-            ->orderByDesc('waktu_mulai')
-            ->orderByDesc('id');
+        $historyQuery = $this->historyQuery($request);
         if ($request->filled('pelaksanaan')) {
             $records = $historyQuery->get();
             $this->attachExecutionStatus($records);
@@ -111,6 +101,71 @@ class PenugasanKegiatanController extends Controller
         }
 
         return view('admin.log-penugasan.index', compact('riwayatPenugasan'));
+    }
+
+    public function exportHistory(Request $request)
+    {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:aktif,ditarik'],
+            'pelaksanaan' => ['nullable', 'in:terlaksana,terjadwal,menunggu,tidak_terlaksana'],
+            'dari_tanggal' => ['nullable', 'date'],
+            'sampai_tanggal' => ['nullable', 'date', 'after_or_equal:dari_tanggal'],
+            'format' => ['required', 'in:pdf,excel,print'],
+        ]);
+
+        $records = $this->historyQuery($request)->get();
+        $this->attachExecutionStatus($records);
+        if ($request->filled('pelaksanaan')) {
+            $records = $records
+                ->where('execution_status', $request->input('pelaksanaan'))
+                ->values();
+        }
+
+        if ($request->input('format') === 'excel') {
+            $content = Excel::raw(new LaporanExport($records, 'log-penugasan'), \Maatwebsite\Excel\Excel::XLSX);
+
+            return response($content, 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="log-penugasan.xlsx"',
+            ]);
+        }
+
+        $pdf = Pdf::loadView('admin.log-penugasan.pdf', [
+            'records' => $records,
+        ])->setPaper('a4', 'landscape');
+
+        return $request->input('format') === 'print'
+            ? $pdf->stream('log-penugasan.pdf')
+            : $pdf->download('log-penugasan.pdf');
+    }
+
+    private function historyQuery(Request $request): Builder
+    {
+        $query = RiwayatPenugasanKegiatan::with(['ustadz', 'kegiatanPondok', 'admin'])
+            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
+            ->when($request->filled('search'), function ($query) use ($request): void {
+                $search = $request->input('search');
+                $query->where(function ($query) use ($search): void {
+                    $query->whereHas('ustadz', function ($ustadzQuery) use ($search): void {
+                        $ustadzQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    })->orWhereHas('kegiatanPondok', function ($kegiatanQuery) use ($search): void {
+                        $kegiatanQuery->where('nama_kegiatan', 'like', "%{$search}%")
+                            ->orWhere('tingkatan', 'like', "%{$search}%")
+                            ->orWhere('kelas', 'like', "%{$search}%");
+                    });
+                });
+            });
+
+        if ($request->filled('dari_tanggal')) {
+            $query->whereDate('waktu_mulai', '>=', $request->input('dari_tanggal'));
+        }
+        if ($request->filled('sampai_tanggal')) {
+            $query->whereDate('waktu_mulai', '<=', $request->input('sampai_tanggal'));
+        }
+
+        return $query->orderByDesc('waktu_mulai')->orderByDesc('id');
     }
 
     private function attachExecutionStatus(EloquentCollection $records): void

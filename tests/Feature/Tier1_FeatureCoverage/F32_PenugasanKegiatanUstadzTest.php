@@ -10,6 +10,7 @@ use App\Models\Santri;
 use App\Services\PenugasanKegiatanService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
 
@@ -322,8 +323,8 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $dashboard = $this->actingAs($ustadz)->get(route('ustadz.dashboard'));
         $dashboard->assertOk()
             ->assertSeeInOrder([
-                'Jadwal: '.$start->format('d M Y, H:i').' – '.$end->format('H:i').' WIB',
                 'Jadwal: '.$secondStart->format('d M Y, H:i').' – '.$secondEnd->format('H:i').' WIB',
+                'Jadwal: '.$start->format('d M Y, H:i').' – '.$end->format('H:i').' WIB',
             ]);
     }
 
@@ -635,6 +636,55 @@ class F32_PenugasanKegiatanUstadzTest extends TestCase
         $response->assertViewHas('riwayatPenugasan', fn ($records) => $records->total() === 1
             && $records->first()->ustadz_id === $ustadz->id
             && $records->first()->status === RiwayatPenugasanKegiatan::STATUS_REVOKED);
+    }
+
+    public function test_history_date_range_is_kept_in_excel_export(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz(['name' => 'Ustadz Filter Tanggal']);
+        $activities = [];
+        foreach ([
+            '2026-10-31' => 'Kegiatan Sebelum Periode',
+            '2026-11-15' => 'Kegiatan Dalam Periode',
+            '2026-12-01' => 'Kegiatan Setelah Periode',
+        ] as $date => $name) {
+            $activity = KegiatanPondok::create(['nama_kegiatan' => $name, 'tingkatan' => 'semua']);
+            $activities[$date] = $activity;
+            RiwayatPenugasanKegiatan::create([
+                'ustadz_id' => $ustadz->id,
+                'kegiatan_pondok_id' => $activity->id,
+                'aksi' => RiwayatPenugasanKegiatan::ACTION_ASSIGNED,
+                'status' => RiwayatPenugasanKegiatan::STATUS_ACTIVE,
+                'waktu_mulai' => $date.' 08:00:00',
+                'waktu_selesai' => $date.' 09:00:00',
+            ]);
+        }
+
+        $filters = ['dari_tanggal' => '2026-11-01', 'sampai_tanggal' => '2026-11-30'];
+        $this->actingAs($admin)
+            ->get(route('admin.log-penugasan.index', $filters))
+            ->assertOk()
+            ->assertViewHas('riwayatPenugasan', fn ($records) => $records->total() === 1
+                && $records->first()->kegiatan_pondok_id === $activities['2026-11-15']->id);
+
+        $response = $this->get(route('admin.log-penugasan.export', [
+            ...$filters,
+            'format' => 'excel',
+        ]))->assertOk();
+        $path = tempnam(sys_get_temp_dir(), 'xlsx');
+        file_put_contents($path, $response->getContent());
+        try {
+            $sheet = IOFactory::load($path)->getActiveSheet();
+            $this->assertSame(2, $sheet->getHighestRow());
+            $this->assertSame('Kegiatan Dalam Periode', $sheet->getCell('D2')->getValue());
+        } finally {
+            unlink($path);
+        }
+
+        $this->get(route('admin.log-penugasan.export', [
+            ...$filters,
+            'format' => 'print',
+        ]))->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 
     public function test_history_displays_and_filters_completed_and_incomplete_execution_statuses(): void

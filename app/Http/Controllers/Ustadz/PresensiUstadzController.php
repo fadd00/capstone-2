@@ -92,7 +92,7 @@ class PresensiUstadzController extends Controller
             );
         }
 
-        return $manual->toBase()->concat($scheduled)->sortBy('waktu_mulai')->values();
+        return $manual->toBase()->concat($scheduled)->values();
     }
 
     private function inAssignmentDates(PresensiKegiatan $session, KegiatanPondok $activity): bool

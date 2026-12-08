@@ -228,10 +228,17 @@ class PenugasanKegiatanService
 
         $activities = $this->annotateActivities($ustadz, $activities);
 
-        return $activities->sortBy([
-            ['waktu_mulai', 'asc'],
-            ['nama_kegiatan', 'asc'],
-        ])->values();
+        return $activities->sort(function (KegiatanPondok $first, KegiatanPondok $second): int {
+            $startComparison = $second->waktu_mulai <=> $first->waktu_mulai;
+            if ($startComparison !== 0) {
+                return $startComparison;
+            }
+
+            $firstId = (int) ($first->getAttribute('assignment_history_id') ?? $first->id);
+            $secondId = (int) ($second->getAttribute('assignment_history_id') ?? $second->id);
+
+            return $secondId <=> $firstId;
+        })->values();
     }
 
     public function annotateActivities(User $ustadz, Collection $activities): Collection
