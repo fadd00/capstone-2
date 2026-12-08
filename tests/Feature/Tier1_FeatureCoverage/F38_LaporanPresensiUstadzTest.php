@@ -5,6 +5,7 @@ namespace Tests\Feature\Tier1_FeatureCoverage;
 use App\Models\KegiatanPondok;
 use App\Models\PresensiKegiatan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
 
@@ -116,6 +117,45 @@ class F38_LaporanPresensiUstadzTest extends TestCase
         $response->assertOk();
         $response->assertSee('2026-11-05');
         $response->assertDontSee('2026-10-15');
+    }
+
+    public function test_date_range_filters_report_and_excel_export(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Tahfidz Rentang Tanggal', 'tingkatan' => 'semua']);
+        foreach (['2026-10-31', '2026-11-15', '2026-12-01'] as $date) {
+            PresensiKegiatan::create([
+                'kegiatan_pondok_id' => $kegiatan->id,
+                'ustadz_id' => $ustadz->id,
+                'tanggal' => $date,
+                'hari' => 'Kamis',
+                'jam_mulai' => '05:30:00',
+                'status' => 'valid',
+            ]);
+        }
+
+        $filters = ['dari_tanggal' => '2026-11-01', 'sampai_tanggal' => '2026-11-30'];
+        $this->actingAs($admin)
+            ->get(route('admin.laporan.presensi-ustadz', $filters))
+            ->assertOk()
+            ->assertViewHas('presensiList', fn ($records) => $records->count() === 1
+                && $records->first()->tanggal->toDateString() === '2026-11-15');
+
+        $response = $this->get(route('admin.laporan.export', [
+            ...$filters,
+            'laporan' => 'presensi-ustadz',
+            'format' => 'excel',
+        ]))->assertOk();
+        $path = tempnam(sys_get_temp_dir(), 'xlsx');
+        file_put_contents($path, $response->getContent());
+        try {
+            $sheet = IOFactory::load($path)->getActiveSheet();
+            $this->assertSame(2, $sheet->getHighestRow());
+            $this->assertSame('2026-11-15', $sheet->getCell('A2')->getValue());
+        } finally {
+            unlink($path);
+        }
     }
 
     public function test_admin_can_export_presensi_ustadz_report_to_pdf(): void

@@ -103,6 +103,8 @@ class LaporanController extends Controller
     {
         $request->validate([
             'bulan' => ['nullable', 'date_format:Y-m'],
+            'dari_tanggal' => ['nullable', 'date'],
+            'sampai_tanggal' => ['nullable', 'date', 'after_or_equal:dari_tanggal'],
             'ustadz_id' => ['nullable', 'integer'],
             'nis' => ['nullable', 'string', 'max:50'],
             'santri_id' => ['nullable', 'integer'],
@@ -117,6 +119,7 @@ class LaporanController extends Controller
     protected function getPresensiUstadzQuery(Request $request)
     {
         $query = PresensiKegiatan::with(['ustadz', 'kegiatanPondok', 'jadwalKegiatan'])->latest('tanggal')->latest('id');
+        $this->applyDateRange($query, 'tanggal', $request);
 
         if ($request->filled('ustadz_id')) {
             $query->where('ustadz_id', $request->ustadz_id);
@@ -133,7 +136,12 @@ class LaporanController extends Controller
 
     protected function getPresensiSantriQuery(Request $request)
     {
-        $query = PresensiSantri::with(['santri', 'presensiKegiatan.kegiatanPondok', 'presensiKegiatan.jadwalKegiatan', 'presensiKegiatan.ustadz'])->latest('id');
+        $query = PresensiSantri::with(['santri', 'presensiKegiatan.kegiatanPondok', 'presensiKegiatan.jadwalKegiatan', 'presensiKegiatan.ustadz'])
+            ->orderByDesc(PresensiKegiatan::query()
+                ->select('tanggal')
+                ->whereColumn('presensi_kegiatan.id', 'presensi_santri.presensi_kegiatan_id')
+                ->limit(1))
+            ->latest('id');
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -154,6 +162,11 @@ class LaporanController extends Controller
                 $q->where('tanggal', 'like', $request->bulan.'%');
             });
         }
+        if ($request->filled('dari_tanggal') || $request->filled('sampai_tanggal')) {
+            $query->whereHas('presensiKegiatan', function ($q) use ($request) {
+                $this->applyDateRange($q, 'tanggal', $request);
+            });
+        }
 
         return $query;
     }
@@ -161,6 +174,7 @@ class LaporanController extends Controller
     protected function getHafalanQuery(Request $request)
     {
         $query = SetoranHafalan::with(['santri', 'ustadz'])->latest('tanggal')->latest('id');
+        $this->applyDateRange($query, 'tanggal', $request);
 
         $this->applySantriFilter($query, $request);
         if ($request->filled('ustadz_id')) {
@@ -181,6 +195,7 @@ class LaporanController extends Controller
     protected function getMurojaahQuery(Request $request)
     {
         $query = Murojaah::with(['santri', 'ustadz'])->latest('tanggal')->latest('id');
+        $this->applyDateRange($query, 'tanggal', $request);
 
         $this->applySantriFilter($query, $request);
         if ($request->filled('ustadz_id')) {
@@ -205,6 +220,16 @@ class LaporanController extends Controller
             $query->whereHas('santri', fn ($santriQuery) => $santriQuery->where('nis', 'like', "%{$nis}%"));
         } elseif ($request->filled('santri_id')) {
             $query->where('santri_id', $request->santri_id);
+        }
+    }
+
+    protected function applyDateRange(Builder $query, string $column, Request $request): void
+    {
+        if ($request->filled('dari_tanggal')) {
+            $query->whereDate($column, '>=', $request->input('dari_tanggal'));
+        }
+        if ($request->filled('sampai_tanggal')) {
+            $query->whereDate($column, '<=', $request->input('sampai_tanggal'));
         }
     }
 

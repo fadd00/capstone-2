@@ -19,7 +19,8 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
             <div class="bg-white overflow-hidden shadow-sm border border-gray-200 sm:rounded-lg p-6">
                 <search class="block mb-6 pb-6 border-b">
-                    <form method="GET" action="{{ route('admin.laporan.presensi-santri') }}" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <p class="mb-4 text-xs text-gray-500">Rentang tanggal opsional; kosongkan untuk menampilkan seluruh riwayat.</p>
+                    <form method="GET" action="{{ route('admin.laporan.presensi-santri') }}" class="grid grid-cols-1 md:grid-cols-7 gap-4">
                         <div>
                             <label for="filter-status" class="block text-xs font-medium text-gray-700 mb-1">Status Kehadiran</label>
                             <select id="filter-status" name="status" class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
@@ -60,6 +61,16 @@
                                     <option value="{{ $kegiatan->id }}" {{ (string) request('kegiatan_pondok_id') === (string) $kegiatan->id ? 'selected' : '' }}>{{ $kegiatan->nama_kegiatan }}</option>
                                 @endforeach
                             </select>
+                        </div>
+
+                        <div>
+                            <label for="filter-dari-tanggal" class="block text-xs font-medium text-gray-700 mb-1">Dari Tanggal</label>
+                            <input id="filter-dari-tanggal" type="date" name="dari_tanggal" value="{{ request('dari_tanggal') }}" class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                        </div>
+
+                        <div>
+                            <label for="filter-sampai-tanggal" class="block text-xs font-medium text-gray-700 mb-1">Sampai Tanggal</label>
+                            <input id="filter-sampai-tanggal" type="date" name="sampai_tanggal" value="{{ request('sampai_tanggal') }}" class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
                         </div>
 
                         <div class="grid w-full grid-cols-2 items-end gap-2 md:flex md:w-auto md:gap-0 md:space-x-2">

@@ -42,6 +42,7 @@ class LaporanExport extends DefaultValueBinder implements FromCollection, WithCu
             'presensi-santri' => ['Tanggal', 'Santri', 'NIS', 'Tingkatan', 'Kelas', 'Kegiatan', 'Ustadz', 'Status'],
             'hafalan' => ['Tanggal', 'Santri', 'Ustadz', 'Juz', 'Surat', 'Ayat', 'Nilai', 'Status Selesai'],
             'murojaah' => ['Tanggal', 'Santri', 'Ustadz', 'Juz', 'Surat', 'Ayat', 'Nilai', 'Status Selesai'],
+            'log-penugasan' => ['Waktu Mulai', 'Waktu Selesai', 'Ustadz', 'Kegiatan', 'Status Penugasan', 'Pelaksanaan'],
             default => ['Data'],
         };
     }
@@ -87,6 +88,14 @@ class LaporanExport extends DefaultValueBinder implements FromCollection, WithCu
                 $row->ayat,
                 $row->nilai,
                 $row->status_selesai ? 'Selesai' : 'Belum Selesai',
+            ],
+            'log-penugasan' => [
+                $row->execution_start?->format('Y-m-d H:i'),
+                $row->execution_end?->format('Y-m-d H:i'),
+                $row->ustadz?->name ?? '-',
+                $row->kegiatanPondok?->nama_kegiatan ?? '-',
+                $row->status,
+                $row->execution_status,
             ],
             default => (array) $row,
         };

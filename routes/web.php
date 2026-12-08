@@ -60,6 +60,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         ->except('show')
         ->parameters(['jadwal-kegiatan' => 'jadwal']);
     Route::get('/log-penugasan', [PenugasanKegiatanController::class, 'historyIndex'])->name('log-penugasan.index');
+    Route::get('/log-penugasan/export', [PenugasanKegiatanController::class, 'exportHistory'])->name('log-penugasan.export');
     Route::patch('/penugasan-kegiatan/riwayat/{riwayat}/tarik', [PenugasanKegiatanController::class, 'revokeHistory'])->name('penugasan-kegiatan.riwayat.revoke');
     Route::delete('/penugasan-kegiatan/riwayat/{riwayat}', [PenugasanKegiatanController::class, 'deleteHistory'])->name('penugasan-kegiatan.riwayat.destroy');
     Route::get('/santri-binaan', [PenugasanSantriController::class, 'index'])->name('santri-binaan.index');

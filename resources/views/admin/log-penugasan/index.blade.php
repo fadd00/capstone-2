@@ -2,9 +2,11 @@
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h1 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Log Penugasan') }}</h1>
-            <a href="{{ route('admin.penugasan-kegiatan.index') }}" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800">
-                Kelola Penugasan
-            </a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('admin.log-penugasan.export', array_merge(request()->query(), ['format' => 'pdf'])) }}" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-rose-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-800">Ekspor PDF</a>
+                <a href="{{ route('admin.log-penugasan.export', array_merge(request()->query(), ['format' => 'excel'])) }}" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800">Ekspor Excel</a>
+                <a href="{{ route('admin.penugasan-kegiatan.index') }}" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800">Kelola Penugasan</a>
+            </div>
         </div>
     </x-slot>
 
@@ -32,7 +34,7 @@
                     <p class="mt-1 text-sm text-slate-600">Pantau penugasan yang masih aktif maupun yang telah ditarik.</p>
                 </div>
 
-                <form method="GET" action="{{ route('admin.log-penugasan.index') }}" class="mb-5 grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,1fr)_12rem_14rem_auto_auto]">
+                <form method="GET" action="{{ route('admin.log-penugasan.index') }}" class="mb-5 grid grid-cols-1 items-end gap-3 md:grid-cols-3 xl:grid-cols-6">
                     <div>
                         <label for="riwayat-search" class="mb-1 block text-xs font-medium text-slate-700">Cari Ustadz atau Kegiatan</label>
                         <input id="riwayat-search" type="search" name="search" value="{{ request('search') }}" placeholder="Nama, email, kegiatan, jenjang..." class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-blue-600 focus:ring-blue-600">
@@ -55,13 +57,22 @@
                             <option value="tidak_terlaksana" @selected(request('pelaksanaan') === 'tidak_terlaksana')>Tidak Terlaksana</option>
                         </select>
                     </div>
-                    <div class="{{ request()->filled('search') || request()->filled('status') || request()->filled('pelaksanaan') ? 'grid grid-cols-2' : 'grid grid-cols-1' }} w-full gap-2 md:col-span-3 md:flex md:w-auto md:items-end md:gap-0 md:space-x-2">
+                    <div>
+                        <label for="riwayat-dari-tanggal" class="mb-1 block text-xs font-medium text-slate-700">Dari Tanggal</label>
+                        <input id="riwayat-dari-tanggal" type="date" name="dari_tanggal" value="{{ request('dari_tanggal') }}" class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-blue-600 focus:ring-blue-600">
+                    </div>
+                    <div>
+                        <label for="riwayat-sampai-tanggal" class="mb-1 block text-xs font-medium text-slate-700">Sampai Tanggal</label>
+                        <input id="riwayat-sampai-tanggal" type="date" name="sampai_tanggal" value="{{ request('sampai_tanggal') }}" class="w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-blue-600 focus:ring-blue-600">
+                    </div>
+                    <div class="{{ request()->filled('search') || request()->filled('status') || request()->filled('pelaksanaan') || request()->filled('dari_tanggal') || request()->filled('sampai_tanggal') ? 'grid grid-cols-2' : 'grid grid-cols-1' }} w-full gap-2 md:col-span-3 md:flex md:w-auto md:items-end md:gap-0 md:space-x-2 xl:col-span-1">
                         <button type="submit" class="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 md:w-auto">Filter</button>
-                        @if(request()->filled('search') || request()->filled('status') || request()->filled('pelaksanaan'))
+                        @if(request()->filled('search') || request()->filled('status') || request()->filled('pelaksanaan') || request()->filled('dari_tanggal') || request()->filled('sampai_tanggal'))
                             <a href="{{ route('admin.log-penugasan.index') }}" class="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 md:w-auto">Reset</a>
                         @endif
                     </div>
                 </form>
+                <p class="-mt-3 mb-5 text-xs text-slate-500">Rentang tanggal opsional; kosongkan untuk menampilkan seluruh riwayat penugasan.</p>
 
                 <div class="responsive-table-wrapper" tabindex="0" role="region" aria-labelledby="riwayat-penugasan-caption">
                     <table class="responsive-table assignment-history-table min-w-full divide-y divide-slate-200 text-sm">
