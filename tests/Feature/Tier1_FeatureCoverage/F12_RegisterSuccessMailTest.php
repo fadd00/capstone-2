@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Tier1_FeatureCoverage;
 
-use App\Mail\RegisterSuccessMail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -39,7 +38,7 @@ class F12_RegisterSuccessMailTest extends TestCase
 
         $response->assertSessionHasNoErrors();
 
-        Mail::assertSent(RegisterSuccessMail::class, function ($mail) {
+        Mail::assertSent('App\\Mail\\RegisterSuccessMail', function ($mail) {
             return $mail->hasTo('calon_email_target@example.com');
         });
     }
@@ -57,11 +56,11 @@ class F12_RegisterSuccessMailTest extends TestCase
 
         $this->post(route('pendaftaran.store'), array_merge($formData, $files));
 
-        Mail::assertSent(RegisterSuccessMail::class, function ($mail) {
-            $hasEmail = isset($mail->email) || (isset($mail->user) && $mail->user->email === 'calon_credentials_check@example.com');
+        Mail::assertSent('App\\Mail\\RegisterSuccessMail', function ($mail) {
+            $email = $mail->email ?? ($mail->user->email ?? null);
             $hasPassword = isset($mail->password) && ! empty($mail->password);
 
-            return $hasEmail || $hasPassword;
+            return $email === 'calon_credentials_check@example.com' && $hasPassword;
         });
     }
 
@@ -82,7 +81,8 @@ class F12_RegisterSuccessMailTest extends TestCase
 
     public function test_mailable_instance_renders_properly(): void
     {
-        $mailable = new RegisterSuccessMail('santri_preview@example.com', 'Pass1234!', 'Santri Preview');
+        $mailableClass = 'App\\Mail\\RegisterSuccessMail';
+        $mailable = new $mailableClass('santri_preview@example.com', 'Pass1234!', 'Santri Preview');
 
         // Assert mailable properties or rendered envelope
         $this->assertNotNull($mailable);
@@ -108,8 +108,8 @@ class F12_RegisterSuccessMailTest extends TestCase
         $secondData = $this->validPpdbFormData(['email' => 'santri_two@example.com']);
         $this->post(route('pendaftaran.store'), array_merge($secondData, $this->fakeRequiredPpdbFiles()));
 
-        Mail::assertSent(RegisterSuccessMail::class, 2);
-        Mail::assertSent(RegisterSuccessMail::class, fn ($mail) => $mail->hasTo('santri_one@example.com'));
-        Mail::assertSent(RegisterSuccessMail::class, fn ($mail) => $mail->hasTo('santri_two@example.com'));
+        Mail::assertSent('App\\Mail\\RegisterSuccessMail', 2);
+        Mail::assertSent('App\\Mail\\RegisterSuccessMail', fn ($mail) => $mail->hasTo('santri_one@example.com'));
+        Mail::assertSent('App\\Mail\\RegisterSuccessMail', fn ($mail) => $mail->hasTo('santri_two@example.com'));
     }
 }

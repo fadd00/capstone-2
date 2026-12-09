@@ -24,7 +24,7 @@
                     </div>
 
                     <fieldset>
-                        <legend class="block font-medium text-sm text-gray-700">Putra / Putri</legend>
+                        <legend class="block font-medium text-sm text-gray-700">Putra/Putri</legend>
                         <div class="mt-2 flex gap-3">
                             @foreach(\App\Models\Santri::JENIS_KELAMIN as $value => $label)
                                 <label class="inline-flex items-center gap-2 text-sm text-gray-700">
