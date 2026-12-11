@@ -20,10 +20,9 @@ class B01_GeofenceRadiusBoundaryTest extends TestCase
 {
     use CreatesTestUsers, RefreshDatabase;
 
-    // PPTQ Ibnu Juraimi center coordinates per dokum-cp1 §6 & Plan §8.1
-    protected float $pesantrenLat = -7.797068;
+    protected float $pesantrenLat = -7.8348119;
 
-    protected float $pesantrenLng = 110.370529;
+    protected float $pesantrenLng = 110.3516904;
 
     protected float $radiusMeters = 150.0;
 

@@ -50,8 +50,8 @@ class P03_UstadzAssignmentPresensiTest extends TestCase
         // Step 2: Ustadz checks in via GPS Haversine at campus center
         $presensiData = [
             'kegiatan_pondok_id' => $kegiatan->id,
-            'latitude' => -7.797068,
-            'longitude' => 110.370529,
+            'latitude' => -7.8348119,
+            'longitude' => 110.3516904,
             'materi' => 'Hukum Nun Mati dan Tanwin',
             'foto_bukti' => UploadedFile::fake()->image('bukti.jpg'),
         ];

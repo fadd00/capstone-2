@@ -4,39 +4,43 @@ namespace App\Services;
 
 class GeolocationService
 {
-    public const PESANTREN_LAT = -7.797068;
+    public const PESANTREN_LAT = -7.8348119;
 
-    public const PESANTREN_LNG = 110.370529;
+    public const PESANTREN_LNG = 110.3516904;
 
     public const DEFAULT_RADIUS_METERS = 150.0;
-
-    public const POINT_SPACING_METERS = 300.0;
 
     public const EARTH_RADIUS_METERS = 6371000.0;
 
     /**
-     * 4 titik geofence (titik awal + Utara, Timur, Selatan) berjarak 300m dari titik awal.
+     * 5 titik lokasi PPTQ Muhammadiyah Ibnu Juraimi (radius 150m per titik).
      *
+     * @var array<int, array{lat: float, lng: float}>
+     */
+    public const GEOFENCE_POINTS = [
+        ['lat' => -7.8348119, 'lng' => 110.3516904], // Unit II — Jl. Bantul No.107, Kweni, Sewon
+        ['lat' => -7.8307908, 'lng' => 110.3986816], // Unit 4 Putra — Cokroyudan, Purbayan, Kotagede
+        ['lat' => -7.8281375, 'lng' => 110.3984219], // Unit 4 Putri — Sayangan, Jagalan, Banguntapan
+        ['lat' => -7.7764775, 'lng' => 110.3542437], // Ma'had Ibnu Juraimi — Jl. Jatimulyo Baru No.A-2, Kricak
+        ['lat' => -7.7736027, 'lng' => 110.3568729], // PPTQ Ibnu Juraimi — Jl. Jatimulyo No.2 No.817, Kricak
+    ];
+
+    /**
      * @return array<int, array{lat: float, lng: float}>
      */
-    public function geofencePoints(float $baseLat = self::PESANTREN_LAT, float $baseLng = self::PESANTREN_LNG): array
+    public function geofencePoints(): array
     {
-        $dLat = rad2deg(self::POINT_SPACING_METERS / self::EARTH_RADIUS_METERS);
-        $dLng = rad2deg(self::POINT_SPACING_METERS / (self::EARTH_RADIUS_METERS * cos(deg2rad($baseLat))));
-
-        return [
-            ['lat' => $baseLat, 'lng' => $baseLng],
-            ['lat' => $baseLat + $dLat, 'lng' => $baseLng],
-            ['lat' => $baseLat, 'lng' => $baseLng + $dLng],
-            ['lat' => $baseLat - $dLat, 'lng' => $baseLng],
-        ];
+        return self::GEOFENCE_POINTS;
     }
 
-    public function nearestDistance(float $lat, float $lng, float $baseLat = self::PESANTREN_LAT, float $baseLng = self::PESANTREN_LNG): float
+    /**
+     * @param  array<int, array{lat: float, lng: float}>|null  $points
+     */
+    public function nearestDistance(float $lat, float $lng, ?array $points = null): float
     {
         return min(array_map(
             fn (array $point): float => $this->calculateDistance($point['lat'], $point['lng'], $lat, $lng),
-            $this->geofencePoints($baseLat, $baseLng)
+            $points ?? self::GEOFENCE_POINTS
         ));
     }
 
