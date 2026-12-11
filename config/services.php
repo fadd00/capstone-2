@@ -36,8 +36,8 @@ return [
     ],
 
     'pesantren' => [
-        'lat' => (float) env('PESANTREN_LAT', -7.797068),
-        'lng' => (float) env('PESANTREN_LNG', 110.370529),
+        'lat' => (float) env('PESANTREN_LAT', -7.8348119),
+        'lng' => (float) env('PESANTREN_LNG', 110.3516904),
         'radius' => (float) env('PESANTREN_RADIUS', 150.0),
         'bypass_gps' => (bool) env('PESANTREN_BYPASS_GPS', false),
     ],

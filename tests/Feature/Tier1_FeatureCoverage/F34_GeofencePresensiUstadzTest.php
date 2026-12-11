@@ -43,9 +43,9 @@ class F34_GeofencePresensiUstadzTest extends TestCase
         ]);
     }
 
-    protected const PESANTREN_LAT = -7.797068;
+    protected const PESANTREN_LAT = -7.8348119;
 
-    protected const PESANTREN_LON = 110.370529;
+    protected const PESANTREN_LON = 110.3516904;
 
     public function test_ustadz_can_view_presensi_kegiatan_index_and_create_form(): void
     {
@@ -374,29 +374,31 @@ class F34_GeofencePresensiUstadzTest extends TestCase
         Storage::disk('local')->assertExists($session->foto_bukti);
     }
 
-    public function test_checkin_within_150m_of_secondary_300m_geofence_point_sets_status_valid(): void
+    public function test_checkin_within_150m_of_any_five_geofence_points_sets_status_valid(): void
     {
         $ustadz = $this->createUstadz();
-        $kegiatan = KegiatanPondok::create([
-            'nama_kegiatan' => 'Tahfidz Titik Timur',
-            'tingkatan' => 'semua',
-        ]);
-        $ustadz->kegiatanPondok()->attach($kegiatan->id);
+        $points = (new \App\Services\GeolocationService)->geofencePoints();
+        $this->assertCount(5, $points);
 
-        $points = (new \App\Services\GeolocationService)->geofencePoints(self::PESANTREN_LAT, self::PESANTREN_LON);
-        $eastPoint = $points[2];
+        foreach ($points as $index => $point) {
+            $kegiatan = KegiatanPondok::create([
+                'nama_kegiatan' => 'Tahfidz Lokasi '.($index + 1),
+                'tingkatan' => 'semua',
+            ]);
+            $ustadz->kegiatanPondok()->attach($kegiatan->id);
 
-        $response = $this->actingAs($ustadz)->post(route('ustadz.presensi-kegiatan.store'), $this->checkInPayload($kegiatan->id, [
-            'latitude' => $eastPoint['lat'],
-            'longitude' => $eastPoint['lng'],
-        ]));
+            $response = $this->actingAs($ustadz)->post(route('ustadz.presensi-kegiatan.store'), $this->checkInPayload($kegiatan->id, [
+                'latitude' => $point['lat'],
+                'longitude' => $point['lng'],
+            ]));
 
-        $response->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('presensi_kegiatan', [
-            'ustadz_id' => $ustadz->id,
-            'kegiatan_pondok_id' => $kegiatan->id,
-            'status' => 'valid',
-        ]);
+            $response->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('presensi_kegiatan', [
+                'ustadz_id' => $ustadz->id,
+                'kegiatan_pondok_id' => $kegiatan->id,
+                'status' => 'valid',
+            ]);
+        }
     }
 
     public function test_checkin_beyond_150m_radius_sets_status_invalid(): void

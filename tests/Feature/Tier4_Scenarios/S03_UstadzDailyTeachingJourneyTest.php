@@ -32,8 +32,8 @@ class S03_UstadzDailyTeachingJourneyTest extends TestCase
 
         config([
             'services.pesantren.bypass_gps' => false,
-            'services.pesantren.lat' => -7.797068,
-            'services.pesantren.lng' => 110.370529,
+            'services.pesantren.lat' => -7.8348119,
+            'services.pesantren.lng' => 110.3516904,
             'services.pesantren.radius' => 150.0,
         ]);
     }
@@ -71,8 +71,8 @@ class S03_UstadzDailyTeachingJourneyTest extends TestCase
             'kegiatan_pondok_id' => $kegiatan->id,
             'jam_selesai' => '08:30',
             'materi' => 'Bab Sholat Berjamaah',
-            'latitude' => -7.797068,
-            'longitude' => 110.370529,
+            'latitude' => -7.8348119,
+            'longitude' => 110.3516904,
             'foto_bukti' => UploadedFile::fake()->image('bukti-pagi.jpg'),
         ];
 
@@ -251,8 +251,8 @@ class S03_UstadzDailyTeachingJourneyTest extends TestCase
             'kegiatan_pondok_id' => $kegiatan->id,
             'jam_selesai' => '17:15',
             'materi' => 'Hadits ke-6: Halal dan Haram',
-            'latitude' => -7.797068,
-            'longitude' => 110.370529,
+            'latitude' => -7.8348119,
+            'longitude' => 110.3516904,
             'foto_bukti' => UploadedFile::fake()->image('bukti-dalam-radius.jpg'),
         ];
 
