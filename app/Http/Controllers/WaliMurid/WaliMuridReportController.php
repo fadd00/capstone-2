@@ -15,7 +15,7 @@ class WaliMuridReportController extends Controller
 {
     public function laporanMingguan(Request $request): View
     {
-        [$children, $targetSantriIds] = $this->resolveAllowedSantri($request);
+        [$children, $targetSantriIds, $selectedChild] = $this->resolveAllowedSantri($request);
 
         $startDate = $request->filled('tanggal_mulai')
             ? Carbon::parse($request->tanggal_mulai)->startOfDay()
@@ -25,16 +25,22 @@ class WaliMuridReportController extends Controller
             ? Carbon::parse($request->tanggal_selesai)->endOfDay()
             : now()->endOfWeek(Carbon::SUNDAY)->endOfDay();
 
-        $setoranList = SetoranHafalan::with(['santri', 'ustadz'])
+        if ($startDate->gt($endDate)) {
+            [$startDate, $endDate] = [$endDate->copy()->startOfDay(), $startDate->copy()->endOfDay()];
+        }
+
+        $setoranList = SetoranHafalan::with(['santri', 'ustadz', 'presensiKegiatan.kegiatanPondok'])
             ->whereIn('santri_id', $targetSantriIds)
-            ->whereBetween('tanggal', [$startDate->toDateString(), $endDate->toDateString()])
+            ->whereDate('tanggal', '>=', $startDate->toDateString())
+            ->whereDate('tanggal', '<=', $endDate->toDateString())
             ->orderBy('tanggal', 'desc')
             ->orderBy('id', 'desc')
             ->get();
 
         $murojaahList = Murojaah::with(['santri', 'ustadz'])
             ->whereIn('santri_id', $targetSantriIds)
-            ->whereBetween('tanggal', [$startDate->toDateString(), $endDate->toDateString()])
+            ->whereDate('tanggal', '>=', $startDate->toDateString())
+            ->whereDate('tanggal', '<=', $endDate->toDateString())
             ->orderBy('tanggal', 'desc')
             ->orderBy('id', 'desc')
             ->get();
@@ -43,6 +49,7 @@ class WaliMuridReportController extends Controller
             'setoranList',
             'murojaahList',
             'children',
+            'selectedChild',
             'startDate',
             'endDate'
         ));
@@ -50,20 +57,35 @@ class WaliMuridReportController extends Controller
 
     public function riwayatKehadiran(Request $request): View
     {
-        [$children, $targetSantriIds] = $this->resolveAllowedSantri($request);
+        [$children, $targetSantriIds, $selectedChild] = $this->resolveAllowedSantri($request);
+        $selectedBulan = $request->filled('bulan') ? (string) $request->bulan : null;
 
         $query = PresensiSantri::with(['santri', 'presensiKegiatan.kegiatanPondok', 'presensiKegiatan.ustadz'])
             ->whereIn('santri_id', $targetSantriIds);
 
-        if ($request->filled('bulan')) {
-            $query->whereHas('presensiKegiatan', function ($q) use ($request) {
-                $q->where('tanggal', 'like', $request->bulan.'%');
+        if ($selectedBulan) {
+            $query->whereHas('presensiKegiatan', function ($q) use ($selectedBulan) {
+                $q->where('tanggal', 'like', $selectedBulan.'%');
             });
         }
 
         $presensiList = $query->latest('id')->get();
 
-        return view('wali.riwayat-kegiatan', compact('presensiList', 'children'));
+        $attendanceCounts = ['hadir' => 0, 'izin' => 0, 'sakit' => 0, 'alpha' => 0];
+        foreach ($presensiList as $record) {
+            $status = strtolower((string) $record->status);
+            if (array_key_exists($status, $attendanceCounts)) {
+                $attendanceCounts[$status]++;
+            }
+        }
+
+        return view('wali.riwayat-kegiatan', compact(
+            'presensiList',
+            'children',
+            'selectedChild',
+            'selectedBulan',
+            'attendanceCounts'
+        ));
     }
 
     private function resolveAllowedSantri(Request $request): array
@@ -75,7 +97,7 @@ class WaliMuridReportController extends Controller
             'bulan' => ['nullable', 'date_format:Y-m'],
         ]);
 
-        $children = Santri::where('wali_murid_id', auth()->id())->get();
+        $children = Santri::where('wali_murid_id', auth()->id())->orderBy('nama')->get();
         $mySantriIds = $children->pluck('id')->all();
 
         if ($request->filled('santri_id')) {
@@ -84,9 +106,9 @@ class WaliMuridReportController extends Controller
                 abort(403, 'Akses data santri ditolak.');
             }
 
-            return [$children, [$santriId]];
+            return [$children, [$santriId], $children->firstWhere('id', $santriId)];
         }
 
-        return [$children, $mySantriIds];
+        return [$children, $mySantriIds, null];
     }
 }

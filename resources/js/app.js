@@ -751,7 +751,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initCheckinCamera();
     initTahfidzRange();
     initKelasSelect();
-    initPageAnimations();
-    initDashboardParallax();
-    initMotionInteractions();
+    if (document.body.dataset.simplePortal !== 'true') {
+        initPageAnimations();
+        initDashboardParallax();
+        initMotionInteractions();
+    }
 });

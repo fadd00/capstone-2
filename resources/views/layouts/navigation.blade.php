@@ -38,16 +38,6 @@
                 ['label' => 'Murojaah Harian Mandiri', 'route' => 'ustadz.murojaah.index', 'active' => request()->routeIs('ustadz.murojaah.*')],
             ]],
         ];
-    } elseif ($user?->hasRole('wali_murid')) {
-        $menuGroups = [
-            ['title' => null, 'items' => [
-                ['label' => 'Dashboard', 'route' => 'wali-murid.dashboard', 'active' => request()->routeIs('wali-murid.dashboard')],
-            ]],
-            ['title' => 'Monitoring Santri', 'items' => [
-                ['label' => 'Laporan Mingguan Tahfidz', 'route' => 'wali-murid.laporan-mingguan.index', 'active' => request()->routeIs('wali-murid.laporan-mingguan.*')],
-                ['label' => 'Riwayat Kehadiran', 'route' => 'wali-murid.riwayat-kegiatan.index', 'active' => request()->routeIs('wali-murid.riwayat-kegiatan.*')],
-            ]],
-        ];
     } else {
         $menuGroups = [
             ['title' => null, 'items' => [
