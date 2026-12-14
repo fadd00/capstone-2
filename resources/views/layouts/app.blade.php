@@ -1,3 +1,6 @@
+@php
+    $isWaliMurid = Auth::user()?->hasRole('wali_murid') ?? false;
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -13,36 +16,54 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased bg-slate-50 text-slate-900">
+    <body @class(['font-sans antialiased bg-slate-50 text-slate-900', 'wali-portal' => $isWaliMurid]) @if($isWaliMurid) data-simple-portal="true" @endif>
         <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
         <div id="app-layout" class="min-h-screen flex">
-            @include('layouts.navigation')
+            @unless ($isWaliMurid)
+                @include('layouts.navigation')
+            @endunless
 
             <div id="app-shell" class="min-h-screen min-w-0 flex flex-1 flex-col justify-between">
                 <header class="app-topbar sticky top-0 z-30 m-0 flex h-16 w-full items-center justify-between gap-4 rounded-none border-b px-4 text-white backdrop-blur-md sm:px-6 lg:px-8">
-                    <div class="w-full flex items-center justify-between gap-4">
+                    <div class="{{ $isWaliMurid ? 'max-w-7xl mx-auto' : '' }} w-full flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
-                        <button id="sidebar-open-btn"
-                                type="button"
-                                aria-label="Buka menu"
-                                aria-expanded="false"
-                                aria-controls="app-sidebar"
-                                class="lg:hidden p-2 rounded-xl text-blue-100 hover:text-white hover:bg-white/10 transition">
-                            <svg class="h-5 w-5" aria-hidden="true" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                            </svg>
-                        </button>
-                        <div class="min-w-0">
-                            <span class="hidden lg:block text-xs font-medium uppercase tracking-[0.16em] text-blue-200">Portal Digital Pesantren</span>
-                            <span class="lg:hidden flex items-center gap-2 font-semibold text-sm text-white truncate">
+                        @if ($isWaliMurid)
+                            <a href="{{ route('wali-murid.dashboard') }}" class="flex items-center gap-3 min-w-0 text-white">
                                 <img src="{{ asset('images/logo-ibnu-juraimi.png') }}" alt="" width="300" height="247" class="logo-on-dark h-8 w-auto shrink-0">
-                                PPTQ Ibnu Juraimi
-                            </span>
-                        </div>
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-semibold leading-tight text-white truncate">PPTQ Ibnu Juraimi</span>
+                                    <span class="hidden sm:block text-[11px] font-medium uppercase tracking-[0.14em] text-blue-200 truncate">Portal Wali Murid</span>
+                                </span>
+                            </a>
+                        @else
+                            <button id="sidebar-open-btn"
+                                    type="button"
+                                    aria-label="Buka menu"
+                                    aria-expanded="false"
+                                    aria-controls="app-sidebar"
+                                    class="lg:hidden p-2 rounded-xl text-blue-100 hover:text-white hover:bg-white/10 transition">
+                                <svg class="h-5 w-5" aria-hidden="true" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                                </svg>
+                            </button>
+                            <div class="min-w-0">
+                                <span class="hidden lg:block text-xs font-medium uppercase tracking-[0.16em] text-blue-200">Portal Digital Pesantren</span>
+                                <span class="lg:hidden flex items-center gap-2 font-semibold text-sm text-white truncate">
+                                    <img src="{{ asset('images/logo-ibnu-juraimi.png') }}" alt="" width="300" height="247" class="logo-on-dark h-8 w-auto shrink-0">
+                                    PPTQ Ibnu Juraimi
+                                </span>
+                            </div>
+                        @endif
                     </div>
 
-                    <div class="ms-auto flex items-center">
+                    <div class="ms-auto flex items-center gap-2.5">
+                        @if ($isWaliMurid && ! request()->routeIs('wali-murid.dashboard'))
+                            <a href="{{ route('wali-murid.dashboard') }}"
+                               class="inline-flex items-center justify-center min-h-[40px] px-3.5 py-1.5 rounded-xl bg-white/15 border border-white/25 text-sm font-semibold text-white hover:bg-white/25 transition">
+                                ← Beranda
+                            </a>
+                        @endif
                         <x-dropdown id="user-account-menu" align="right" width="48">
                             <x-slot name="trigger">
                                 <button type="button"
