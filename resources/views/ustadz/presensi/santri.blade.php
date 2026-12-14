@@ -17,8 +17,6 @@
             @endif
             @if ($errors->any())
                 <div role="alert" class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{{ $errors->first() }}</div>
-            @elseif($attendanceExpired && ! $isTerlaksana)
-                <div role="alert" class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-sm">Waktu penugasan telah berakhir pada {{ $attendanceEndAt->format('d M Y, H:i') }} WIB. Pengisian presensi santri baru terkunci.</div>
             @elseif (!$canTakeAttendance)
                 <div role="alert" class="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-sm">Form absensi terkunci. Ustadz wajib memiliki check-in GPS valid pada tanggal kegiatan terlebih dahulu.</div>
             @endif
@@ -31,17 +29,12 @@
                     </div>
                     <div>
                         <dt class="text-xs text-gray-500 uppercase">Jam</dt>
-                        <dd class="font-semibold">{{ $session->jam_mulai }} {{ $session->jam_selesai ? '- ' . $session->jam_selesai : '' }}</dd>
+                        <dd class="font-semibold">{{ $session->jam_mulai }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs text-gray-500 uppercase">Peserta</dt>
                         <dd class="font-semibold">
-                            @if($session->jadwalKegiatan?->peserta === 'binaan')
-                                Santri Binaan
-                            @else
-                                {{ strtoupper($session->kegiatanPondok->tingkatan ?? 'Semua') }} {{ $session->kegiatanPondok->kelas ? '- Kelas ' . $session->kegiatanPondok->kelas : '' }}
-                            @endif
-                            {{ \App\Models\Santri::JENIS_KELAMIN[$session->jadwalKegiatan?->jenis_kelamin] ?? '' }}
+                            Santri binaan{{ ($session->kegiatanPondok->tingkatan ?? 'semua') !== 'semua' ? ' ('.(\App\Models\Santri::TINGKATAN[$session->kegiatanPondok->tingkatan] ?? '').')' : '' }}
                         </dd>
                     </div>
                 </dl>
@@ -89,15 +82,18 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="3" class="px-6 py-4 text-center text-gray-500">Tidak ada santri pada tingkatan/kelas kegiatan ini.</td>
+                                        <td colspan="3" class="px-6 py-4 text-center text-gray-500">Belum ada santri binaan yang sesuai dengan sesi ini.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
 
-                    <div class="flex justify-end gap-4">
-                        <button type="submit" class="px-6 py-2 bg-emerald-700 text-white rounded-md hover:bg-emerald-800 font-medium text-sm">
+                    <div class="flex flex-wrap justify-end gap-4">
+                        @if(! empty($existingAttendance))
+                                    <a href="{{ route('ustadz.setoran-hafalan.create', ['sesi' => $session->id]) }}" class="rounded-md border border-emerald-700 px-5 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-50">Tahap 3 — Setoran Hafalan →</a>
+                                @endif
+                                <button type="submit" class="px-6 py-2 bg-emerald-700 text-white rounded-md hover:bg-emerald-800 font-medium text-sm">
                             Simpan Presensi Santri
                         </button>
                     </div>

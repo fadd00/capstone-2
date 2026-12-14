@@ -7,7 +7,6 @@ use App\Models\Murojaah;
 use App\Models\PresensiKegiatan;
 use App\Models\PresensiSantri;
 use App\Models\Santri;
-use App\Models\SetoranHafalan;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CreatesTestUsers;
@@ -53,30 +52,10 @@ class P02_SantriToWaliToReportTest extends TestCase
         $ustadz->santriBinaan()->attach($santri->id);
 
         // Ustadz submits Setoran Ziyadah
-        SetoranHafalan::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => now()->toDateString(),
-            'juz' => 30,
-            'surat' => 'An-Naba',
-            'ayat' => '1-40',
-            'nilai' => 92.50,
-            'status_selesai' => 1,
-            'catatan' => 'Mumtaz, tajwid lancar',
-        ]);
+        $this->createSetoran($ustadz, $santri, ['tanggal' => now()->toDateString(), 'juz' => 30, 'surat' => 'An-Naba', 'ayat' => '1-40', 'catatan' => 'Mumtaz, tajwid lancar']);
 
         // Ustadz submits Murojaah
-        Murojaah::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => now()->toDateString(),
-            'juz' => 29,
-            'surat' => 'Al-Mulk',
-            'ayat' => '1-30',
-            'nilai' => 88.00,
-            'status_selesai' => 1,
-            'catatan' => 'Lancar, perhatikan makhraj huruf',
-        ]);
+        $this->createMurojaah($ustadz, $santri, ['tanggal' => now()->toDateString(), 'jumlah_juz' => 2]);
 
         // Wali Murid visits dashboard
         $response = $this->actingAs($wali)->get(route('wali-murid.dashboard'));
@@ -109,28 +88,10 @@ class P02_SantriToWaliToReportTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-05-13 10:00:00'));
 
         // Current week Monday (2026-05-11)
-        SetoranHafalan::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-05-11',
-            'juz' => 1,
-            'surat' => 'Al-Baqarah',
-            'ayat' => '1-25',
-            'nilai' => 85.00,
-            'status_selesai' => 1,
-        ]);
+        $this->createSetoran($ustadz, $santri, ['tanggal' => '2026-05-11', 'juz' => 1, 'surat' => 'Al-Baqarah', 'ayat' => '1-25']);
 
         // Past week record (2026-05-04)
-        SetoranHafalan::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-05-04',
-            'juz' => 30,
-            'surat' => 'An-Nas',
-            'ayat' => '1-6',
-            'nilai' => 95.00,
-            'status_selesai' => 1,
-        ]);
+        $this->createSetoran($ustadz, $santri, ['tanggal' => '2026-05-04', 'juz' => 30, 'surat' => 'An-Nas', 'ayat' => '1-6']);
 
         $response = $this->actingAs($wali)->get(route('wali-murid.laporan-mingguan.index'));
 
@@ -166,7 +127,6 @@ class P02_SantriToWaliToReportTest extends TestCase
             'tanggal' => now()->toDateString(),
             'hari' => 'Rabu',
             'jam_mulai' => '06:00:00',
-            'jam_selesai' => '07:00:00',
             'status' => 'valid',
             'materi' => 'Bab Ikhlas',
         ]);

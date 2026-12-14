@@ -366,6 +366,7 @@ function initGeolocationButtons() {
         });
 
         button.closest('form')?.addEventListener('submit', (event) => {
+            if ('geoOptional' in button.dataset) return; // mode bypass GPS (testing)
             if (!latInput.value || !lngInput.value) {
                 event.preventDefault();
                 announce('Ambil lokasi GPS terlebih dahulu sebelum check-in.', true);
@@ -729,7 +730,15 @@ function initDashboardParallax() {
     scheduleParallax();
 }
 
+/** Select bertanda data-auto-submit langsung mengirim form-nya saat diganti. */
+function initAutoSubmitSelects() {
+    document.querySelectorAll('select[data-auto-submit]').forEach((select) => {
+        select.addEventListener('change', () => select.form?.requestSubmit());
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    initAutoSubmitSelects();
     initConfirmDialog();
     initAttendanceStatusPills();
     initDateOfBirthValidation();

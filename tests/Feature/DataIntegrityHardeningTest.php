@@ -3,11 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\KegiatanPondok;
-use App\Models\Murojaah;
 use App\Models\PresensiKegiatan;
 use App\Models\PresensiSantri;
 use App\Models\Santri;
-use App\Models\SetoranHafalan;
 use Database\Seeders\RoleSeeder;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\Support\CreatesTestUsers;
@@ -27,9 +25,9 @@ class DataIntegrityHardeningTest extends TestCase
     {
         $ustadz = $this->createUstadz();
         $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Tahfidz 7', 'tingkatan' => 'tsanawiyah', 'kelas' => '7']);
-        $ustadz->kegiatanPondok()->attach($kegiatan->id);
         $peserta = Santri::create(['nama' => 'Peserta', 'nis' => 'P1', 'tingkatan' => 'tsanawiyah', 'kelas' => '7']);
         $luar = Santri::create(['nama' => 'Luar Kelas', 'nis' => 'L1', 'tingkatan' => 'aliyah', 'kelas' => '10']);
+        $ustadz->santriBinaan()->attach($peserta->id);
         $sesi = PresensiKegiatan::create([
             'kegiatan_pondok_id' => $kegiatan->id, 'ustadz_id' => $ustadz->id, 'tanggal' => now()->toDateString(),
             'hari' => 'Kamis', 'jam_mulai' => '05:30:00', 'status' => $status,
@@ -81,19 +79,6 @@ class DataIntegrityHardeningTest extends TestCase
         $this->assertDatabaseHas('presensi_santri', ['santri_id' => $peserta->id, 'status' => 'hadir']);
     }
 
-    public function test_murojaah_catatan_is_saved(): void
-    {
-        [$ustadz, , $peserta] = $this->sesi();
-        $ustadz->santriBinaan()->attach($peserta->id);
-
-        $this->actingAs($ustadz)->post(route('ustadz.murojaah.store'), [
-            'santri_id' => $peserta->id, 'tanggal' => '2026-11-26', 'surat' => 'Al-Mulk',
-            'ayat_mulai' => 1, 'ayat_selesai' => 30, 'catatan' => 'Perhatikan mad wajib',
-        ])->assertSessionHasNoErrors();
-
-        $this->assertSame('Perhatikan mad wajib', Murojaah::first()->catatan);
-    }
-
     public function test_malformed_filters_and_ids_do_not_cause_server_errors(): void
     {
         $admin = $this->createAdmin();
@@ -115,10 +100,6 @@ class DataIntegrityHardeningTest extends TestCase
         $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'K', 'tingkatan' => 'semua']);
         $santri = Santri::create(['nama' => 'S', 'nis' => '1001', 'tingkatan' => 'aliyah', 'kelas' => '10']);
 
-        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $wali->id), ['kegiatan_ids' => [$kegiatan->id]])
-            ->assertNotFound();
-        $this->assertSame(0, $wali->kegiatanPondok()->count());
-
         $this->actingAs($admin)->put(route('admin.santri.update', $santri->id), [
             'nama' => 'S', 'nis' => '1001', 'tingkatan' => 'aliyah', 'kelas' => '10', 'jenis_kelamin' => 'putra', 'wali_murid_id' => $admin->id,
         ])->assertSessionHasErrors('wali_murid_id');
@@ -134,10 +115,7 @@ class DataIntegrityHardeningTest extends TestCase
         $admin = $this->createAdmin();
         $ustadz = $this->createUstadz();
         $santri = Santri::create(['nama' => '=HYPERLINK("http://contoh")', 'nis' => 'X1', 'tingkatan' => 'aliyah']);
-        SetoranHafalan::create([
-            'santri_id' => $santri->id, 'ustadz_id' => $ustadz->id, 'tanggal' => '2026-11-26',
-            'juz' => 30, 'surat' => 'An-Naba', 'ayat' => '1-5',
-        ]);
+        $this->createSetoran($ustadz, $santri, ['tanggal' => '2026-11-26']);
 
         $response = $this->actingAs($admin)->get('/admin/laporan/export?laporan=hafalan&format=excel')->assertOk();
 

@@ -107,7 +107,7 @@
                     <tr>
                         <td class="text-center">{{ $index + 1 }}</td>
                         <td>{{ $row->tanggal ? \Carbon\Carbon::parse($row->tanggal)->format('d/m/Y') : '-' }}</td>
-                        <td>{{ $row->hari ?? '-' }} ({{ $row->jam_mulai }} - {{ $row->jam_selesai }})</td>
+                        <td>{{ $row->hari ?? '-' }} ({{ $row->jam_mulai }})</td>
                         <td>{{ $row->ustadz->name ?? '-' }}</td>
                         <td>{{ $row->activity_label ?? '-' }}</td>
                         <td class="text-center">{{ strtoupper($row->status) }}</td>
@@ -167,8 +167,9 @@
                 <tr>
                     <th style="width: 5%;">No</th>
                     <th style="width: 12%;">Tanggal</th>
-                    <th style="width: 22%;">Nama Santri</th>
-                    <th style="width: 20%;">Ustadz Pembina</th>
+                    <th style="width: 18%;">Nama Santri</th>
+                    <th style="width: 15%;">Ustadz Pembina</th>
+                    <th style="width: 13%;">Jenis</th>
                     <th style="width: 21%;">Surat & Ayat</th>
                     <th style="width: 8%;">Juz</th>
                     <th style="width: 12%;">Nilai</th>
@@ -181,13 +182,14 @@
                         <td>{{ $row->tanggal ? \Carbon\Carbon::parse($row->tanggal)->format('d/m/Y') : '-' }}</td>
                         <td>{{ $row->santri->nama ?? '-' }}</td>
                         <td>{{ $row->ustadz->name ?? '-' }}</td>
+                        <td>{{ $row->jenis_label }}<br><small>{{ $row->presensiKegiatan?->kegiatanPondok?->nama_kegiatan }}</small></td>
                         <td>{{ $row->surat }} (Ayat {{ $row->ayat }})</td>
                         <td class="text-center">{{ $row->juz }}</td>
                         <td class="text-center">{{ $row->nilai ?? '-' }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="text-center">Tidak ada data.</td>
+                        <td colspan="8" class="text-center">Tidak ada data.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -197,28 +199,24 @@
             <thead>
                 <tr>
                     <th style="width: 5%;">No</th>
-                    <th style="width: 12%;">Tanggal</th>
-                    <th style="width: 22%;">Nama Santri</th>
-                    <th style="width: 20%;">Ustadz Pembina</th>
-                    <th style="width: 21%;">Surat & Ayat</th>
-                    <th style="width: 8%;">Juz</th>
-                    <th style="width: 12%;">Nilai</th>
+                    <th style="width: 15%;">Tanggal</th>
+                    <th style="width: 35%;">Nama Santri</th>
+                    <th style="width: 30%;">Ustadz Pembina</th>
+                    <th style="width: 15%;">Jumlah Juz</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($records as $index => $row)
                     <tr>
                         <td class="text-center">{{ $index + 1 }}</td>
-                        <td>{{ $row->tanggal ? \Carbon\Carbon::parse($row->tanggal)->format('d/m/Y') : '-' }}</td>
+                        <td>{{ $row->tanggal?->format('d/m/Y') ?? '-' }}</td>
                         <td>{{ $row->santri->nama ?? '-' }}</td>
                         <td>{{ $row->ustadz->name ?? '-' }}</td>
-                        <td>{{ $row->surat }} (Ayat {{ $row->ayat }})</td>
-                        <td class="text-center">{{ $row->juz }}</td>
-                        <td class="text-center">{{ $row->nilai ?? '-' }}</td>
+                        <td class="text-center">{{ $row->jumlah_juz }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="text-center">Tidak ada data.</td>
+                        <td colspan="5" class="text-center">Tidak ada data.</td>
                     </tr>
                 @endforelse
             </tbody>

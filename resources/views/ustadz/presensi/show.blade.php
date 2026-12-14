@@ -35,7 +35,7 @@
                     </div>
                     <div>
                         <dt class="text-xs text-gray-500 uppercase">Waktu</dt>
-                        <dd class="text-base text-gray-800">{{ $session->jam_mulai }} {{ $session->jam_selesai ? '- ' . $session->jam_selesai : '' }}</dd>
+                        <dd class="text-base text-gray-800">{{ $session->jam_mulai }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs text-gray-500 uppercase">Ustadz Pengampu</dt>

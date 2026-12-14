@@ -26,19 +26,6 @@
                 </dl>
 
                 <section class="border-t pt-4">
-                    <h2 class="font-medium text-gray-800 mb-2">Kegiatan yang Ditugaskan</h2>
-                    @if($ustadz->kegiatanPondok->isNotEmpty())
-                        <ul class="list-disc pl-5 text-sm text-gray-600">
-                            @foreach($ustadz->kegiatanPondok as $kegiatan)
-                                <li>{{ $kegiatan->nama_kegiatan }} ({{ $kegiatan->tingkatan }})</li>
-                            @endforeach
-                        </ul>
-                    @else
-                        <p class="text-sm text-gray-600">Belum ada kegiatan yang ditugaskan.</p>
-                    @endif
-                </section>
-
-                <section class="border-t pt-4">
                     <h2 class="font-medium text-gray-800 mb-2">Santri Binaan</h2>
                     @if($ustadz->santriBinaan->isNotEmpty())
                         <ul class="list-disc pl-5 text-sm text-gray-600">

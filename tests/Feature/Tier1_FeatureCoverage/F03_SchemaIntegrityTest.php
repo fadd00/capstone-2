@@ -17,7 +17,6 @@ class F03_SchemaIntegrityTest extends TestCase
             'users',
             'santri',
             'kegiatan_pondok',
-            'ustadz_kegiatan',
             'ustadz_santri',
             'presensi_kegiatan',
             'presensi_santri',
@@ -155,14 +154,14 @@ class F03_SchemaIntegrityTest extends TestCase
         $this->assertTrue(Schema::hasColumn('setoran_hafalan', 'surat'));
         $this->assertTrue(Schema::hasColumn('setoran_hafalan', 'ayat'));
         $this->assertTrue(Schema::hasColumn('setoran_hafalan', 'nilai'));
-        $this->assertTrue(Schema::hasColumn('setoran_hafalan', 'status_selesai'));
+        $this->assertTrue(Schema::hasColumn('setoran_hafalan', 'jenis'));
+        $this->assertTrue(Schema::hasColumn('setoran_hafalan', 'presensi_kegiatan_id'));
 
         // murojaah
         $this->assertTrue(Schema::hasColumn('murojaah', 'santri_id'));
         $this->assertTrue(Schema::hasColumn('murojaah', 'ustadz_id'));
-        $this->assertTrue(Schema::hasColumn('murojaah', 'juz'));
-        $this->assertTrue(Schema::hasColumn('murojaah', 'surat'));
-        $this->assertTrue(Schema::hasColumn('murojaah', 'status_selesai'));
+        $this->assertTrue(Schema::hasColumn('murojaah', 'tanggal'));
+        $this->assertTrue(Schema::hasColumn('murojaah', 'jumlah_juz'));
     }
 
     /**

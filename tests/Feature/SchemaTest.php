@@ -25,7 +25,6 @@ class SchemaTest extends TestCase
             'users',
             'santri',
             'kegiatan_pondok',
-            'ustadz_kegiatan',
             'ustadz_santri',
             'presensi_kegiatan',
             'presensi_santri',
@@ -161,24 +160,6 @@ class SchemaTest extends TestCase
             'nis' => 'NIS-TEST-01',
             'tingkatan' => 'tsanawiyah',
         ]);
-
-        // 1. Test ustadz_kegiatan composite unique
-        DB::table('ustadz_kegiatan')->insert([
-            'user_id' => $ustadz->id,
-            'kegiatan_pondok_id' => $kegiatan->id,
-            'created_at' => now(),
-        ]);
-
-        try {
-            DB::table('ustadz_kegiatan')->insert([
-                'user_id' => $ustadz->id,
-                'kegiatan_pondok_id' => $kegiatan->id,
-                'created_at' => now(),
-            ]);
-            $this->fail('Expected QueryException for duplicate ustadz_kegiatan');
-        } catch (QueryException $e) {
-            $this->assertTrue(true);
-        }
 
         // 2. Test ustadz_santri composite unique
         DB::table('ustadz_santri')->insert([

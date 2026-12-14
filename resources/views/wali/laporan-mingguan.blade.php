@@ -48,11 +48,11 @@
                 <section class="mb-8">
                     <h3 id="wali-ziyadah-caption" class="font-bold text-gray-800 text-base mb-3 flex items-center">
                         <span aria-hidden="true" class="w-2.5 h-2.5 bg-emerald-700 rounded-full inline-block me-2"></span>
-                        Setoran Hafalan Baru (Ziyadah)
+                        Setoran Hafalan (Ziyadah & Murojaah Sabaqi)
                     </h3>
                     <div class="responsive-table-wrapper border rounded-lg" tabindex="0" role="region" aria-labelledby="wali-ziyadah-caption">
                         <table class="responsive-table min-w-full divide-y divide-gray-200 text-left text-xs text-gray-600">
-                            <caption class="sr-only">Rekap setoran hafalan baru ziyadah</caption>
+                            <caption class="sr-only">Rekap setoran hafalan</caption>
                             <thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
                                 <tr>
                                     <th scope="col" class="px-4 py-3">Tanggal</th>
@@ -68,14 +68,14 @@
                                     <tr class="hover:bg-gray-50">
                                         <td data-label="Tanggal" class="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">{{ $setoran->tanggal ? \Carbon\Carbon::parse($setoran->tanggal)->format('d/m/Y') : '-' }}</td>
                                         <td data-label="Santri" class="px-4 py-3 font-medium text-gray-900">{{ $setoran->santri->nama ?? '-' }}</td>
-                                        <td data-label="Surat (Juz / Ayat)" class="px-4 py-3 font-semibold text-gray-800">{{ $setoran->surat }} (Juz {{ $setoran->juz }}, Ayat {{ $setoran->ayat }})</td>
+                                        <td data-label="Surat (Juz / Ayat)" class="px-4 py-3 font-semibold text-gray-800"><span class="block text-[11px] font-medium text-gray-500">{{ $setoran->jenis_label }}</span>{{ $setoran->surat }} (Juz {{ $setoran->juz }}, Ayat {{ $setoran->ayat }})</td>
                                         <td data-label="Nilai" class="px-4 py-3 font-bold text-emerald-700">{{ $setoran->nilai }}</td>
                                         <td data-label="Ustadz Pembimbing" class="px-4 py-3">{{ $setoran->ustadz->name ?? '-' }}</td>
                                         <td data-label="Catatan" class="px-4 py-3 italic text-gray-600">{{ $setoran->catatan ?? '-' }}</td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="px-4 py-6 text-center text-gray-500">Tidak ada riwayat setoran ziyadah pada periode ini.</td>
+                                        <td colspan="6" class="px-4 py-6 text-center text-gray-500">Tidak ada riwayat setoran hafalan pada periode ini.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -86,19 +86,17 @@
                 <section>
                     <h3 id="wali-murojaah-caption" class="font-bold text-gray-800 text-base mb-3 flex items-center">
                         <span aria-hidden="true" class="w-2.5 h-2.5 bg-green-600 rounded-full inline-block me-2"></span>
-                        Murojaah Hafalan
+                        Murojaah Harian Mandiri
                     </h3>
                     <div class="responsive-table-wrapper border rounded-lg" tabindex="0" role="region" aria-labelledby="wali-murojaah-caption">
                         <table class="responsive-table min-w-full divide-y divide-gray-200 text-left text-xs text-gray-600">
-                            <caption class="sr-only">Rekap murojaah hafalan</caption>
+                            <caption class="sr-only">Rekap murojaah harian mandiri</caption>
                             <thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
                                 <tr>
                                     <th scope="col" class="px-4 py-3">Tanggal</th>
                                     <th scope="col" class="px-4 py-3">Santri</th>
-                                    <th scope="col" class="px-4 py-3">Surat (Juz / Ayat)</th>
-                                    <th scope="col" class="px-4 py-3">Nilai</th>
+                                    <th scope="col" class="px-4 py-3">Jumlah Juz</th>
                                     <th scope="col" class="px-4 py-3">Ustadz Pembimbing</th>
-                                    <th scope="col" class="px-4 py-3">Catatan</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-200 bg-white">
@@ -106,14 +104,12 @@
                                     <tr class="hover:bg-gray-50">
                                         <td data-label="Tanggal" class="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">{{ $murojaah->tanggal ? \Carbon\Carbon::parse($murojaah->tanggal)->format('d/m/Y') : '-' }}</td>
                                         <td data-label="Santri" class="px-4 py-3 font-medium text-gray-900">{{ $murojaah->santri->nama ?? '-' }}</td>
-                                        <td data-label="Surat (Juz / Ayat)" class="px-4 py-3 font-semibold text-gray-800">{{ $murojaah->surat }} (Juz {{ $murojaah->juz }}, Ayat {{ $murojaah->ayat }})</td>
-                                        <td data-label="Nilai" class="px-4 py-3 font-bold text-green-700">{{ $murojaah->nilai }}</td>
+                                        <td data-label="Jumlah Juz" class="px-4 py-3 font-bold text-green-700">{{ $murojaah->jumlah_juz }} juz</td>
                                         <td data-label="Ustadz Pembimbing" class="px-4 py-3">{{ $murojaah->ustadz->name ?? '-' }}</td>
-                                        <td data-label="Catatan" class="px-4 py-3 italic text-gray-600">{{ $murojaah->catatan ?? '-' }}</td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="px-4 py-6 text-center text-gray-500">Tidak ada riwayat murojaah pada periode ini.</td>
+                                        <td colspan="4" class="px-4 py-6 text-center text-gray-500">Tidak ada riwayat murojaah mandiri pada periode ini.</td>
                                     </tr>
                                 @endforelse
                             </tbody>

@@ -61,42 +61,20 @@ class DemoPesantrenSeeder extends Seeder
             $walis[$data['email']] = $w;
         }
 
-        // 3. Kegiatan Pondok
-        $kegiatanPagi = KegiatanPondok::updateOrCreate(
-            ['nama_kegiatan' => 'Tahfidz Pagi'],
-            [
-                'deskripsi' => 'Hafalan rutin bada subuh',
-                'tingkatan' => 'tsanawiyah',
-                'kelas' => '7',
-            ]
-        );
-
-        $kegiatanIntensif = KegiatanPondok::updateOrCreate(
-            ['nama_kegiatan' => 'Tahfidz Al-Qur\'an Intensif'],
-            [
-                'deskripsi' => 'Hafalan dan perbaikan makhraj',
-                'tingkatan' => 'semua',
-                'kelas' => null,
-            ]
-        );
-
-        $kegiatanFiqih = KegiatanPondok::updateOrCreate(
-            ['nama_kegiatan' => 'Kajian Fiqih Taharah'],
-            [
-                'deskripsi' => 'Kajian fiqih bersuci',
-                'tingkatan' => 'semua',
-                'kelas' => null,
-            ]
-        );
-
-        $kegiatanKitab = KegiatanPondok::updateOrCreate(
-            ['nama_kegiatan' => 'Kajian Kitab Kuning'],
-            [
-                'deskripsi' => 'Kajian kitab Fathul Qorib',
-                'tingkatan' => 'aliyah',
-                'kelas' => '10',
-            ]
-        );
+        // 3. Kegiatan Pondok: fokus tahfidz (4 sesi)
+        $tahfidz = [];
+        foreach ([
+            ['Tahfidz Pagi', 'Setelah subuh', 'semua'],
+            ['Tahfidz Dhuha', 'Khusus santri takhassus', 'takhassus'],
+            ['Tahfidz Sore', 'Setelah ashar', 'semua'],
+            ['Tahfidz Malam', 'Setelah isya', 'semua'],
+        ] as [$nama, $deskripsi, $tingkatan]) {
+            $tahfidz[$nama] = KegiatanPondok::updateOrCreate(
+                ['nama_kegiatan' => $nama],
+                ['deskripsi' => $deskripsi, 'tingkatan' => $tingkatan, 'kelas' => null]
+            );
+        }
+        $kegiatanPagi = $tahfidz['Tahfidz Pagi'];
 
         // 4. Santri Master
         $santri1 = Santri::updateOrCreate(
@@ -147,28 +125,6 @@ class DemoPesantrenSeeder extends Seeder
             ]
         );
 
-        // 5. Penugasan Ustadz -> Kegiatan (Pivot)
-        DB::table('ustadz_kegiatan')->updateOrInsert(
-            ['user_id' => $asatidzah['ustadz1@pptq.test']->id, 'kegiatan_pondok_id' => $kegiatanPagi->id],
-            ['created_at' => now()]
-        );
-        DB::table('ustadz_kegiatan')->updateOrInsert(
-            ['user_id' => $asatidzah['ustadz4@pptq.test']->id, 'kegiatan_pondok_id' => $kegiatanPagi->id],
-            ['created_at' => now()]
-        );
-        DB::table('ustadz_kegiatan')->updateOrInsert(
-            ['user_id' => $asatidzah['ustadz2@pptq.test']->id, 'kegiatan_pondok_id' => $kegiatanIntensif->id],
-            ['created_at' => now()]
-        );
-        DB::table('ustadz_kegiatan')->updateOrInsert(
-            ['user_id' => $asatidzah['ustadz5@pptq.test']->id, 'kegiatan_pondok_id' => $kegiatanIntensif->id],
-            ['created_at' => now()]
-        );
-        DB::table('ustadz_kegiatan')->updateOrInsert(
-            ['user_id' => $asatidzah['ustadz3@pptq.test']->id, 'kegiatan_pondok_id' => $kegiatanFiqih->id],
-            ['created_at' => now()]
-        );
-
         // 6. Penugasan Ustadz -> Santri (Mentorship)
         DB::table('ustadz_santri')->updateOrInsert(
             ['user_id' => $asatidzah['ustadz1@pptq.test']->id, 'santri_id' => $santri1->id],
@@ -188,22 +144,18 @@ class DemoPesantrenSeeder extends Seeder
         );
 
         // 7. Sesi Presensi & Riwayat
-        $presensiSession = PresensiKegiatan::updateOrCreate(
-            [
-                'kegiatan_pondok_id' => $kegiatanPagi->id,
-                'ustadz_id' => $asatidzah['ustadz1@pptq.test']->id,
-                'tanggal' => Carbon::today()->startOfDay()->toDateTimeString(),
-            ],
-            [
-                'hari' => 'Kamis',
-                'jam_mulai' => '05:30:00',
-                'jam_selesai' => '07:00:00',
-                'materi' => 'Setoran Hafalan Surat An-Naba',
-                'latitude' => -7.7970680,
-                'longitude' => 110.3705290,
-                'status' => 'valid',
-            ]
-        );
+        // Format tanggal 'Y-m-d' sama dengan check-in aplikasi agar unique index (sekali per sesi per hari) berlaku.
+        $sesiKey = ['kegiatan_pondok_id' => $kegiatanPagi->id, 'ustadz_id' => $asatidzah['ustadz1@pptq.test']->id];
+        $presensiSession = PresensiKegiatan::where($sesiKey)->whereDate('tanggal', Carbon::today())->oldest('id')->first()
+            ?? new PresensiKegiatan($sesiKey + ['tanggal' => Carbon::today()->toDateString()]);
+        $presensiSession->fill([
+            'hari' => 'Kamis',
+            'jam_mulai' => '05:30:00',
+            'materi' => 'Setoran Hafalan Surat An-Naba',
+            'latitude' => -7.7970680,
+            'longitude' => 110.3705290,
+            'status' => 'valid',
+        ])->save();
 
         PresensiSantri::updateOrCreate(
             [
@@ -225,19 +177,20 @@ class DemoPesantrenSeeder extends Seeder
             ]
         );
 
-        // 8. Setoran Hafalan & Murojaah Sample
+        // 8. Setoran Hafalan (per sesi tahfidz) & Murojaah Harian Mandiri
         SetoranHafalan::updateOrCreate(
             [
                 'santri_id' => $santri1->id,
-                'ustadz_id' => $asatidzah['ustadz1@pptq.test']->id,
-                'tanggal' => Carbon::today()->startOfDay()->toDateTimeString(),
+                'presensi_kegiatan_id' => $presensiSession->id,
                 'surat' => 'An-Naba',
             ],
             [
+                'ustadz_id' => $asatidzah['ustadz1@pptq.test']->id,
+                'jenis' => 'ziyadah',
+                'tanggal' => $presensiSession->tanggal,
                 'juz' => 30,
                 'ayat' => '1-20',
-                'nilai' => 92.50,
-                'status_selesai' => true,
+                'nilai' => 'A',
                 'catatan' => 'Makhraj huruf shad dan sin sudah sangat baik',
             ]
         );
@@ -245,15 +198,11 @@ class DemoPesantrenSeeder extends Seeder
         Murojaah::updateOrCreate(
             [
                 'santri_id' => $santri1->id,
-                'ustadz_id' => $asatidzah['ustadz1@pptq.test']->id,
-                'tanggal' => Carbon::today()->startOfDay()->toDateTimeString(),
-                'surat' => 'Al-Mulk',
+                'tanggal' => Carbon::today()->toDateString(),
             ],
             [
-                'juz' => 29,
-                'ayat' => '1-30',
-                'nilai' => 95.00,
-                'status_selesai' => true,
+                'ustadz_id' => $asatidzah['ustadz1@pptq.test']->id,
+                'jumlah_juz' => 2,
             ]
         );
     }

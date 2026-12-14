@@ -3,27 +3,7 @@
         <div>
             <a href="{{ route('ustadz.dashboard') }}" class="text-sm text-blue-700 hover:underline">&larr; Dashboard</a>
             <h1 class="mt-1 font-semibold text-xl text-gray-900">{{ $kegiatan->nama_kegiatan }}</h1>
-            @if($kegiatan->jadwal)
-                <p class="mt-1 text-sm text-gray-600">
-                    {{ $waktuMulai->format('H:i') }}–{{ $waktuSelesai->format('H:i') }} WIB
-                    @if($kegiatan->jadwal->peserta === 'binaan')
-                        · Santri Binaan
-                    @else
-                        · {{ strtoupper($kegiatan->tingkatan) }}{{ $kegiatan->kelas ? ' · Kelas '.$kegiatan->kelas : '' }}
-                    @endif
-                    {{ \App\Models\Santri::JENIS_KELAMIN[$kegiatan->jadwal->jenis_kelamin] ?? '' }}
-                </p>
-            @else
-            <p class="mt-1 text-sm text-gray-600">{{ strtoupper($kegiatan->tingkatan) }}{{ $kegiatan->kelas ? ' - Kelas '.$kegiatan->kelas : ' - Semua kelas' }}</p>
-            @endif
-            @if($waktuMulai && $waktuSelesai)
-                @php($formatWaktuSelesai = $waktuMulai->toDateString() === $waktuSelesai->toDateString() ? 'H:i' : 'd M Y, H:i')
-                <p class="mt-2 text-sm font-medium text-slate-700">
-                    Jadwal presensi: {{ $waktuMulai->format('d M Y, H:i') }} – {{ $waktuSelesai->format($formatWaktuSelesai) }} WIB
-                </p>
-            @elseif($kegiatan->assignment_date)
-                <p class="mt-2 text-sm font-medium text-slate-700">Jadwal penugasan: {{ $kegiatan->assignment_date->format('d M Y') }}</p>
-            @endif
+            <p class="mt-1 text-sm text-gray-600">{{ $kegiatan->deskripsi }} · Peserta: santri binaan Anda{{ $kegiatan->tingkatan !== 'semua' ? ' ('.(\App\Models\Santri::TINGKATAN[$kegiatan->tingkatan] ?? $kegiatan->tingkatan).')' : '' }}</p>
         </div>
     </x-slot>
 
@@ -37,14 +17,8 @@
             @endif
             <section class="rounded-lg border border-gray-200 bg-white p-5">
                 <h2 class="text-lg font-semibold text-gray-900">Tahap 1 — Presensi Ustadz</h2>
-                @if($assignmentLocked)
-                    @if($isBeforeStart)
-                        <p role="status" class="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">Check-in Ustadz belum dibuka. Jadwal mulai {{ $waktuMulai->format('d M Y, H:i') }}.</p>
-                    @else
-                        <p role="status" class="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">Check-in Ustadz terkunci karena batas jadwal telah lewat. Waktu penugasan berakhir pada {{ $waktuSelesai->format('d M Y, H:i') }} WIB.</p>
-                    @endif
-                @elseif($todaySession)
-                    <p role="status" class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Check-in Ustadz terkunci karena sudah tercatat untuk sesi ini.</p>
+                @if($todaySession)
+                    <p role="status" class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Anda sudah presensi sesi ini hari ini. Presensi hanya sekali per sesi setiap hari.</p>
                 @endif
                 @if($todaySession)
                     @php($validCheckIn = $todaySession->status === 'valid')
@@ -73,19 +47,14 @@
                             {{ $validCheckIn ? 'Tahap absensi santri telah dibuka.' : 'Absensi santri terkunci dan check-in ulang untuk sesi ini tidak diperbolehkan.' }}
                         </p>
                     </div>
-                @elseif($assignmentLocked)
-                    <p class="mt-3 text-sm text-gray-600">Presensi Ustadz dan foto bukti hanya tersedia selama jadwal aktif.</p>
-                    @if($isExpired)
-                        <button type="button" disabled class="mt-3 cursor-not-allowed rounded-md bg-gray-400 px-5 py-2 text-sm font-medium text-white opacity-70">Attendance</button>
-                    @endif
                 @else
                     <p class="mt-2 text-sm text-gray-600">Selesaikan Presensi Ustadz dengan validasi GPS Haversine dan unggah foto bukti di lokasi pesantren untuk membuka absensi santri.</p>
                 @endif
-                @if(!$assignmentLocked && !$todaySession)
+                @if(! $todaySession)
                 <div class="mt-4 rounded-lg border border-gray-100 bg-gray-50 p-4">
                     @include('ustadz.presensi._checkin-form', [
                         'selectedKegiatan' => $kegiatan,
-                        'checkInBackUrl' => route('ustadz.kegiatan.show', $kegiatan->attendance_route_parameters),
+                        'checkInBackUrl' => route('ustadz.dashboard'),
                     ])
                 </div>
                 @endif
@@ -93,9 +62,7 @@
 
             <section class="rounded-lg border border-gray-200 bg-white p-5">
                 <h2 class="text-lg font-semibold text-gray-900">Tahap 2 — Presensi Santri</h2>
-                @if($lockSantriAttendance)
-                    <p role="status" class="mt-3 rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">Penugasan telah berakhir pada {{ $waktuSelesai->format('d M Y, H:i') }} WIB dan belum terlaksana. Pengisian presensi santri baru terkunci.</p>
-                @elseif($todaySession?->status === 'valid')
+                @if($todaySession?->status === 'valid')
                     @if($santriList->isNotEmpty())
                         <form method="POST" action="{{ route('ustadz.presensi-santri.store', $todaySession->id) }}" class="mt-4">
                             @csrf
@@ -131,12 +98,15 @@
                                     </tbody>
                                 </table>
                             </div>
-                            <div class="mt-4 flex justify-end">
+                            <div class="mt-4 flex flex-wrap justify-end gap-3">
+                                @if(! empty($existingAttendance))
+                                    <a href="{{ route('ustadz.setoran-hafalan.create', ['sesi' => $todaySession->id]) }}" class="rounded-md border border-emerald-700 px-5 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-50">Tahap 3 — Setoran Hafalan →</a>
+                                @endif
                                 <button type="submit" class="rounded-md bg-emerald-700 px-5 py-2 text-sm font-medium text-white hover:bg-emerald-800">Simpan Presensi Santri</button>
                             </div>
                         </form>
                     @else
-                        <p class="mt-3 rounded-md bg-gray-50 p-4 text-sm text-gray-600">Belum ada santri yang sesuai dengan peserta kegiatan ini.</p>
+                        <p class="mt-3 rounded-md bg-gray-50 p-4 text-sm text-gray-600">Belum ada santri binaan yang sesuai dengan sesi ini. Minta admin mengatur Santri Binaan Anda.</p>
                     @endif
                 @else
                     <p role="status" class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

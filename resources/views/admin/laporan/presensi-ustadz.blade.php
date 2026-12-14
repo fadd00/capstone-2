@@ -83,7 +83,7 @@
                                     <td data-label="Tanggal" class="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">
                                         {{ $presensi->tanggal ? \Carbon\Carbon::parse($presensi->tanggal)->format('Y-m-d') : '-' }}
                                     </td>
-                                    <td data-label="Hari & Jam" class="px-4 py-3 text-xs">{{ $presensi->hari ?? '-' }}, {{ $presensi->jam_mulai ?? '-' }} - {{ $presensi->jam_selesai ?? '-' }}</td>
+                                    <td data-label="Hari & Jam" class="px-4 py-3 text-xs">{{ $presensi->hari ?? '-' }}, {{ $presensi->jam_mulai ?? '-' }}</td>
                                     <td data-label="Ustadz" class="px-4 py-3 font-semibold text-gray-900">
                                         {{ $presensi->ustadz->name ?? '-' }}
                                     </td>

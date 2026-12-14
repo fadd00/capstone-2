@@ -249,7 +249,6 @@ class B01_GeofenceRadiusBoundaryTest extends TestCase
             'nama_kegiatan' => 'Kajian Subuh Geofence Test',
             'tingkatan' => 'semua',
         ]);
-        $ustadz->kegiatanPondok()->attach($kegiatan->id);
 
         // Submit presensi inside 150m radius
         [$validLat, $validLng] = $this->computeCoordinateAtDistance(
@@ -283,7 +282,6 @@ class B01_GeofenceRadiusBoundaryTest extends TestCase
             'nama_kegiatan' => 'Kajian Ashar Geofence Test',
             'tingkatan' => 'semua',
         ]);
-        $ustadz->kegiatanPondok()->attach($kegiatan2->id);
 
         // Submit presensi 500m outside boundary
         [$invalidLat, $invalidLng] = $this->computeCoordinateAtDistance(

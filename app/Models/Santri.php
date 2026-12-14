@@ -70,6 +70,11 @@ class Santri extends Model
         return $this->hasMany(SetoranHafalan::class, 'santri_id');
     }
 
+    public function setoranTerakhir()
+    {
+        return $this->hasOne(SetoranHafalan::class, 'santri_id')->ofMany(['tanggal' => 'max', 'id' => 'max']);
+    }
+
     public function murojaah()
     {
         return $this->hasMany(Murojaah::class, 'santri_id');

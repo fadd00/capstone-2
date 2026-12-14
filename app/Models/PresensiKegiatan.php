@@ -18,7 +18,6 @@ class PresensiKegiatan extends Model
         'tanggal',
         'hari',
         'jam_mulai',
-        'jam_selesai',
         'materi',
         'latitude',
         'longitude',
@@ -46,24 +45,23 @@ class PresensiKegiatan extends Model
         return $this->belongsTo(User::class, 'ustadz_id');
     }
 
-    public function jadwalKegiatan()
-    {
-        return $this->belongsTo(JadwalKegiatan::class, 'slot_presensi')->withTrashed();
-    }
-
+    /** Peserta sesi = santri binaan ustadz yang sesuai tingkatan kegiatan (Dhuha khusus takhassus). */
     public function santriPeserta()
     {
-        return $this->jadwalKegiatan?->santriPeserta() ?? $this->kegiatanPondok->santriPeserta();
+        $tingkatan = $this->kegiatanPondok?->tingkatan;
+
+        return Santri::whereHas('ustadzPembina', fn ($q) => $q->whereKey($this->ustadz_id))
+            ->when($tingkatan && $tingkatan !== 'semua', fn ($q) => $q->where('tingkatan', $tingkatan));
     }
 
     public function getActivityLabelAttribute(): string
     {
-        $name = $this->kegiatanPondok?->nama_kegiatan ?? '-';
-        $jadwal = $this->jadwalKegiatan;
+        return $this->kegiatanPondok?->nama_kegiatan ?? '-';
+    }
 
-        return $jadwal
-            ? $name.' · '.substr($jadwal->jam_mulai, 0, 5).'–'.substr($jadwal->jam_selesai, 0, 5).' WIB'
-            : $name;
+    public function setoranHafalan()
+    {
+        return $this->hasMany(SetoranHafalan::class, 'presensi_kegiatan_id');
     }
 
     public function presensiSantri()

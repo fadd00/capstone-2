@@ -12,7 +12,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <a href="{{ route('wali-murid.laporan-mingguan.index') }}" class="dashboard-card dashboard-accent-blue p-4 bg-white border border-gray-200 rounded-lg hover:border-gray-400 transition">
                         <h3 class="font-semibold text-gray-900">Laporan Mingguan Tahfidz</h3>
-                        <p class="text-xs text-gray-600 mt-1">Rekap mingguan setoran ziyadah dan murojaah santri.</p>
+                        <p class="text-xs text-gray-600 mt-1">Rekap mingguan setoran hafalan dan murojaah mandiri santri.</p>
                     </a>
                     <a href="{{ route('wali-murid.riwayat-kegiatan.index') }}" class="dashboard-card dashboard-accent-teal p-4 bg-white border border-gray-200 rounded-lg hover:border-gray-400 transition">
                         <h3 class="font-semibold text-gray-900">Riwayat Kehadiran Santri</h3>
@@ -37,10 +37,10 @@
                                 </div>
 
                                 <div class="p-3 bg-white rounded border border-gray-200 {{ $latestSetoran ? 'dashboard-record' : 'dashboard-empty' }}">
-                                    <p class="text-xs font-medium text-gray-500 uppercase">Setoran Hafalan Terakhir (Ziyadah)</p>
+                                    <p class="text-xs font-medium text-gray-500 uppercase">Setoran Hafalan Terakhir</p>
                                     @if($latestSetoran)
                                         <p class="text-sm font-medium text-gray-900 mt-1">
-                                            {{ $latestSetoran->surat }} (Juz {{ $latestSetoran->juz }}, Ayat {{ $latestSetoran->ayat }})
+                                            {{ $latestSetoran->jenis_label }}: {{ $latestSetoran->surat }} (Juz {{ $latestSetoran->juz }}, Ayat {{ $latestSetoran->ayat }})
                                         </p>
                                         <p class="text-xs text-gray-600 mt-0.5">Nilai: {{ $latestSetoran->nilai }} | Tanggal: {{ $latestSetoran->tanggal ? \Carbon\Carbon::parse($latestSetoran->tanggal)->format('d/m/Y') : '-' }}</p>
                                     @else
@@ -49,12 +49,12 @@
                                 </div>
 
                                 <div class="p-3 bg-white rounded border border-gray-200 {{ $latestMurojaah ? 'dashboard-record' : 'dashboard-empty' }}">
-                                    <p class="text-xs font-medium text-gray-500 uppercase">Murojaah Terakhir</p>
+                                    <p class="text-xs font-medium text-gray-500 uppercase">Murojaah Mandiri Terakhir</p>
                                     @if($latestMurojaah)
                                         <p class="text-sm font-medium text-gray-900 mt-1">
-                                            {{ $latestMurojaah->surat }} (Juz {{ $latestMurojaah->juz }}, Ayat {{ $latestMurojaah->ayat }})
+                                            {{ $latestMurojaah->jumlah_juz }} juz
                                         </p>
-                                        <p class="text-xs text-gray-600 mt-0.5">Nilai: {{ $latestMurojaah->nilai }} | Tanggal: {{ $latestMurojaah->tanggal ? \Carbon\Carbon::parse($latestMurojaah->tanggal)->format('d/m/Y') : '-' }}</p>
+                                        <p class="text-xs text-gray-600 mt-0.5">Tanggal: {{ $latestMurojaah->tanggal ? \Carbon\Carbon::parse($latestMurojaah->tanggal)->format('d/m/Y') : '-' }}</p>
                                     @else
                                         <p class="text-xs text-gray-500 mt-1">Belum ada catatan murojaah.</p>
                                     @endif

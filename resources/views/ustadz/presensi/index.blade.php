@@ -42,7 +42,7 @@
                                         {{ $session->activity_label }}
                                     </td>
                                     <td data-label="Jam" class="px-6 py-4 whitespace-nowrap text-gray-600">
-                                        {{ $session->jam_mulai }} {{ $session->jam_selesai ? '- ' . $session->jam_selesai : '' }}
+                                        {{ $session->jam_mulai }}
                                     </td>
                                     <td data-label="Foto Bukti" class="px-6 py-4">
                                         @if($session->foto_bukti)

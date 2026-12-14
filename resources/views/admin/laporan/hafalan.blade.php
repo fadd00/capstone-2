@@ -1,8 +1,8 @@
-<x-app-layout title="Laporan Setoran Hafalan Baru (Ziyadah)">
+<x-app-layout title="Laporan Setoran Hafalan">
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Laporan Setoran Hafalan Baru (Ziyadah)') }}
+                {{ __('Laporan Setoran Hafalan') }}
             </h1>
             <div class="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
                 <a href="{{ route('admin.laporan.export', array_merge(request()->query(), ['laporan' => 'hafalan', 'format' => 'pdf'])) }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-rose-700 px-3 py-2 text-center text-xs font-semibold text-white shadow-xs hover:bg-rose-800 sm:w-auto">
@@ -20,7 +20,7 @@
             <div class="bg-white overflow-hidden shadow-sm border border-gray-200 sm:rounded-lg p-6">
                 <search class="block mb-6 pb-6 border-b">
                     <p class="mb-4 text-xs text-gray-500">Rentang tanggal opsional; kosongkan untuk menampilkan seluruh riwayat.</p>
-                    <form method="GET" action="{{ route('admin.laporan.hafalan') }}" class="grid grid-cols-1 md:grid-cols-7 gap-4">
+                    <form method="GET" action="{{ route('admin.laporan.hafalan') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div>
                             <label for="filter-nis" class="block text-xs font-medium text-gray-700 mb-1">NIS Santri</label>
                             <input id="filter-nis" type="search" inputmode="numeric" name="nis" value="{{ request('nis') }}" list="filter-santri-options" placeholder="Cari NIS Santri (contoh: 2026001)..." class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
@@ -53,6 +53,16 @@
                         </div>
 
                         <div>
+                            <label for="filter-jenis" class="block text-xs font-medium text-gray-700 mb-1">Jenis</label>
+                            <select id="filter-jenis" name="jenis" class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
+                                <option value="">-- Semua Jenis --</option>
+                                @foreach(\App\Models\SetoranHafalan::JENIS as $value => $label)
+                                    <option value="{{ $value }}" @selected(request('jenis') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
                             <label for="filter-bulan" class="block text-xs font-medium text-gray-700 mb-1">Bulan</label>
                             <input id="filter-bulan" type="month" name="bulan" value="{{ request('bulan') }}" class="w-full text-xs rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600">
                         </div>
@@ -76,15 +86,16 @@
 
                 <div class="responsive-table-wrapper" tabindex="0" role="region" aria-labelledby="lap-hafalan-caption">
                     <table class="responsive-table min-w-full divide-y divide-gray-200 text-left text-sm text-gray-600">
-                        <caption id="lap-hafalan-caption" class="sr-only">Rekap laporan setoran hafalan baru ziyadah</caption>
+                        <caption id="lap-hafalan-caption" class="sr-only">Rekap laporan setoran hafalan</caption>
                         <thead class="bg-gray-50 text-gray-700 uppercase font-semibold text-xs">
                             <tr>
                                 <th scope="col" class="px-4 py-3">Tanggal</th>
                                 <th scope="col" class="px-4 py-3">Santri</th>
                                 <th scope="col" class="px-4 py-3">Ustadz Pembina</th>
+                                <th scope="col" class="px-4 py-3">Sesi / Jenis</th>
                                 <th scope="col" class="px-4 py-3">Surat (Juz / Ayat)</th>
                                 <th scope="col" class="px-4 py-3">Nilai</th>
-                                <th scope="col" class="px-4 py-3">Status</th>
+                                <th scope="col" class="px-4 py-3">Catatan</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 bg-white">
@@ -100,17 +111,14 @@
                                     <td data-label="Ustadz Pembina" class="px-4 py-3 text-xs text-gray-600">
                                         {{ $item->ustadz->name ?? '-' }}
                                     </td>
+                                    <td data-label="Sesi / Jenis" class="px-4 py-3 text-xs">{{ $item->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-' }}<span class="block font-semibold text-gray-800">{{ $item->jenis_label }}</span></td>
                                     <td data-label="Surat (Juz / Ayat)" class="px-4 py-3 font-semibold text-emerald-800">{{ $item->surat }} (Juz {{ $item->juz }}, Ayat {{ $item->ayat }})</td>
                                     <td data-label="Nilai" class="px-4 py-3 font-bold text-emerald-700">{{ $item->nilai ?? '-' }}</td>
-                                    <td data-label="Status" class="px-4 py-3">
-                                        <span class="px-2 py-1 rounded-full text-xs font-semibold {{ $item->status_selesai ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
-                                            {{ $item->status_selesai ? 'Selesai' : 'Belum Selesai' }}
-                                        </span>
-                                    </td>
+                                    <td data-label="Catatan" class="px-4 py-3 text-xs italic text-gray-600">{{ $item->catatan ?: '-' }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-4 py-6 text-center text-gray-500">Tidak ada data setoran hafalan baru yang sesuai filter.</td>
+                                    <td colspan="7" class="px-4 py-6 text-center text-gray-500">Tidak ada data setoran hafalan yang sesuai filter.</td>
                                 </tr>
                             @endforelse
                         </tbody>

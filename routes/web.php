@@ -1,10 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AccountController;
-use App\Http\Controllers\Admin\JadwalKegiatanController;
 use App\Http\Controllers\Admin\KegiatanController;
 use App\Http\Controllers\Admin\LaporanController;
-use App\Http\Controllers\Admin\PenugasanKegiatanController;
 use App\Http\Controllers\Admin\PenugasanSantriController;
 use App\Http\Controllers\Admin\SantriController;
 use App\Http\Controllers\Admin\UstadzController;
@@ -15,6 +13,7 @@ use App\Http\Controllers\Ustadz\PresensiUstadzController;
 use App\Http\Controllers\Ustadz\TahfidzController;
 use App\Http\Controllers\WaliMurid\WaliMuridDashboardController;
 use App\Http\Controllers\WaliMurid\WaliMuridReportController;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -53,16 +52,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('wali-murid', WaliMuridController::class);
     Route::resource('kegiatan', KegiatanController::class);
 
-    // Penugasan Ustadz & Santri Binaan
-    Route::get('/penugasan-kegiatan', [PenugasanKegiatanController::class, 'index'])->name('penugasan-kegiatan.index');
-    Route::put('/penugasan-kegiatan/{ustadz}', [PenugasanKegiatanController::class, 'update'])->name('penugasan-kegiatan.update');
-    Route::resource('jadwal-kegiatan', JadwalKegiatanController::class)
-        ->except('show')
-        ->parameters(['jadwal-kegiatan' => 'jadwal']);
-    Route::get('/log-penugasan', [PenugasanKegiatanController::class, 'historyIndex'])->name('log-penugasan.index');
-    Route::get('/log-penugasan/export', [PenugasanKegiatanController::class, 'exportHistory'])->name('log-penugasan.export');
-    Route::patch('/penugasan-kegiatan/riwayat/{riwayat}/tarik', [PenugasanKegiatanController::class, 'revokeHistory'])->name('penugasan-kegiatan.riwayat.revoke');
-    Route::delete('/penugasan-kegiatan/riwayat/{riwayat}', [PenugasanKegiatanController::class, 'deleteHistory'])->name('penugasan-kegiatan.riwayat.destroy');
+    // Santri Binaan
     Route::get('/santri-binaan', [PenugasanSantriController::class, 'index'])->name('santri-binaan.index');
     Route::put('/santri-binaan/{ustadz}', [PenugasanSantriController::class, 'update'])->name('santri-binaan.update');
 
@@ -107,7 +97,6 @@ Route::middleware(['auth', 'role:ustadz'])->prefix('ustadz')->name('ustadz.')->g
     Route::get('/murojaah', [TahfidzController::class, 'indexMurojaah'])->name('murojaah.index');
     Route::get('/murojaah/create', [TahfidzController::class, 'createMurojaah'])->name('murojaah.create');
     Route::post('/murojaah', [TahfidzController::class, 'storeMurojaah'])->name('murojaah.store');
-    Route::get('/murojaah/{id}', [TahfidzController::class, 'showMurojaah'])->name('murojaah.show');
 });
 
 /*
@@ -127,7 +116,7 @@ Route::middleware(['auth', 'role:wali_murid'])->prefix('wali-murid')->name('wali
 |--------------------------------------------------------------------------
 */
 Route::get('/dashboard', function () {
-    /** @var \App\Models\User|null $user */
+    /** @var User|null $user */
     $user = Auth::user();
     $home = match (true) {
         $user?->hasRole('admin') => 'admin.dashboard',

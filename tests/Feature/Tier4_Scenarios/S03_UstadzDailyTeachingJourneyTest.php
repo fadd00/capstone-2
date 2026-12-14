@@ -52,10 +52,9 @@ class S03_UstadzDailyTeachingJourneyTest extends TestCase
             'deskripsi' => 'Kajian hadits hukum tematik setiap pagi.',
         ]);
 
-        $ustadz->kegiatanPondok()->attach($kegiatan->id);
-
         $santriA = Santri::create(['nama' => 'Santri Aliyah 1', 'nis' => '2026601', 'tingkatan' => 'aliyah', 'kelas' => '11']);
         $santriB = Santri::create(['nama' => 'Santri Aliyah 2', 'nis' => '2026602', 'tingkatan' => 'aliyah', 'kelas' => '11']);
+        $ustadz->santriBinaan()->attach([$santriA->id, $santriB->id]);
 
         // Step 1: Ustadz logs in and visits dashboard
         $dashboardResponse = $this->actingAs($ustadz)->get(route('ustadz.dashboard'));
@@ -69,7 +68,6 @@ class S03_UstadzDailyTeachingJourneyTest extends TestCase
         // Step 3: Ustadz submits GPS presensi at pesantren coordinates (-7.797068, 110.370529)
         $presensiData = [
             'kegiatan_pondok_id' => $kegiatan->id,
-            'jam_selesai' => '08:30',
             'materi' => 'Bab Sholat Berjamaah',
             'latitude' => -7.8348119,
             'longitude' => 110.3516904,
@@ -137,60 +135,42 @@ class S03_UstadzDailyTeachingJourneyTest extends TestCase
 
         $ustadz->santriBinaan()->attach([$santri1->id, $santri2->id]);
 
-        // Step 1: Ustadz records Setoran Ziyadah for Santri 1
-        $createSetoranResponse = $this->actingAs($ustadz)->get(route('ustadz.setoran-hafalan.create'));
-        $createSetoranResponse->assertStatus(200);
+        // Step 1: Ustadz sudah presensi sesi tahfidz dan santri 1 diabsen hadir
+        $sesi = $this->createSesiTahfidz($ustadz, [$santri1]);
+        $this->actingAs($ustadz)->get(route('ustadz.setoran-hafalan.create'))->assertOk()->assertSee('1 santri hadir');
+        $this->get(route('ustadz.setoran-hafalan.create', ['sesi' => $sesi->id]))->assertOk()
+            ->assertSee('Santri Tahfidz 1')->assertDontSee('Santri Tahfidz 2');
 
-        $setoranPayload = [
-            'santri_id' => $santri1->id,
-            'tanggal' => now()->toDateString(),
-            'surat' => 'An-Naba',
-            'ayat_mulai' => 1,
-            'ayat_selesai' => 40,
-            'nilai' => 88.50,
-            'status_selesai' => 1,
-            'catatan' => 'Bagus dan lancar, mad thabi’i terjaga.',
-        ];
-
-        $this->actingAs($ustadz)->post(route('ustadz.setoran-hafalan.store'), $setoranPayload)
-            ->assertRedirect();
-
-        $setoran = SetoranHafalan::where('santri_id', $santri1->id)->firstOrFail();
+        // Step 2: Setoran ziyadah lalu murojaah sabaqi untuk santri yang hadir
+        foreach ([['ziyadah', 'An-Naba', 40, 'A'], ['murojaah_sabaqi', 'Al-Mulk', 30, 'B']] as [$jenis, $surat, $ayat, $nilai]) {
+            $this->post(route('ustadz.setoran-hafalan.store'), [
+                'presensi_kegiatan_id' => $sesi->id,
+                'santri_id' => $santri1->id,
+                'jenis' => $jenis,
+                'surat' => $surat,
+                'ayat_mulai' => 1,
+                'ayat_selesai' => $ayat,
+                'nilai' => $nilai,
+                'catatan' => 'Bagus dan lancar.',
+            ])->assertSessionHasNoErrors()->assertRedirect();
+        }
+        $setoran = SetoranHafalan::where('jenis', 'ziyadah')->firstOrFail();
         $this->assertEquals(30, $setoran->juz);
+        $this->assertSame(29, SetoranHafalan::where('jenis', 'murojaah_sabaqi')->value('juz'));
 
-        // Step 2: Ustadz records Murojaah for Santri 2
-        $createMurojaahResponse = $this->actingAs($ustadz)->get(route('ustadz.murojaah.create'));
-        $createMurojaahResponse->assertStatus(200);
-
-        $murojaahPayload = [
+        // Step 3: Murojaah harian mandiri santri 2 (tanpa sesi)
+        $this->get(route('ustadz.murojaah.create'))->assertOk();
+        $this->post(route('ustadz.murojaah.store'), [
             'santri_id' => $santri2->id,
             'tanggal' => now()->toDateString(),
-            'surat' => 'Al-Mulk',
-            'ayat_mulai' => 1,
-            'ayat_selesai' => 30,
-            'nilai' => 91.00,
-            'status_selesai' => 1,
-            'catatan' => 'Lancar, terus istiqomah murajaah mandiri.',
-        ];
+            'jumlah_juz' => 3,
+        ])->assertRedirect(route('ustadz.murojaah.index'));
+        $this->assertSame(3, Murojaah::where('santri_id', $santri2->id)->value('jumlah_juz'));
 
-        $this->actingAs($ustadz)->post(route('ustadz.murojaah.store'), $murojaahPayload)
-            ->assertRedirect();
-
-        $murojaah = Murojaah::where('santri_id', $santri2->id)->firstOrFail();
-        $this->assertEquals(29, $murojaah->juz);
-
-        // Step 3: Review history lists and individual show pages
-        $setoranListResponse = $this->actingAs($ustadz)->get(route('ustadz.setoran-hafalan.index'));
-        $setoranListResponse->assertStatus(200);
-        $setoranListResponse->assertSee('Santri Tahfidz 1');
-
-        $this->actingAs($ustadz)->get(route('ustadz.setoran-hafalan.show', $setoran->id))->assertStatus(200);
-
-        $murojaahListResponse = $this->actingAs($ustadz)->get(route('ustadz.murojaah.index'));
-        $murojaahListResponse->assertStatus(200);
-        $murojaahListResponse->assertSee('Santri Tahfidz 2');
-
-        $this->actingAs($ustadz)->get(route('ustadz.murojaah.show', $murojaah->id))->assertStatus(200);
+        // Step 4: Riwayat
+        $this->get(route('ustadz.setoran-hafalan.index', ['sesi' => $sesi->id]))->assertOk()->assertSee('Santri Tahfidz 1')->assertSee('Murojaah Sabaqi');
+        $this->get(route('ustadz.setoran-hafalan.show', $setoran->id))->assertOk();
+        $this->get(route('ustadz.murojaah.index'))->assertOk()->assertSee('Santri Tahfidz 2')->assertSee('3 juz');
     }
 
     /**
@@ -212,16 +192,14 @@ class S03_UstadzDailyTeachingJourneyTest extends TestCase
             'deskripsi' => 'Kajian hadits arbain tematik.',
         ]);
 
-        $ustadz->kegiatanPondok()->attach($kegiatan->id);
-
         $santri1 = Santri::create(['nama' => 'Santri Tsanawiyah 1', 'nis' => '2026801', 'tingkatan' => 'tsanawiyah', 'kelas' => '8B']);
         $santri2 = Santri::create(['nama' => 'Santri Tsanawiyah 2', 'nis' => '2026802', 'tingkatan' => 'tsanawiyah', 'kelas' => '8B']);
         $santri3 = Santri::create(['nama' => 'Santri Tsanawiyah 3', 'nis' => '2026803', 'tingkatan' => 'tsanawiyah', 'kelas' => '8B']);
+        $ustadz->santriBinaan()->attach([$santri1->id, $santri2->id, $santri3->id]);
 
         // Step 1: Out-of-bounds check-in attempt (~500m south from pesantren)
         $invalidPresensiData = [
             'kegiatan_pondok_id' => $kegiatan->id,
-            'jam_selesai' => '17:15',
             'materi' => 'Hadits ke-5: Perkara Baru Dalam Agama',
             'latitude' => -7.801500,
             'longitude' => 110.370529,
@@ -242,14 +220,9 @@ class S03_UstadzDailyTeachingJourneyTest extends TestCase
 
         // Step 2: Valid check-in within pesantren geofence perimeter (-7.797068, 110.370529)
         $this->travelTo(now()->addDay());
-        $admin = $this->createAdmin();
-        $this->actingAs($admin)->put(route('admin.penugasan-kegiatan.update', $ustadz->id), [
-            'kegiatan_ids' => [$kegiatan->id],
-        ])->assertSessionHasNoErrors();
 
         $validPresensiData = [
             'kegiatan_pondok_id' => $kegiatan->id,
-            'jam_selesai' => '17:15',
             'materi' => 'Hadits ke-6: Halal dan Haram',
             'latitude' => -7.8348119,
             'longitude' => 110.3516904,

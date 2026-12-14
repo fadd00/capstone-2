@@ -50,7 +50,7 @@ class UstadzController extends Controller
     public function show(int $id): View
     {
         Role::firstOrCreate(['name' => 'ustadz', 'guard_name' => 'web']);
-        $ustadz = User::role('ustadz')->with(['kegiatanPondok', 'santriBinaan'])->findOrFail($id);
+        $ustadz = User::role('ustadz')->with('santriBinaan')->findOrFail($id);
 
         return view('admin.ustadz.show', compact('ustadz'));
     }
@@ -92,7 +92,6 @@ class UstadzController extends Controller
             return redirect()->route('admin.ustadz.index')->with('error', $reason);
         }
 
-        $ustadz->kegiatanPondok()->detach();
         $ustadz->santriBinaan()->detach();
         $ustadz->delete();
 

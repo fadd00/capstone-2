@@ -3,41 +3,25 @@
 
     <div>
         @if($selectedKegiatan)
-            <x-input-label for="kegiatan_pondok_id" value="Kegiatan" />
-            <input id="kegiatan_pondok_id" type="hidden" name="kegiatan_pondok_id" value="{{ $selectedKegiatan->attendance_selection }}">
-            <p class="mt-1 rounded-md border border-blue-200 bg-blue-50 p-3 text-sm font-semibold text-blue-900">
-                {{ $selectedKegiatan->nama_kegiatan }} ({{ strtoupper($selectedKegiatan->tingkatan) }}{{ $selectedKegiatan->kelas ? ' - Kelas '.$selectedKegiatan->kelas : '' }})
-                @if($selectedKegiatan->jadwal)
-                    · {{ $selectedKegiatan->waktu_mulai->format('H:i') }}–{{ $selectedKegiatan->waktu_selesai->format('H:i') }} WIB
-                @endif
-            </p>
+            <x-input-label for="kegiatan_pondok_id" value="Sesi Tahfidz" />
+            <input id="kegiatan_pondok_id" type="hidden" name="kegiatan_pondok_id" value="{{ $selectedKegiatan->id }}">
+            <p class="mt-1 rounded-md border border-blue-200 bg-blue-50 p-3 text-sm font-semibold text-blue-900">{{ $selectedKegiatan->nama_kegiatan }} — {{ $selectedKegiatan->deskripsi }}</p>
             <x-input-error class="mt-2" :messages="$errors->get('kegiatan_pondok_id')" />
         @else
-            <x-input-label for="kegiatan_pondok_id" value="Pilih Kegiatan Pondok" />
+            <x-input-label for="kegiatan_pondok_id" value="Pilih Sesi Tahfidz" />
             <select id="kegiatan_pondok_id" name="kegiatan_pondok_id"
                     @if ($errors->has('kegiatan_pondok_id')) aria-invalid="true" aria-describedby="kegiatan-error" @endif
                     class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-emerald-600 focus:ring-emerald-600 text-sm" required>
-                <option value="">-- Pilih Kegiatan yang Ditugaskan --</option>
+                <option value="">-- Pilih Sesi --</option>
                 @foreach($kegiatanList as $kegiatan)
                     @php($todaySession = $kegiatan->today_attendance)
-                    @php($scheduleLabel = now()->lt($kegiatan->waktu_mulai) ? ' - Terjadwal '.$kegiatan->waktu_mulai->format('d M Y, H:i') : ' - Jadwal berakhir '.$kegiatan->waktu_selesai->format('d M Y, H:i'))
-                    <option value="{{ $kegiatan->attendance_selection }}" {{ $todaySession || $kegiatan->assignment_locked ? 'disabled' : '' }} {{ old('kegiatan_pondok_id') == $kegiatan->attendance_selection ? 'selected' : '' }}>
-                        {{ $kegiatan->nama_kegiatan }} ({{ strtoupper($kegiatan->tingkatan) }} {{ $kegiatan->kelas ? '- Kelas ' . $kegiatan->kelas : '' }})
-                        @if($kegiatan->jadwal)
-                            · {{ $kegiatan->waktu_mulai->format('H:i') }}–{{ $kegiatan->waktu_selesai->format('H:i') }} WIB
-                            {{ \App\Models\Santri::JENIS_KELAMIN[$kegiatan->jadwal->jenis_kelamin] ?? '' }}
-                        @endif
-                        {{ $kegiatan->assignment_locked ? $scheduleLabel : ($todaySession ? ' - Sudah presensi pukul '.substr($todaySession->jam_mulai, 0, 5) : '') }}
+                    <option value="{{ $kegiatan->id }}" @disabled($todaySession) @selected(old('kegiatan_pondok_id') == $kegiatan->id)>
+                        {{ $kegiatan->nama_kegiatan }} — {{ $kegiatan->deskripsi }}{{ $todaySession ? ' (sudah presensi pukul '.substr($todaySession->jam_mulai, 0, 5).')' : '' }}
                     </option>
                 @endforeach
             </select>
             <x-input-error id="kegiatan-error" class="mt-2" :messages="$errors->get('kegiatan_pondok_id')" />
-            @if($kegiatanList->contains(fn ($kegiatan) => $kegiatan->today_attendance))
-                <p class="mt-2 text-xs text-amber-800">Kegiatan yang sudah memiliki presensi selama jadwal aktif dinonaktifkan untuk sesi tersebut.</p>
-            @endif
-            @if($kegiatanList->contains(fn ($kegiatan) => $kegiatan->assignment_locked))
-                <p class="mt-2 text-xs text-rose-800">Kegiatan di luar jadwal aktif terkunci dan tidak dapat dipilih.</p>
-            @endif
+            <p class="mt-2 text-xs text-gray-600">Setiap sesi hanya bisa dipresensi sekali per hari.</p>
         @endif
     </div>
 
@@ -53,12 +37,6 @@
     </section>
 
     <div>
-        <x-input-label for="jam_selesai" value="Jam Selesai (Opsional)" />
-        <x-text-input id="jam_selesai" name="jam_selesai" type="time" class="mt-1 block w-full" :value="old('jam_selesai')" />
-        <x-input-error class="mt-2" :messages="$errors->get('jam_selesai')" />
-    </div>
-
-    <div>
         <x-input-label for="materi" value="Materi / Catatan Kegiatan (Opsional)" />
         <textarea id="materi" name="materi" rows="3" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-emerald-600 focus:ring-emerald-600 text-sm" placeholder="Contoh: Bab Sholat Berjamaah">{{ old('materi') }}</textarea>
         <x-input-error class="mt-2" :messages="$errors->get('materi')" />
@@ -67,12 +45,12 @@
     <fieldset class="border-t pt-4">
         @if(config('services.pesantren.bypass_gps') === true)
             <p role="status" class="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
-                Mode Testing Aktif: Validasi radius koordinat GPS sementara dilewati (<code>PESANTREN_BYPASS_GPS=true</code>).
+                Mode Testing Aktif: Validasi radius GPS sementara dilewati, lokasi boleh dikosongkan (<code>PESANTREN_BYPASS_GPS=true</code>).
             </p>
         @endif
         <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
             <legend class="text-sm font-semibold text-gray-700">Lokasi GPS</legend>
-            <button type="button" data-geo-trigger data-geo-lat="latitude" data-geo-lng="longitude" data-geo-status="geo-status" class="text-xs px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-md border border-gray-300 font-medium">Ambil Lokasi Sekarang</button>
+            <button type="button" data-geo-trigger @if(config('services.pesantren.bypass_gps') === true) data-geo-optional @endif data-geo-lat="latitude" data-geo-lng="longitude" data-geo-status="geo-status" class="text-xs px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-md border border-gray-300 font-medium">Ambil Lokasi Sekarang</button>
         </div>
         <input id="latitude" name="latitude" type="hidden" value="{{ old('latitude') }}">
         <input id="longitude" name="longitude" type="hidden" value="{{ old('longitude') }}">

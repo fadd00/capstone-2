@@ -26,10 +26,6 @@
                         <h3 class="font-semibold text-gray-900">Kegiatan Pondok</h3>
                         <p class="text-xs text-gray-600 mt-1">Daftar kegiatan akademik pesantren.</p>
                     </a>
-                    <a href="{{ route('admin.penugasan-kegiatan.index') }}" class="dashboard-card dashboard-accent-teal p-4 bg-white border border-gray-200 rounded-lg hover:border-gray-400 transition">
-                        <h3 class="font-semibold text-gray-900">Penugasan Kegiatan</h3>
-                        <p class="text-xs text-gray-600 mt-1">Tugaskan kegiatan ke ustadz pengampu.</p>
-                    </a>
                     <a href="{{ route('admin.santri-binaan.index') }}" class="dashboard-card dashboard-accent-gold p-4 bg-white border border-gray-200 rounded-lg hover:border-gray-400 transition">
                         <h3 class="font-semibold text-gray-900">Santri Binaan</h3>
                         <p class="text-xs text-gray-600 mt-1">Atur santri binaan per ustadz pembina.</p>
@@ -49,12 +45,12 @@
                         <p class="text-xs text-gray-600 mt-1">Rekap kehadiran santri per kegiatan.</p>
                     </a>
                     <a href="{{ route('admin.laporan.hafalan') }}" class="dashboard-card dashboard-accent-blue p-4 bg-white border border-gray-200 rounded-lg hover:border-gray-400 transition">
-                        <h3 class="font-semibold text-gray-900">Laporan Ziyadah</h3>
-                        <p class="text-xs text-gray-600 mt-1">Rekap setoran hafalan baru santri.</p>
+                        <h3 class="font-semibold text-gray-900">Laporan Setoran Hafalan</h3>
+                        <p class="text-xs text-gray-600 mt-1">Rekap ziyadah dan murojaah sabaqi santri.</p>
                     </a>
                     <a href="{{ route('admin.laporan.murojaah') }}" class="dashboard-card dashboard-accent-teal p-4 bg-white border border-gray-200 rounded-lg hover:border-gray-400 transition">
-                        <h3 class="font-semibold text-gray-900">Laporan Murojaah</h3>
-                        <p class="text-xs text-gray-600 mt-1">Rekap pengulangan hafalan santri.</p>
+                        <h3 class="font-semibold text-gray-900">Laporan Murojaah Mandiri</h3>
+                        <p class="text-xs text-gray-600 mt-1">Rekap murojaah harian mandiri santri.</p>
                     </a>
                 </div>
             </section>

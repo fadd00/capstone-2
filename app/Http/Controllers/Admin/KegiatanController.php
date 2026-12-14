@@ -36,7 +36,7 @@ class KegiatanController extends Controller
 
     public function show(int $id): View
     {
-        $kegiatan = KegiatanPondok::with('ustadz')->findOrFail($id);
+        $kegiatan = KegiatanPondok::findOrFail($id);
 
         return view('admin.kegiatan.show', compact('kegiatan'));
     }
@@ -67,7 +67,6 @@ class KegiatanController extends Controller
             return redirect()->route('admin.kegiatan.index')->with('error', $reason);
         }
 
-        $kegiatan->ustadz()->detach();
         $kegiatan->delete();
 
         return redirect()->route('admin.kegiatan.index')->with('success', 'Kegiatan pondok berhasil dihapus.');

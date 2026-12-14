@@ -28,7 +28,7 @@ class F33_PenugasanSantriBinaanTest extends TestCase
         $admin = $this->createAdmin();
         $ustadz = $this->createUstadz(['name' => 'Ustadz Hasan Al-Basri']);
 
-        $response = $this->actingAs($admin)->get(route('admin.santri-binaan.index'));
+        $response = $this->actingAs($admin)->get(route('admin.santri-binaan.index', ['ustadz' => $ustadz->id]));
 
         $response->assertOk();
         $response->assertSee('Ustadz Hasan Al-Basri');

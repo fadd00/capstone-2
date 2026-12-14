@@ -33,18 +33,6 @@
                     </div>
                 </dl>
 
-                <section class="border-t pt-4">
-                    <h2 class="font-medium text-gray-800 mb-2">Ustadz Pengampu / Ditugaskan</h2>
-                    @if($kegiatan->ustadz->isNotEmpty())
-                        <ul class="list-disc pl-5 text-sm text-gray-600">
-                            @foreach($kegiatan->ustadz as $ustadz)
-                                <li>{{ $ustadz->name }} ({{ $ustadz->email }})</li>
-                            @endforeach
-                        </ul>
-                    @else
-                        <p class="text-sm text-gray-600">Belum ada ustadz yang ditugaskan ke kegiatan ini.</p>
-                    @endif
-                </section>
             </div>
         </div>
     </div>

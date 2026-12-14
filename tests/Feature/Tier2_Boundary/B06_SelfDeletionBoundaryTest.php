@@ -3,7 +3,6 @@
 namespace Tests\Feature\Tier2_Boundary;
 
 use App\Models\Santri;
-use App\Models\SetoranHafalan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CreatesTestUsers;
@@ -142,10 +141,7 @@ class B06_SelfDeletionBoundaryTest extends TestCase
         $admin = $this->createAdmin();
         $ustadz = $this->createUstadz();
         $santri = Santri::create(['nama' => 'Santri Riwayat', 'nis' => '2026901', 'tingkatan' => 'tsanawiyah']);
-        SetoranHafalan::create([
-            'santri_id' => $santri->id, 'ustadz_id' => $ustadz->id, 'tanggal' => '2026-11-20',
-            'juz' => 30, 'surat' => 'An-Naba', 'ayat' => '1-10',
-        ]);
+        $this->createSetoran($ustadz, $santri, ['tanggal' => '2026-11-20']);
 
         $this->actingAs($ustadz)->delete(route('profile.destroy'), ['password' => 'password123'])
             ->assertSessionHasErrorsIn('userDeletion', ['password']);

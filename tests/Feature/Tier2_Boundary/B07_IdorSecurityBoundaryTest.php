@@ -6,10 +6,10 @@ use App\Models\KegiatanPondok;
 use App\Models\Murojaah;
 use App\Models\PresensiKegiatan;
 use App\Models\Santri;
-use App\Models\SetoranHafalan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\CreatesPpdbFixtures;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
@@ -26,7 +26,7 @@ use Tests\TestCase;
  * - Ustadz cannot input tahfidz setoran/murojaah for santri not in their binaan (403 Forbidden)
  * - Guest accessing private file download is redirected to login (302 / 401)
  */
-#[\PHPUnit\Framework\Attributes\Group('retired-ppdb')]
+#[Group('retired-ppdb')]
 class B07_IdorSecurityBoundaryTest extends TestCase
 {
     use CreatesPpdbFixtures, CreatesTestUsers, RefreshDatabase;
@@ -157,13 +157,17 @@ class B07_IdorSecurityBoundaryTest extends TestCase
             'kelas' => '10',
         ]);
 
+        $sesi = $this->createSesiTahfidz($ustadz);
         $payload = [
+            'presensi_kegiatan_id' => $sesi->id,
             'santri_id' => $unassignedSantri->id,
             'tanggal' => now()->toDateString(),
+            'jenis' => 'ziyadah',
             'surat' => 'Al-Baqarah',
             'ayat_mulai' => 1,
             'ayat_selesai' => 10,
-            'nilai' => 85.00,
+            'nilai' => 'A',
+            'jumlah_juz' => 1,
         ];
 
         $responseSetoran = $this->actingAs($ustadz)->post(route('ustadz.setoran-hafalan.store'), $payload);
@@ -200,32 +204,16 @@ class B07_IdorSecurityBoundaryTest extends TestCase
             'kelas' => '7A',
         ]);
 
-        $setoran = SetoranHafalan::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ownerUstadz->id,
-            'tanggal' => now()->toDateString(),
-            'juz' => 1,
-            'surat' => 'Al-Fatihah',
-            'ayat' => '1-7',
-            'nilai' => 90,
-        ]);
-        $murojaah = Murojaah::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ownerUstadz->id,
-            'tanggal' => now()->toDateString(),
-            'juz' => 1,
-            'surat' => 'Al-Fatihah',
-            'ayat' => '1-7',
-            'nilai' => 90,
-        ]);
+        $setoran = $this->createSetoran($ownerUstadz, $santri);
+        $this->createMurojaah($ownerUstadz, $santri);
 
         $this->actingAs($otherUstadz)
             ->get(route('ustadz.setoran-hafalan.show', $setoran->id))
-            ->assertForbidden();
+            ->assertNotFound();
 
         $this->actingAs($otherUstadz)
-            ->get(route('ustadz.murojaah.show', $murojaah->id))
-            ->assertForbidden();
+            ->get(route('ustadz.murojaah.index'))
+            ->assertDontSee('Santri Milik Ustadz Lain');
     }
 
     public function test_presensi_santri_rejects_non_existent_santri_id_with_validation_error(): void

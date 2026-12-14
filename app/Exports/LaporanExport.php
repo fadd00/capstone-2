@@ -38,11 +38,10 @@ class LaporanExport extends DefaultValueBinder implements FromCollection, WithCu
     public function headings(): array
     {
         return match ($this->type) {
-            'presensi-ustadz' => ['Tanggal', 'Hari', 'Jam Mulai', 'Jam Selesai', 'Ustadz', 'Kegiatan', 'Status'],
+            'presensi-ustadz' => ['Tanggal', 'Hari', 'Jam Presensi', 'Ustadz', 'Kegiatan', 'Status'],
             'presensi-santri' => ['Tanggal', 'Santri', 'NIS', 'Tingkatan', 'Kelas', 'Kegiatan', 'Ustadz', 'Status'],
-            'hafalan' => ['Tanggal', 'Santri', 'Ustadz', 'Juz', 'Surat', 'Ayat', 'Nilai', 'Status Selesai'],
-            'murojaah' => ['Tanggal', 'Santri', 'Ustadz', 'Juz', 'Surat', 'Ayat', 'Nilai', 'Status Selesai'],
-            'log-penugasan' => ['Waktu Mulai', 'Waktu Selesai', 'Ustadz', 'Kegiatan', 'Status Penugasan', 'Pelaksanaan'],
+            'hafalan' => ['Tanggal', 'Santri', 'Ustadz', 'Sesi', 'Jenis', 'Juz', 'Surat', 'Ayat', 'Nilai', 'Catatan'],
+            'murojaah' => ['Tanggal', 'Santri', 'Ustadz', 'Jumlah Juz'],
             default => ['Data'],
         };
     }
@@ -54,7 +53,6 @@ class LaporanExport extends DefaultValueBinder implements FromCollection, WithCu
                 $row->tanggal?->format('Y-m-d') ?? $row->tanggal,
                 $row->hari,
                 $row->jam_mulai,
-                $row->jam_selesai,
                 $row->ustadz?->name ?? '-',
                 $row->activity_label ?? '-',
                 $row->status,
@@ -70,32 +68,22 @@ class LaporanExport extends DefaultValueBinder implements FromCollection, WithCu
                 $row->status,
             ],
             'hafalan' => [
-                $row->tanggal?->format('Y-m-d') ?? $row->tanggal,
+                $row->tanggal?->format('Y-m-d'),
                 $row->santri?->nama ?? '-',
                 $row->ustadz?->name ?? '-',
+                $row->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-',
+                $row->jenis_label,
                 $row->juz,
                 $row->surat,
                 $row->ayat,
                 $row->nilai,
-                $row->status_selesai ? 'Selesai' : 'Belum Selesai',
+                $row->catatan,
             ],
             'murojaah' => [
-                $row->tanggal?->format('Y-m-d') ?? $row->tanggal,
+                $row->tanggal?->format('Y-m-d'),
                 $row->santri?->nama ?? '-',
                 $row->ustadz?->name ?? '-',
-                $row->juz,
-                $row->surat,
-                $row->ayat,
-                $row->nilai,
-                $row->status_selesai ? 'Selesai' : 'Belum Selesai',
-            ],
-            'log-penugasan' => [
-                $row->execution_start?->format('Y-m-d H:i'),
-                $row->execution_end?->format('Y-m-d H:i'),
-                $row->ustadz?->name ?? '-',
-                $row->kegiatanPondok?->nama_kegiatan ?? '-',
-                $row->status,
-                $row->execution_status,
+                $row->jumlah_juz,
             ],
             default => (array) $row,
         };

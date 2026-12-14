@@ -2,6 +2,12 @@
 
 namespace Tests\Support;
 
+use App\Models\KegiatanPondok;
+use App\Models\Murojaah;
+use App\Models\PresensiKegiatan;
+use App\Models\PresensiSantri;
+use App\Models\Santri;
+use App\Models\SetoranHafalan;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
@@ -73,5 +79,55 @@ trait CreatesTestUsers
     protected function createCalonSantri(array $attributes = []): User
     {
         return $this->createUserWithRole('calon_santri', $attributes);
+    }
+
+    /** Sesi tahfidz valid milik ustadz (satu per tanggal); santri yang diberikan diabsen hadir. */
+    protected function createSesiTahfidz(User $ustadz, array $hadir = [], ?string $tanggal = null): PresensiKegiatan
+    {
+        $tanggal ??= today()->toDateString();
+        $kegiatan = KegiatanPondok::firstOrCreate(['nama_kegiatan' => 'Tahfidz Pagi'], ['tingkatan' => 'semua']);
+        $sesi = PresensiKegiatan::where(['kegiatan_pondok_id' => $kegiatan->id, 'ustadz_id' => $ustadz->id])
+            ->whereDate('tanggal', $tanggal)->first()
+            ?? PresensiKegiatan::create([
+                'kegiatan_pondok_id' => $kegiatan->id,
+                'ustadz_id' => $ustadz->id,
+                'tanggal' => $tanggal,
+                'hari' => 'Senin',
+                'jam_mulai' => '05:00:00',
+                'status' => 'valid',
+            ]);
+
+        foreach ($hadir as $santri) {
+            PresensiSantri::updateOrCreate(['presensi_kegiatan_id' => $sesi->id, 'santri_id' => $santri->id], ['status' => 'hadir']);
+        }
+
+        return $sesi;
+    }
+
+    protected function createSetoran(User $ustadz, Santri $santri, array $attributes = []): SetoranHafalan
+    {
+        $tanggal = $attributes['tanggal'] ?? today()->toDateString();
+
+        return SetoranHafalan::create(array_merge([
+            'santri_id' => $santri->id,
+            'ustadz_id' => $ustadz->id,
+            'presensi_kegiatan_id' => $this->createSesiTahfidz($ustadz, [], $tanggal)->id,
+            'jenis' => 'ziyadah',
+            'tanggal' => $tanggal,
+            'juz' => 30,
+            'surat' => 'An-Naba',
+            'ayat' => '1-10',
+            'nilai' => 'A',
+        ], $attributes));
+    }
+
+    protected function createMurojaah(User $ustadz, Santri $santri, array $attributes = []): Murojaah
+    {
+        return Murojaah::create(array_merge([
+            'santri_id' => $santri->id,
+            'ustadz_id' => $ustadz->id,
+            'tanggal' => today()->toDateString(),
+            'jumlah_juz' => 1,
+        ], $attributes));
     }
 }

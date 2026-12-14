@@ -3,155 +3,72 @@
 namespace App\Http\Controllers\Ustadz;
 
 use App\Http\Controllers\Controller;
-use App\Models\JadwalKegiatan;
 use App\Models\KegiatanPondok;
 use App\Models\PresensiKegiatan;
 use App\Models\User;
 use App\Services\GeolocationService;
-use App\Services\PenugasanKegiatanService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Throwable;
 
+/**
+ * Presensi ustadz tanpa penugasan/jadwal: semua sesi tahfidz bisa dipilih kapan saja,
+ * tetapi tiap sesi hanya sekali per hari. Waktu check-in dicatat server untuk laporan admin.
+ */
 class PresensiUstadzController extends Controller
 {
-    public function __construct(
-        protected GeolocationService $geoService,
-        protected PenugasanKegiatanService $penugasanService
-    ) {}
+    private const HARI = [
+        'Sunday' => 'Minggu', 'Monday' => 'Senin', 'Tuesday' => 'Selasa', 'Wednesday' => 'Rabu',
+        'Thursday' => 'Kamis', 'Friday' => 'Jumat', 'Saturday' => 'Sabtu',
+    ];
+
+    public function __construct(protected GeolocationService $geoService) {}
 
     public function dashboard(Request $request): View
     {
-        $kegiatanList = $this->activitiesForToday($request->user());
-        foreach ($kegiatanList as $kegiatan) {
-            $kegiatan->execution_status = $this->penugasanService->executionStatus(
-                $kegiatan->waktu_mulai,
-                $kegiatan->waktu_selesai,
-                (bool) $kegiatan->today_attendance,
-                $kegiatan->execution_complete
-            );
-        }
+        $kegiatanList = $this->kegiatanHariIni($request->user());
 
         return view('ustadz.dashboard', compact('kegiatanList'));
     }
 
-    private function activitiesForToday(User $ustadz): Collection
+    /** Semua kegiatan, masing-masing dengan presensi ustadz hari ini (jika ada) di today_attendance. */
+    private function kegiatanHariIni(User $ustadz): Collection
     {
-        $now = CarbonImmutable::now(config('app.timezone'));
-        $manual = $this->penugasanService->assignedActivities($ustadz);
-        $jadwalList = $this->penugasanService->jadwalHariIni($ustadz, $now);
-        $scheduled = $jadwalList->map(fn (JadwalKegiatan $jadwal) => $this->penugasanService->aktivitasTerjadwal($jadwal, $now));
-
-        $manualSessions = $manual->isEmpty() ? collect() : $ustadz->presensiKegiatan()
+        $sesiHariIni = $ustadz->presensiKegiatan()
             ->withCount('presensiSantri')
-            ->where('slot_presensi', 0)
-            ->whereIn('kegiatan_pondok_id', $manual->pluck('id'))
-            ->whereBetween('tanggal', [
-                $manual->min('waktu_mulai')->toDateString(),
-                $manual->max('waktu_selesai')->toDateString(),
-            ])
-            ->latest('tanggal')
-            ->latest('id')
+            ->whereDate('tanggal', today())
             ->get()
-            ->groupBy('kegiatan_pondok_id');
+            ->keyBy('kegiatan_pondok_id');
 
-        $scheduledSessions = $jadwalList->isEmpty() ? collect() : $ustadz->presensiKegiatan()
-            ->withCount('presensiSantri')
-            ->whereIn('slot_presensi', $jadwalList->modelKeys())
-            ->where('tanggal', $now->toDateString())
-            ->get()
-            ->keyBy('slot_presensi');
-
-        foreach ($manual as $activity) {
-            $matching = $manualSessions->get($activity->id, collect())
-                ->filter(fn (PresensiKegiatan $session) => $this->inAssignmentDates($session, $activity));
-            $activity->today_attendance = $matching->first(
-                fn (PresensiKegiatan $session): bool => $session->presensi_santri_count > 0
-            ) ?? $matching->first();
-            $activity->execution_complete = $matching->contains(
-                fn (PresensiKegiatan $session): bool => $this->penugasanService->isExecutionComplete(
-                    true,
-                    $session->presensi_santri_count > 0
-                )
-            );
-        }
-        foreach ($scheduled as $activity) {
-            $activity->today_attendance = $scheduledSessions->get($activity->jadwal->id);
-            $activity->execution_complete = $this->penugasanService->isExecutionComplete(
-                (bool) $activity->today_attendance,
-                ($activity->today_attendance?->presensi_santri_count ?? 0) > 0
-            );
-        }
-
-        return $manual->toBase()->concat($scheduled)->values();
-    }
-
-    private function inAssignmentDates(PresensiKegiatan $session, KegiatanPondok $activity): bool
-    {
-        $sessionStart = CarbonImmutable::parse(
-            $session->tanggal->toDateString().' '.$session->jam_mulai,
-            config('app.timezone')
-        );
-
-        return $sessionStart->betweenIncluded($activity->waktu_mulai, $activity->waktu_selesai);
+        return KegiatanPondok::orderBy('id')->get()
+            ->each(fn (KegiatanPondok $kegiatan) => $kegiatan->today_attendance = $sesiHariIni->get($kegiatan->id));
     }
 
     public function kegiatan(Request $request, int $id): View
     {
-        $validated = $request->validate([
-            'jadwal' => ['nullable', 'integer', 'min:1'],
-            'penugasan' => ['nullable', 'integer', 'min:1'],
-        ]);
-        $slot = (int) ($validated['jadwal'] ?? 0);
-        $historyId = isset($validated['penugasan']) ? (int) $validated['penugasan'] : null;
-        $kegiatan = $this->activitiesForToday($request->user())->first(
-            fn (KegiatanPondok $activity) => $activity->id === $id
-                && ($activity->jadwal?->id ?? 0) === $slot
-                && (! $historyId || $activity->assignment_history_id === $historyId)
-        );
-
-        abort_if(! $kegiatan, 404);
-
-        $waktuMulai = $kegiatan->waktu_mulai;
-        $waktuSelesai = $kegiatan->waktu_selesai;
-        $now = CarbonImmutable::now(config('app.timezone'));
-        $isExpired = $now->gt($waktuSelesai);
-        $isBeforeStart = $now->lt($waktuMulai);
-        $assignmentLocked = $kegiatan->assignment_locked;
+        $kegiatan = $this->kegiatanHariIni($request->user())->firstWhere('id', $id) ?? abort(404);
         $todaySession = $kegiatan->today_attendance;
-        $isTerlaksana = $this->penugasanService->isExecutionComplete(
-            (bool) $todaySession,
-            ($todaySession?->presensi_santri_count ?? 0) > 0
-        );
-        $lockSantriAttendance = $isExpired && ! $isTerlaksana;
         $santriList = collect();
         $existingAttendance = [];
         if ($todaySession?->status === 'valid') {
             $todaySession->setRelation('kegiatanPondok', $kegiatan);
-            $todaySession->setRelation('jadwalKegiatan', $kegiatan->jadwal);
             $santriList = $todaySession->santriPeserta()->orderBy('nama')->get();
-            $existingAttendance = $todaySession->presensiSantri->pluck('status', 'santri_id')->all();
+            $existingAttendance = $todaySession->presensiSantri()->pluck('status', 'santri_id')->all();
         }
 
-        return view('ustadz.kegiatan.show', compact(
-            'kegiatan', 'todaySession', 'santriList', 'existingAttendance',
-            'waktuMulai', 'waktuSelesai', 'assignmentLocked', 'isTerlaksana',
-            'lockSantriAttendance', 'isExpired', 'isBeforeStart'
-        ));
+        return view('ustadz.kegiatan.show', compact('kegiatan', 'todaySession', 'santriList', 'existingAttendance'));
     }
 
     public function index(Request $request): View
     {
-        $sessions = PresensiKegiatan::with(['kegiatanPondok', 'jadwalKegiatan'])
+        $sessions = PresensiKegiatan::with('kegiatanPondok')
             ->where('ustadz_id', $request->user()->id)
             ->latest('tanggal')
             ->latest('jam_mulai')
@@ -162,68 +79,36 @@ class PresensiUstadzController extends Controller
 
     public function create(Request $request): View
     {
-        $kegiatanList = $this->activitiesForToday($request->user());
-        $lockedKegiatanList = $kegiatanList->filter(
-            fn (KegiatanPondok $kegiatan): bool => $kegiatan->assignment_locked && ! $kegiatan->today_attendance
-        );
-        $availableKegiatanList = $kegiatanList->reject(
-            fn (KegiatanPondok $kegiatan): bool => $kegiatan->assignment_locked || $kegiatan->today_attendance
-        );
+        $kegiatanList = $this->kegiatanHariIni($request->user());
 
-        return view('ustadz.presensi.create', compact('kegiatanList', 'availableKegiatanList', 'lockedKegiatanList'));
+        return view('ustadz.presensi.create', compact('kegiatanList'));
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $checkInTime = CarbonImmutable::now(config('app.timezone'));
+        $now = CarbonImmutable::now(config('app.timezone'));
+        $bypassGps = config('services.pesantren.bypass_gps') === true;
+        $lokasi = $bypassGps ? 'nullable' : 'required'; // mode testing: lokasi boleh kosong
         $validated = $request->validate([
-            'kegiatan_pondok_id' => ['required', 'regex:/^(?:[1-9][0-9]{0,17}|jadwal:[1-9][0-9]{0,17}:\d{4}-\d{2}-\d{2}|penugasan:[1-9][0-9]{0,17})$/D'],
-            'jam_selesai' => ['nullable', 'date_format:H:i'],
+            'kegiatan_pondok_id' => ['required', 'integer', 'exists:kegiatan_pondok,id'],
             'materi' => ['nullable', 'string'],
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'latitude' => [$lokasi, 'numeric', 'between:-90,90'],
+            'longitude' => [$lokasi, 'numeric', 'between:-180,180'],
             'foto_bukti' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         $ustadz = $request->user();
-        [$selection, $slotId, $date] = array_pad(explode(':', (string) $validated['kegiatan_pondok_id']), 3, null);
-        $isScheduled = $selection === 'jadwal';
-        $isHistorySelection = $selection === 'penugasan';
-        $selectionId = (int) (($isScheduled || $isHistorySelection) ? $slotId : $selection);
-        if ($isScheduled && $date !== $checkInTime->toDateString()) {
-            throw ValidationException::withMessages(['kegiatan_pondok_id' => 'Tanggal sesi sudah berubah. Pilih kembali jadwal hari ini.']);
-        }
-        if (! $isScheduled && ! $isHistorySelection) {
-            $request->validate(['kegiatan_pondok_id' => ['exists:kegiatan_pondok,id']]);
-        }
+        $kegiatan = KegiatanPondok::findOrFail($validated['kegiatan_pondok_id']);
+        $this->tolakJikaSudahPresensi($ustadz, $kegiatan, $now);
 
-        // Validate before saving a photo, then recheck under the user lock before writing attendance.
-        $kegiatan = $this->validateCheckIn($ustadz, $selectionId, $isScheduled, $isHistorySelection, $checkInTime);
-
-        if (config('services.pesantren.bypass_gps') === true) {
-            $distance = 0.0;
-            $status = 'valid';
-        } else {
-            $distance = $this->geoService->nearestDistance(
-                (float) $validated['latitude'],
-                (float) $validated['longitude']
-            );
-
+        $status = 'valid';
+        if (! $bypassGps) {
+            $distance = $this->geoService->nearestDistance((float) $validated['latitude'], (float) $validated['longitude']);
             $status = $this->geoService->determineStatus(
                 $distance,
                 (float) config('services.pesantren.radius', GeolocationService::DEFAULT_RADIUS_METERS)
             );
         }
-
-        $hari = [
-            'Sunday' => 'Minggu',
-            'Monday' => 'Senin',
-            'Tuesday' => 'Selasa',
-            'Wednesday' => 'Rabu',
-            'Thursday' => 'Kamis',
-            'Friday' => 'Jumat',
-            'Saturday' => 'Sabtu',
-        ][$checkInTime->format('l')];
 
         $fotoPath = Storage::disk('local')->putFile('presensi-kegiatan', $validated['foto_bukti']);
         if ($fotoPath === false) {
@@ -231,105 +116,48 @@ class PresensiUstadzController extends Controller
         }
 
         try {
-            $attendanceData = [
+            PresensiKegiatan::create([
                 'kegiatan_pondok_id' => $kegiatan->id,
-                'slot_presensi' => $kegiatan->jadwal?->id ?? 0,
+                'slot_presensi' => 0,
                 'ustadz_id' => $ustadz->id,
-                'tanggal' => $checkInTime->toDateString(),
-                'hari' => $hari,
-                'jam_mulai' => $checkInTime->format('H:i:s'),
-                'jam_selesai' => $validated['jam_selesai'] ?? null,
+                'tanggal' => $now->toDateString(),
+                'hari' => self::HARI[$now->format('l')],
+                'jam_mulai' => $now->format('H:i:s'),
                 'materi' => $validated['materi'] ?? null,
-                'latitude' => $validated['latitude'],
-                'longitude' => $validated['longitude'],
+                'latitude' => $validated['latitude'] ?? null,
+                'longitude' => $validated['longitude'] ?? null,
                 'foto_bukti' => $fotoPath,
                 'status' => $status,
-            ];
-            DB::transaction(function () use ($ustadz, $selectionId, $isScheduled, $isHistorySelection, $attendanceData): void {
-                User::query()->lockForUpdate()->findOrFail($ustadz->id);
-                $activity = $this->validateCheckIn(
-                    $ustadz,
-                    $selectionId,
-                    $isScheduled,
-                    $isHistorySelection,
-                    CarbonImmutable::now(config('app.timezone'))
-                );
-                if ($activity->id !== $attendanceData['kegiatan_pondok_id']) {
-                    throw ValidationException::withMessages(['kegiatan_pondok_id' => 'Jadwal berubah. Pilih kembali kegiatan untuk check-in.']);
-                }
-                PresensiKegiatan::create($attendanceData);
-            }, 3);
-        } catch (Throwable $exception) {
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Dua kiriman bersamaan: unique index (kegiatan, ustadz, tanggal, slot) menolak yang kedua.
             Storage::disk('local')->delete($fotoPath);
-            if ($exception instanceof UniqueConstraintViolationException) {
-                throw ValidationException::withMessages(['kegiatan_pondok_id' => 'Presensi sesi ini sudah tercatat.']);
-            }
-            throw $exception;
+            $this->tolakJikaSudahPresensi($ustadz, $kegiatan, $now);
         }
 
-        return redirect()->route('ustadz.kegiatan.show', $kegiatan->attendance_route_parameters)
+        return redirect()->route('ustadz.kegiatan.show', $kegiatan->id)
             ->with('success', $status === 'valid'
                 ? 'Presensi GPS valid. Absensi santri untuk kegiatan ini sudah terbuka.'
                 : 'Lokasi berada di luar radius pesantren. Presensi telah tercatat dan tidak dapat diulang untuk sesi ini.');
     }
 
-    private function validateCheckIn(
-        User $ustadz,
-        int $selectionId,
-        bool $isScheduled,
-        bool $isHistorySelection,
-        CarbonImmutable $now
-    ): KegiatanPondok
+    private function tolakJikaSudahPresensi(User $ustadz, KegiatanPondok $kegiatan, CarbonImmutable $now): void
     {
-        if ($isScheduled) {
-            $jadwal = JadwalKegiatan::with('kegiatanPondok')->where('ustadz_id', $ustadz->id)->find($selectionId);
-            abort_unless($jadwal, 403, 'Jadwal tidak ditugaskan kepada Anda.');
-            if (! $jadwal->berlangsungPada($now)) {
-                throw ValidationException::withMessages(['kegiatan_pondok_id' => 'Jadwal ini tidak berlangsung hari ini.']);
-            }
-            $kegiatan = $this->penugasanService->aktivitasTerjadwal($jadwal, $now);
-        } else {
-            $activities = $this->penugasanService->assignedActivities($ustadz);
-            $kegiatan = $isHistorySelection
-                ? $activities->first(fn (KegiatanPondok $activity) => $activity->assignment_history_id === $selectionId)
-                : $activities->firstWhere('id', $selectionId);
-            abort_unless($kegiatan, 403, 'Kegiatan tidak ditugaskan kepada Anda.');
-        }
-
-        if ($kegiatan->assignment_locked) {
-            $message = $now->lt($kegiatan->waktu_mulai)
-                ? 'Presensi belum dibuka. Jadwal mulai pada '.$kegiatan->waktu_mulai->format('d M Y, H:i').'.'
-                : 'Waktu aktif penugasan berakhir pada '.$kegiatan->waktu_selesai->format('d M Y, H:i').'.';
-
-            throw ValidationException::withMessages(['kegiatan_pondok_id' => $message]);
-        }
-
-        $existingCheckIns = $ustadz->presensiKegiatan()
+        $sesi = $ustadz->presensiKegiatan()
             ->where('kegiatan_pondok_id', $kegiatan->id)
-            ->where('slot_presensi', $kegiatan->jadwal?->id ?? 0)
-            ->whereBetween('tanggal', [$kegiatan->waktu_mulai->toDateString(), $kegiatan->waktu_selesai->toDateString()])
-            ->get();
-        $existingCheckIn = $existingCheckIns->first(function (PresensiKegiatan $session) use ($kegiatan): bool {
-            $sessionStart = CarbonImmutable::parse(
-                $session->tanggal->toDateString().' '.$session->jam_mulai,
-                config('app.timezone')
-            );
+            ->whereDate('tanggal', $now->toDateString())
+            ->first();
 
-            return $sessionStart->betweenIncluded($kegiatan->waktu_mulai, $kegiatan->waktu_selesai);
-        });
-
-        if ($existingCheckIn) {
+        if ($sesi) {
             throw ValidationException::withMessages([
-                'kegiatan_pondok_id' => 'Presensi kegiatan ini sudah tercatat selama jadwal aktif pada pukul '.$existingCheckIn->jam_mulai.'. Check-in ulang tidak diperbolehkan.',
+                'kegiatan_pondok_id' => "Anda sudah presensi {$kegiatan->nama_kegiatan} hari ini pukul ".substr($sesi->jam_mulai, 0, 5).'. Presensi hanya sekali per sesi setiap hari.',
             ]);
         }
-
-        return $kegiatan;
     }
 
     public function show(Request $request, int $id): View
     {
-        $session = PresensiKegiatan::with(['kegiatanPondok', 'jadwalKegiatan', 'presensiSantri.santri'])->findOrFail($id);
+        $session = PresensiKegiatan::with(['kegiatanPondok', 'presensiSantri.santri'])->findOrFail($id);
 
         /** @var User $user */
         $user = $request->user();

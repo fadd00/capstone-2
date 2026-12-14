@@ -94,7 +94,6 @@ class F01_PlanAlignmentVerificationTest extends TestCase
             'users',
             'santri',
             'kegiatan_pondok',
-            'ustadz_kegiatan',
             'ustadz_santri',
             'presensi_kegiatan',
             'presensi_santri',

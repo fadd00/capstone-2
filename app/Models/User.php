@@ -60,18 +60,6 @@ class User extends Authenticatable
         return $this->santriAsWali();
     }
 
-    // Relasi Ustadz -> Kegiatan Pondok (Many-to-Many)
-    public function kegiatanPondok()
-    {
-        return $this->belongsToMany(KegiatanPondok::class, 'ustadz_kegiatan', 'user_id', 'kegiatan_pondok_id')
-            ->withPivot('id', 'created_at', 'waktu_mulai', 'waktu_selesai');
-    }
-
-    public function riwayatPenugasanKegiatan()
-    {
-        return $this->hasMany(RiwayatPenugasanKegiatan::class, 'ustadz_id');
-    }
-
     // Relasi Ustadz -> Santri Binaan (Many-to-Many)
     public function santriBinaan()
     {

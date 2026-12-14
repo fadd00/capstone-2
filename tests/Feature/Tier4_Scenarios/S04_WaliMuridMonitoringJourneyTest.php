@@ -7,7 +7,6 @@ use App\Models\Murojaah;
 use App\Models\PresensiKegiatan;
 use App\Models\PresensiSantri;
 use App\Models\Santri;
-use App\Models\SetoranHafalan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
@@ -45,30 +44,10 @@ class S04_WaliMuridMonitoringJourneyTest extends TestCase
         $ustadz->santriBinaan()->attach($santri->id);
 
         // Seed Setoran Ziyadah
-        SetoranHafalan::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => now()->toDateString(),
-            'juz' => 30,
-            'surat' => 'An-Nazi’at',
-            'ayat' => '1-46',
-            'nilai' => 93.00,
-            'status_selesai' => 1,
-            'catatan' => 'Makharijul huruf sangat bagus.',
-        ]);
+        $this->createSetoran($ustadz, $santri, ['tanggal' => now()->toDateString(), 'juz' => 30, 'surat' => 'An-Nazi’at', 'ayat' => '1-46', 'catatan' => 'Makharijul huruf sangat bagus.']);
 
         // Seed Murojaah
-        Murojaah::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => now()->toDateString(),
-            'juz' => 30,
-            'surat' => 'An-Naba',
-            'ayat' => '1-40',
-            'nilai' => 95.00,
-            'status_selesai' => 1,
-            'catatan' => 'Murojaah lancar tanpa kesalahan.',
-        ]);
+        $this->createMurojaah($ustadz, $santri, ['tanggal' => now()->toDateString(), 'jumlah_juz' => 2]);
 
         // Seed Activity & Presensi
         $kegiatan = KegiatanPondok::create([
@@ -103,7 +82,7 @@ class S04_WaliMuridMonitoringJourneyTest extends TestCase
         $weeklyResponse->assertStatus(200);
         $weeklyResponse->assertViewIs('wali.laporan-mingguan');
         $weeklyResponse->assertSee('An-Nazi’at');
-        $weeklyResponse->assertSee('93');
+        $weeklyResponse->assertSee('Ziyadah');
 
         // Step 3: Parent checks Riwayat Kehadiran
         $attendanceResponse = $this->actingAs($wali)->get(route('wali-murid.riwayat-kegiatan.index'));

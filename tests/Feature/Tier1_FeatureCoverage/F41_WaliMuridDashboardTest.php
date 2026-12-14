@@ -4,7 +4,6 @@ namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\Murojaah;
 use App\Models\Santri;
-use App\Models\SetoranHafalan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
@@ -47,16 +46,7 @@ class F41_WaliMuridDashboardTest extends TestCase
             'wali_murid_id' => $wali->id,
         ]);
 
-        SetoranHafalan::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-11-12',
-            'juz' => 30,
-            'surat' => 'An-Naba',
-            'ayat' => '1-40',
-            'nilai' => 95.00,
-            'status_selesai' => 1,
-        ]);
+        $this->createSetoran($ustadz, $santri, ['tanggal' => '2026-11-12', 'juz' => 30, 'surat' => 'An-Naba', 'ayat' => '1-40']);
 
         $response = $this->actingAs($wali)->get(route('wali-murid.dashboard'));
 

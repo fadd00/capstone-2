@@ -5,31 +5,20 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/** Murojaah harian mandiri santri: tanggal + jumlah juz. */
 class Murojaah extends Model
 {
     use HasFactory;
 
     protected $table = 'murojaah';
 
-    protected $fillable = [
-        'santri_id',
-        'ustadz_id',
-        'tanggal',
-        'juz',
-        'surat',
-        'ayat',
-        'nilai',
-        'status_selesai',
-        'catatan',
-    ];
+    protected $fillable = ['santri_id', 'ustadz_id', 'tanggal', 'jumlah_juz'];
 
     protected function casts(): array
     {
         return [
             'tanggal' => 'date:Y-m-d',
-            'juz' => 'integer',
-            'nilai' => 'decimal:2',
-            'status_selesai' => 'boolean',
+            'jumlah_juz' => 'integer',
         ];
     }
 

@@ -4,7 +4,6 @@ namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\Murojaah;
 use App\Models\Santri;
-use App\Models\SetoranHafalan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
@@ -31,16 +30,7 @@ class F40_LaporanSetoranMurojaahTest extends TestCase
         $ustadz = $this->createUstadz();
         $santri = Santri::create(['nama' => 'Santri Tahfidz', 'nis' => '2026080', 'tingkatan' => 'tsanawiyah']);
 
-        SetoranHafalan::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-11-12',
-            'juz' => 30,
-            'surat' => 'An-Naba',
-            'ayat' => '1-40',
-            'nilai' => 95.00,
-            'status_selesai' => 1,
-        ]);
+        $this->createSetoran($ustadz, $santri, ['tanggal' => '2026-11-12', 'juz' => 30, 'surat' => 'An-Naba', 'ayat' => '1-40']);
 
         $response = $this->actingAs($admin)->get(route('admin.laporan.hafalan'));
 
@@ -59,26 +49,8 @@ class F40_LaporanSetoranMurojaahTest extends TestCase
         $santri1 = Santri::create(['nama' => 'Santri Target', 'nis' => '2026081', 'tingkatan' => 'tsanawiyah']);
         $santri2 = Santri::create(['nama' => 'Santri Lain', 'nis' => '2026082', 'tingkatan' => 'aliyah']);
 
-        SetoranHafalan::create([
-            'santri_id' => $santri1->id,
-            'ustadz_id' => $ustadz1->id,
-            'tanggal' => '2026-11-12',
-            'juz' => 30,
-            'surat' => 'An-Nazi\'at',
-            'ayat' => '1-46',
-            'nilai' => 90.00,
-            'status_selesai' => 1,
-        ]);
-        SetoranHafalan::create([
-            'santri_id' => $santri2->id,
-            'ustadz_id' => $ustadz2->id,
-            'tanggal' => '2026-11-12',
-            'juz' => 1,
-            'surat' => 'Al-Baqarah',
-            'ayat' => '1-20',
-            'nilai' => 88.00,
-            'status_selesai' => 1,
-        ]);
+        $this->createSetoran($ustadz1, $santri1, ['tanggal' => '2026-11-12', 'juz' => 30, 'surat' => 'An-Nazi\'at', 'ayat' => '1-46']);
+        $this->createSetoran($ustadz2, $santri2, ['tanggal' => '2026-11-12', 'juz' => 1, 'surat' => 'Al-Baqarah', 'ayat' => '1-20']);
 
         $response = $this->actingAs($admin)->get(route('admin.laporan.hafalan', [
             'nis' => '081',
@@ -98,34 +70,16 @@ class F40_LaporanSetoranMurojaahTest extends TestCase
         $ustadz = $this->createUstadz();
         $santri = Santri::create(['nama' => 'Santri Murojaah', 'nis' => '2026083', 'tingkatan' => 'tsanawiyah']);
 
-        Murojaah::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-11-05',
-            'juz' => 29,
-            'surat' => 'Al-Mulk',
-            'ayat' => '1-30',
-            'nilai' => 96.00,
-            'status_selesai' => 1,
-        ]);
-        Murojaah::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-10-10',
-            'juz' => 28,
-            'surat' => 'Al-Mujadilah',
-            'ayat' => '1-22',
-            'nilai' => 91.00,
-            'status_selesai' => 1,
-        ]);
+        $this->createMurojaah($ustadz, $santri, ['tanggal' => '2026-11-05', 'jumlah_juz' => 7]);
+        $this->createMurojaah($ustadz, $santri, ['tanggal' => '2026-10-10', 'jumlah_juz' => 9]);
 
         $response = $this->actingAs($admin)->get(route('admin.laporan.murojaah', [
             'bulan' => '2026-11',
         ]));
 
         $response->assertOk();
-        $response->assertSee('Al-Mulk');
-        $response->assertDontSee('Al-Mujadilah');
+        $response->assertSee('7 juz');
+        $response->assertDontSee('9 juz');
     }
 
     public function test_admin_can_export_laporan_hafalan_to_pdf_and_excel(): void

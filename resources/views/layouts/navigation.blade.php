@@ -12,15 +12,13 @@
                 ['label' => 'Data Ustadz', 'route' => 'admin.ustadz.index', 'active' => request()->routeIs('admin.ustadz.*')],
                 ['label' => 'Data Wali Murid', 'route' => 'admin.wali-murid.index', 'active' => request()->routeIs('admin.wali-murid.*')],
                 ['label' => 'Kegiatan Pondok', 'route' => 'admin.kegiatan.index', 'active' => request()->routeIs('admin.kegiatan.*')],
-                ['label' => 'Penugasan Kegiatan', 'route' => 'admin.penugasan-kegiatan.index', 'active' => request()->routeIs('admin.penugasan-kegiatan.*')],
                 ['label' => 'Santri Binaan', 'route' => 'admin.santri-binaan.index', 'active' => request()->routeIs('admin.santri-binaan.*')],
             ]],
             ['title' => 'Laporan', 'items' => [
                 ['label' => 'Presensi Ustadz', 'route' => 'admin.laporan.presensi-ustadz', 'active' => request()->routeIs('admin.laporan.presensi-ustadz')],
                 ['label' => 'Presensi Santri', 'route' => 'admin.laporan.presensi-santri', 'active' => request()->routeIs('admin.laporan.presensi-santri')],
-                ['label' => 'Laporan Ziyadah', 'route' => 'admin.laporan.hafalan', 'active' => request()->routeIs('admin.laporan.hafalan')],
-                ['label' => 'Laporan Murojaah', 'route' => 'admin.laporan.murojaah', 'active' => request()->routeIs('admin.laporan.murojaah')],
-                ['label' => 'Log Penugasan', 'route' => 'admin.log-penugasan.index', 'active' => request()->routeIs('admin.log-penugasan.*')],
+                ['label' => 'Laporan Setoran Hafalan', 'route' => 'admin.laporan.hafalan', 'active' => request()->routeIs('admin.laporan.hafalan')],
+                ['label' => 'Laporan Murojaah Mandiri', 'route' => 'admin.laporan.murojaah', 'active' => request()->routeIs('admin.laporan.murojaah')],
             ]],
             ['title' => 'Pengaturan', 'items' => [
                 ['label' => 'Akun Admin', 'route' => 'admin.akun.index', 'active' => request()->routeIs('admin.akun.*')],
@@ -32,12 +30,12 @@
                 ['label' => 'Dashboard', 'route' => 'ustadz.dashboard', 'active' => request()->routeIs('ustadz.dashboard')],
             ]],
             ['title' => 'Presensi', 'items' => [
-                ['label' => 'Presensi Ustadz', 'route' => 'ustadz.presensi-kegiatan.create', 'active' => request()->routeIs('ustadz.presensi-kegiatan.create')],
+                ['label' => 'Presensi Tahfidz', 'route' => 'ustadz.presensi-kegiatan.create', 'active' => request()->routeIs('ustadz.presensi-kegiatan.create')],
                 ['label' => 'Riwayat & Presensi Santri', 'route' => 'ustadz.presensi-kegiatan.index', 'active' => request()->routeIs('ustadz.presensi-kegiatan.index', 'ustadz.presensi-kegiatan.show', 'ustadz.presensi-santri.*')],
             ]],
             ['title' => 'Tahfidz', 'items' => [
-                ['label' => 'Setoran Hafalan (Ziyadah)', 'route' => 'ustadz.setoran-hafalan.index', 'active' => request()->routeIs('ustadz.setoran-hafalan.*')],
-                ['label' => 'Murojaah Hafalan', 'route' => 'ustadz.murojaah.index', 'active' => request()->routeIs('ustadz.murojaah.*')],
+                ['label' => 'Setoran Hafalan', 'route' => 'ustadz.setoran-hafalan.index', 'active' => request()->routeIs('ustadz.setoran-hafalan.*')],
+                ['label' => 'Murojaah Harian Mandiri', 'route' => 'ustadz.murojaah.index', 'active' => request()->routeIs('ustadz.murojaah.*')],
             ]],
         ];
     } elseif ($user?->hasRole('wali_murid')) {

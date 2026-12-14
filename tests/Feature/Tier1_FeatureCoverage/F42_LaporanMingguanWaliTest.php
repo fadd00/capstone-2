@@ -4,7 +4,6 @@ namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\Murojaah;
 use App\Models\Santri;
-use App\Models\SetoranHafalan;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CreatesTestUsers;
@@ -66,34 +65,15 @@ class F42_LaporanMingguanWaliTest extends TestCase
             'wali_murid_id' => $wali->id,
         ]);
 
-        SetoranHafalan::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-11-10', // Tuesday
-            'juz' => 30,
-            'surat' => 'An-Naba',
-            'ayat' => '1-40',
-            'nilai' => 94.00,
-            'status_selesai' => 1,
-            'catatan' => 'Sangat lancar dan fasih',
-        ]);
+        $this->createSetoran($ustadz, $santri, ['tanggal' => '2026-11-10', 'juz' => 30, 'surat' => 'An-Naba', 'ayat' => '1-40', 'catatan' => 'Sangat lancar dan fasih']);
 
-        Murojaah::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-11-11', // Wednesday
-            'juz' => 29,
-            'surat' => 'Al-Mulk',
-            'ayat' => '1-30',
-            'nilai' => 92.00,
-            'status_selesai' => 1,
-        ]);
+        $this->createMurojaah($ustadz, $santri, ['tanggal' => '2026-11-11', 'jumlah_juz' => 4]);
 
         $response = $this->actingAs($wali)->get(route('wali-murid.laporan-mingguan.index'));
 
         $response->assertOk();
         $response->assertSee('An-Naba');
-        $response->assertSee('Al-Mulk');
+        $response->assertSee('4 juz');
         $response->assertSee('Ustadz Ahmad Faqih');
         $response->assertSee('Sangat lancar dan fasih');
     }
@@ -117,26 +97,8 @@ class F42_LaporanMingguanWaliTest extends TestCase
             'wali_murid_id' => $wali2->id,
         ]);
 
-        SetoranHafalan::create([
-            'santri_id' => $santri1->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-11-10',
-            'juz' => 30,
-            'surat' => 'Surat_Anak_Sendiri',
-            'ayat' => '1-10',
-            'nilai' => 90,
-            'status_selesai' => 1,
-        ]);
-        SetoranHafalan::create([
-            'santri_id' => $santri2->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-11-10',
-            'juz' => 30,
-            'surat' => 'Surat_Anak_Lain_Rahasia',
-            'ayat' => '1-10',
-            'nilai' => 90,
-            'status_selesai' => 1,
-        ]);
+        $this->createSetoran($ustadz, $santri1, ['tanggal' => '2026-11-10', 'juz' => 30, 'surat' => 'Surat_Anak_Sendiri', 'ayat' => '1-10']);
+        $this->createSetoran($ustadz, $santri2, ['tanggal' => '2026-11-10', 'juz' => 30, 'surat' => 'Surat_Anak_Lain_Rahasia', 'ayat' => '1-10']);
 
         $response = $this->actingAs($wali1)->get(route('wali-murid.laporan-mingguan.index'));
 
@@ -157,28 +119,10 @@ class F42_LaporanMingguanWaliTest extends TestCase
         ]);
 
         // Week 1 record
-        SetoranHafalan::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-11-03',
-            'juz' => 30,
-            'surat' => 'Surat_Pekan_Lalu',
-            'ayat' => '1-10',
-            'nilai' => 90,
-            'status_selesai' => 1,
-        ]);
+        $this->createSetoran($ustadz, $santri, ['tanggal' => '2026-11-03', 'juz' => 30, 'surat' => 'Surat_Pekan_Lalu', 'ayat' => '1-10']);
 
         // Week 2 record
-        SetoranHafalan::create([
-            'santri_id' => $santri->id,
-            'ustadz_id' => $ustadz->id,
-            'tanggal' => '2026-11-12',
-            'juz' => 30,
-            'surat' => 'Surat_Pekan_Ini',
-            'ayat' => '1-10',
-            'nilai' => 95,
-            'status_selesai' => 1,
-        ]);
+        $this->createSetoran($ustadz, $santri, ['tanggal' => '2026-11-12', 'juz' => 30, 'surat' => 'Surat_Pekan_Ini', 'ayat' => '1-10']);
 
         $response = $this->actingAs($wali)->get(route('wali-murid.laporan-mingguan.index', [
             'tanggal_mulai' => '2026-11-09',

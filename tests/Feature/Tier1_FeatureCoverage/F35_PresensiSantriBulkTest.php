@@ -34,7 +34,6 @@ class F35_PresensiSantriBulkTest extends TestCase
             'tingkatan' => 'tsanawiyah',
             'kelas' => '7',
         ]);
-        $ustadz->kegiatanPondok()->attach($kegiatan->id);
 
         return PresensiKegiatan::create([
             'kegiatan_pondok_id' => $kegiatan->id,
@@ -66,6 +65,7 @@ class F35_PresensiSantriBulkTest extends TestCase
         $santri1 = Santri::create(['nama' => 'Santri Satu', 'nis' => '2026040', 'tingkatan' => 'tsanawiyah', 'kelas' => '7']);
         $santri2 = Santri::create(['nama' => 'Santri Dua', 'nis' => '2026041', 'tingkatan' => 'tsanawiyah', 'kelas' => '7']);
         $santri3 = Santri::create(['nama' => 'Santri Tiga', 'nis' => '2026042', 'tingkatan' => 'tsanawiyah', 'kelas' => '7']);
+        $ustadz->santriBinaan()->attach([$santri1->id, $santri2->id, $santri3->id]);
 
         $payload = [
             'presensi' => [
@@ -131,6 +131,7 @@ class F35_PresensiSantriBulkTest extends TestCase
         $session = $this->createSession($ustadz);
 
         $santri = Santri::create(['nama' => 'Santri Update', 'nis' => '2026043', 'tingkatan' => 'tsanawiyah', 'kelas' => '7']);
+        $ustadz->santriBinaan()->attach($santri->id);
 
         // First submission: 'alpha'
         PresensiSantri::create([

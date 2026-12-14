@@ -58,7 +58,7 @@ class SantriKelasDanImportTest extends TestCase
         $post(['tingkatan' => 'mahasiswa', 'kelas' => '7'])->assertSessionHasNoErrors();
         $post(['tingkatan' => 'aliyah', 'kelas' => '11'])->assertSessionHasNoErrors();
 
-        $this->assertSame([null, '11'], KegiatanPondok::orderBy('id')->pluck('kelas')->all());
+        $this->assertSame(['11', null], KegiatanPondok::orderByDesc('id')->limit(2)->pluck('kelas')->all());
     }
 
     public function test_import_santri_menyimpan_semua_baris_valid(): void

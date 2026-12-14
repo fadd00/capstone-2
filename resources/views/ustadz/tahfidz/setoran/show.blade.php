@@ -1,8 +1,8 @@
-<x-app-layout title="Detail Setoran Hafalan Baru">
+<x-app-layout title="Detail Setoran Hafalan">
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Detail Setoran Hafalan Baru') }}
+                {{ __('Detail Setoran Hafalan') }}
             </h1>
             <a href="{{ route('ustadz.setoran-hafalan.index') }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2 text-center text-sm font-medium text-gray-700 shadow-xs hover:bg-gray-50 sm:w-auto">
                 Kembali
@@ -40,12 +40,12 @@
                         <dd class="font-bold text-lg text-emerald-700">{{ $setoran->nilai ?? '-' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-gray-500 text-xs">Status</dt>
-                        <dd>
-                            <span class="px-2 py-1 inline-block rounded-full text-xs font-semibold {{ $setoran->status_selesai ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
-                                {{ $setoran->status_selesai ? 'Selesai Target' : 'Belum Selesai' }}
-                            </span>
-                        </dd>
+                        <dt class="text-gray-500 text-xs">Jenis</dt>
+                        <dd class="font-medium text-gray-900">{{ $setoran->jenis_label }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500 text-xs">Sesi Tahfidz</dt>
+                        <dd class="font-medium text-gray-900">{{ $setoran->presensiKegiatan?->kegiatanPondok?->nama_kegiatan ?? '-' }}</dd>
                     </div>
                 </dl>
 

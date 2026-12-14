@@ -88,7 +88,7 @@ class ModernWebAndPpdbRemovalTest extends TestCase
         $ustadzCreate = $this->actingAs($ustadz)->get(route('ustadz.presensi-kegiatan.create'));
         $ustadzCreate->assertOk();
         $ustadzCreate->assertSee('data-geo-trigger', false);
-        $ustadzCreate->assertSee('type="time"', false);
+        $ustadzCreate->assertDontSee('type="time"', false);
         $ustadzCreate->assertDontSee('onclick=');
         $ustadzCreate->assertDontSee('alert(');
 

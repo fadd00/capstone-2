@@ -84,8 +84,8 @@ class LaporanController extends Controller
         $title = match ($laporan) {
             'presensi-ustadz' => 'Laporan Presensi Ustadz Global',
             'presensi-santri' => 'Laporan Presensi Santri Global',
-            'hafalan' => 'Laporan Setoran Hafalan Baru (Ziyadah)',
-            'murojaah' => 'Laporan Murojaah Hafalan',
+            'hafalan' => 'Laporan Setoran Hafalan (Ziyadah & Murojaah Sabaqi)',
+            'murojaah' => 'Laporan Murojaah Harian Mandiri',
             default => 'Laporan Akademik Pesantren',
         };
 
@@ -113,12 +113,13 @@ class LaporanController extends Controller
             'tingkatan' => ['nullable', 'in:tsanawiyah,aliyah,takhassus,mahasiswa'],
             'laporan' => ['nullable', 'in:presensi-ustadz,presensi-santri,hafalan,murojaah'],
             'format' => ['nullable', 'in:pdf,excel'],
+            'jenis' => ['nullable', 'in:ziyadah,murojaah_sabaqi'],
         ]);
     }
 
     protected function getPresensiUstadzQuery(Request $request)
     {
-        $query = PresensiKegiatan::with(['ustadz', 'kegiatanPondok', 'jadwalKegiatan'])->latest('tanggal')->latest('id');
+        $query = PresensiKegiatan::with(['ustadz', 'kegiatanPondok'])->latest('tanggal')->latest('id');
         $this->applyDateRange($query, 'tanggal', $request);
 
         if ($request->filled('ustadz_id')) {
@@ -136,7 +137,7 @@ class LaporanController extends Controller
 
     protected function getPresensiSantriQuery(Request $request)
     {
-        $query = PresensiSantri::with(['santri', 'presensiKegiatan.kegiatanPondok', 'presensiKegiatan.jadwalKegiatan', 'presensiKegiatan.ustadz'])
+        $query = PresensiSantri::with(['santri', 'presensiKegiatan.kegiatanPondok', 'presensiKegiatan.ustadz'])
             ->orderByDesc(PresensiKegiatan::query()
                 ->select('tanggal')
                 ->whereColumn('presensi_kegiatan.id', 'presensi_santri.presensi_kegiatan_id')
@@ -173,8 +174,9 @@ class LaporanController extends Controller
 
     protected function getHafalanQuery(Request $request)
     {
-        $query = SetoranHafalan::with(['santri', 'ustadz'])->latest('tanggal')->latest('id');
+        $query = SetoranHafalan::with(['santri', 'ustadz', 'presensiKegiatan.kegiatanPondok'])->latest('tanggal')->latest('id');
         $this->applyDateRange($query, 'tanggal', $request);
+        $query->when($request->filled('jenis'), fn ($q) => $q->where('jenis', $request->jenis));
 
         $this->applySantriFilter($query, $request);
         if ($request->filled('ustadz_id')) {
