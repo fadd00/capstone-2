@@ -153,7 +153,7 @@ class F41_WaliMuridDashboardTest extends TestCase
         $response->assertSee('id="user-account-menu"', false);
         $response->assertSee('Perkembangan Harian (Hari Ini)');
         $response->assertSee('Laporan Mingguan Tahfidz');
-        $response->assertSee('Riwayat Kehadiran Santri');
+        $response->assertSee('Riwayat Kehadiran Anak');
         $response->assertSee(route('wali-murid.laporan-mingguan.index'), false);
         $response->assertSee(route('wali-murid.riwayat-kegiatan.index'), false);
     }
@@ -244,10 +244,10 @@ class F41_WaliMuridDashboardTest extends TestCase
         $defaultView = $this->actingAs($wali)->get(route('wali-murid.dashboard'));
         $defaultView->assertOk();
         $defaultView->assertSeeInOrder([
-            'Pilih Santri:',
-            'Ringkasan Perkembangan Santri',
+            'Pilih Anak:',
+            'Ringkasan Perkembangan Anak',
             'Laporan Mingguan Tahfidz',
-            'Riwayat Kehadiran Santri',
+            'Riwayat Kehadiran Anak',
             'Perkembangan Harian (Hari Ini)',
         ]);
         $defaultView->assertDontSee('Semua Anak');

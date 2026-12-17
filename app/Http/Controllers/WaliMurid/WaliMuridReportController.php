@@ -103,7 +103,7 @@ class WaliMuridReportController extends Controller
         if ($request->filled('santri_id')) {
             $santriId = (int) $request->santri_id;
             if (! in_array($santriId, $mySantriIds, true)) {
-                abort(403, 'Anda hanya dapat melihat data santri yang terhubung dengan akun wali murid Anda.');
+                abort(403, 'Anda hanya dapat melihat data anak yang terhubung dengan akun wali murid Anda.');
             }
 
             return [$children, [$santriId], $children->firstWhere('id', $santriId)];

@@ -8,15 +8,15 @@
     };
 @endphp
 
-<x-app-layout title="Riwayat Kehadiran Santri">
+<x-app-layout title="Riwayat Kehadiran Anak">
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h1 class="font-semibold text-xl text-gray-800 leading-tight">
-                    {{ __('Riwayat Kehadiran Santri') }}
+                    {{ __('Riwayat Kehadiran Anak') }}
                 </h1>
                 <p class="text-sm text-gray-600 mt-0.5">
-                    Catatan kehadiran kegiatan harian santri bersama ustadz pengampu.
+                    Catatan kehadiran kegiatan harian anak bersama ustadz pengampu.
                 </p>
             </div>
             <a href="{{ route('wali-murid.dashboard', $selectedChild ? ['santri_id' => $selectedChild->id] : []) }}"
@@ -29,8 +29,8 @@
     <div class="py-8">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
             @if ($children->isNotEmpty())
-                <section aria-label="Pilih santri" class="dashboard-panel bg-white border border-gray-200 rounded-lg p-5">
-                    <p class="text-sm font-semibold text-gray-900 mb-3">Santri:</p>
+                <section aria-label="Pilih anak" class="dashboard-panel bg-white border border-gray-200 rounded-lg p-5">
+                    <p class="text-sm font-semibold text-gray-900 mb-3">Anak:</p>
                     <div class="flex flex-wrap items-center gap-2.5">
                         @if ($selectedChild)
                             <span aria-current="page"
@@ -41,7 +41,7 @@
                             @if ($children->count() > 1)
                                 <a href="{{ route('wali-murid.dashboard') }}"
                                    class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-blue-200/90 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800 shadow-2xs transition-all duration-150 hover:border-blue-600 hover:bg-blue-600 hover:text-white">
-                                    Ganti Santri
+                                    Ganti Anak
                                 </a>
                             @endif
                         @else
@@ -107,11 +107,11 @@
                 <div class="responsive-table-wrapper" tabindex="0" role="region" aria-labelledby="wali-kehadiran-caption">
                     <h2 id="wali-kehadiran-caption" class="sr-only">Catatan Kehadiran Kegiatan Pondok</h2>
                     <table class="responsive-table min-w-full divide-y divide-gray-200 text-left text-sm text-gray-600">
-                        <caption class="sr-only">Catatan kehadiran kegiatan pondok santri</caption>
+                        <caption class="sr-only">Catatan kehadiran kegiatan pondok anak</caption>
                         <thead class="bg-gray-50 text-gray-700 uppercase font-semibold text-xs">
                             <tr>
                                 <th scope="col" class="px-4 py-3">Tanggal &amp; Waktu</th>
-                                <th scope="col" class="px-4 py-3">Santri</th>
+                                <th scope="col" class="px-4 py-3">Anak</th>
                                 <th scope="col" class="px-4 py-3">Kegiatan Pondok</th>
                                 <th scope="col" class="px-4 py-3">Ustadz Pengampu</th>
                                 <th scope="col" class="px-4 py-3">Status Kehadiran</th>
@@ -124,7 +124,7 @@
                                         {{ $presensi->presensiKegiatan?->tanggal ? \Carbon\Carbon::parse($presensi->presensiKegiatan->tanggal)->format('d/m/Y') : '-' }}
                                         <span class="text-gray-500 text-xs ms-1">({{ $presensi->presensiKegiatan?->jam_mulai ?? '-' }})</span>
                                     </td>
-                                    <td data-label="Santri" class="px-4 py-3 font-semibold text-gray-900">
+                                    <td data-label="Anak" class="px-4 py-3 font-semibold text-gray-900">
                                         <span class="block">{{ $presensi->santri->nama ?? '-' }}</span>
                                         <span class="mt-1 inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-blue-800">NIS: {{ $presensi->santri?->nis ?? '-' }}</span>
                                     </td>
@@ -143,7 +143,7 @@
                             @empty
                                 <tr>
                                     <td colspan="5" class="px-4 py-6 text-center text-gray-500">
-                                        Tidak ada riwayat kehadiran santri.
+                                        Tidak ada riwayat kehadiran anak.
                                     </td>
                                 </tr>
                             @endforelse

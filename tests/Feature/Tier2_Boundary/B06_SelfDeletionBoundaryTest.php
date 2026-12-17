@@ -113,27 +113,21 @@ class B06_SelfDeletionBoundaryTest extends TestCase
     }
 
     /**
-     * 6. Admin terakhir tidak bisa menghapus akunnya sendiri lewat halaman profil.
+     * 6. Penghapusan akun mandiri lewat halaman profil sudah dinonaktifkan untuk semua peran.
      */
-    public function test_last_admin_cannot_delete_own_account_via_profile(): void
+    public function test_users_cannot_delete_own_account_via_profile(): void
     {
         $admin = $this->createAdmin();
 
-        $this->actingAs($admin)->delete(route('profile.destroy'), ['password' => 'password123'])
-            ->assertSessionHasErrorsIn('userDeletion', ['password' => 'Tidak dapat menghapus satu-satunya administrator.']);
+        $this->actingAs($admin)->delete('/profile', ['password' => 'password123'])
+            ->assertStatus(405);
 
         $this->assertNotNull($admin->fresh());
         $this->assertAuthenticatedAs($admin);
-
-        // Dengan admin lain, penghapusan lewat profil tetap diizinkan.
-        $this->createAdmin();
-        $this->actingAs($admin)->delete(route('profile.destroy'), ['password' => 'password123'])
-            ->assertSessionHasNoErrors();
-        $this->assertNull($admin->fresh());
     }
 
     /**
-     * 7. Ustadz yang punya riwayat tidak bisa dihapus (profil maupun admin),
+     * 7. Ustadz yang punya riwayat tidak bisa dihapus,
      *    karena foreign key cascade akan ikut menghapus data santri.
      */
     public function test_ustadz_with_history_cannot_be_deleted_and_history_is_kept(): void
@@ -143,8 +137,8 @@ class B06_SelfDeletionBoundaryTest extends TestCase
         $santri = Santri::create(['nama' => 'Santri Riwayat', 'nis' => '2026901', 'tingkatan' => 'tsanawiyah']);
         $this->createSetoran($ustadz, $santri, ['tanggal' => '2026-11-20']);
 
-        $this->actingAs($ustadz)->delete(route('profile.destroy'), ['password' => 'password123'])
-            ->assertSessionHasErrorsIn('userDeletion', ['password']);
+        $this->actingAs($ustadz)->delete('/profile', ['password' => 'password123'])
+            ->assertStatus(405);
 
         $this->actingAs($admin)->delete(route('admin.ustadz.destroy', $ustadz->id))
             ->assertRedirect(route('admin.ustadz.index'))

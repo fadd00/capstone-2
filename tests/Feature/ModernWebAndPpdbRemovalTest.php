@@ -96,7 +96,7 @@ class ModernWebAndPpdbRemovalTest extends TestCase
         $waliDash->assertOk();
         $waliDash->assertSee('<h1', false);
         $waliDash->assertSee('Laporan Mingguan Tahfidz');
-        $waliDash->assertSee('Riwayat Kehadiran Santri');
+        $waliDash->assertSee('Riwayat Kehadiran Anak');
     }
 
     public function test_logout_sets_clear_site_data_header(): void

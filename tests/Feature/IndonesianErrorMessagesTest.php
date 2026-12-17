@@ -106,6 +106,6 @@ class IndonesianErrorMessagesTest extends TestCase
 
         $response = $this->actingAs($wali1)->get(route('wali-murid.dashboard', ['santri_id' => $santriLain->id]));
         $response->assertForbidden();
-        $response->assertSee('Anda hanya dapat melihat data santri yang terhubung dengan akun wali murid Anda.');
+        $response->assertSee('Anda hanya dapat melihat data anak yang terhubung dengan akun wali murid Anda.');
     }
 }

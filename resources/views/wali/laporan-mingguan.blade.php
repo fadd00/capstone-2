@@ -19,8 +19,8 @@
     <div class="py-8">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
             @if ($children->isNotEmpty())
-                <section aria-label="Pilih santri" class="dashboard-panel bg-white border border-gray-200 rounded-lg p-5">
-                    <p class="text-sm font-semibold text-gray-900 mb-3">Santri:</p>
+                <section aria-label="Pilih anak" class="dashboard-panel bg-white border border-gray-200 rounded-lg p-5">
+                    <p class="text-sm font-semibold text-gray-900 mb-3">Anak:</p>
                     <div class="flex flex-wrap gap-2.5">
                         @foreach ($children as $child)
                             @php $isSelected = $selectedChild?->id === $child->id; @endphp
@@ -89,7 +89,7 @@
                             <thead class="bg-gray-50 text-gray-700 uppercase font-semibold text-xs">
                                 <tr>
                                     <th scope="col" class="px-4 py-3">Tanggal</th>
-                                    <th scope="col" class="px-4 py-3">Santri</th>
+                                    <th scope="col" class="px-4 py-3">Anak</th>
                                     <th scope="col" class="px-4 py-3">Surat (Juz / Ayat)</th>
                                     <th scope="col" class="px-4 py-3">Nilai</th>
                                     <th scope="col" class="px-4 py-3">Ustadz Pembimbing</th>
@@ -102,7 +102,7 @@
                                         <td data-label="Tanggal" class="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">
                                             {{ $setoran->tanggal ? \Carbon\Carbon::parse($setoran->tanggal)->format('d/m/Y') : '-' }}
                                         </td>
-                                        <td data-label="Santri" class="px-4 py-3 font-semibold text-gray-900">
+                                        <td data-label="Anak" class="px-4 py-3 font-semibold text-gray-900">
                                             <span class="block">{{ $setoran->santri->nama ?? '-' }}</span>
                                             <span class="mt-1 inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-blue-800">NIS: {{ $setoran->santri?->nis ?? '-' }}</span>
                                         </td>
@@ -149,7 +149,7 @@
                             <thead class="bg-gray-50 text-gray-700 uppercase font-semibold text-xs">
                                 <tr>
                                     <th scope="col" class="px-4 py-3">Tanggal</th>
-                                    <th scope="col" class="px-4 py-3">Santri</th>
+                                    <th scope="col" class="px-4 py-3">Anak</th>
                                     <th scope="col" class="px-4 py-3">Jumlah Juz</th>
                                     <th scope="col" class="px-4 py-3">Ustadz Pembimbing</th>
                                 </tr>
@@ -160,7 +160,7 @@
                                         <td data-label="Tanggal" class="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">
                                             {{ $murojaah->tanggal ? \Carbon\Carbon::parse($murojaah->tanggal)->format('d/m/Y') : '-' }}
                                         </td>
-                                        <td data-label="Santri" class="px-4 py-3 font-semibold text-gray-900">
+                                        <td data-label="Anak" class="px-4 py-3 font-semibold text-gray-900">
                                             <span class="block">{{ $murojaah->santri->nama ?? '-' }}</span>
                                             <span class="mt-1 inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-blue-800">NIS: {{ $murojaah->santri?->nis ?? '-' }}</span>
                                         </td>

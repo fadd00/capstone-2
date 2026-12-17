@@ -25,10 +25,10 @@
 
     <div class="py-8">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            {{-- 1. Pilih Santri (nama anak saja) --}}
+            {{-- 1. Pilih Anak --}}
             @if ($children->count() > 1)
-                <section aria-label="Pilih santri" class="dashboard-panel bg-white border border-gray-200 rounded-lg p-5">
-                    <p class="text-sm font-semibold text-gray-900 mb-3">Pilih Santri:</p>
+                <section aria-label="Pilih anak" class="dashboard-panel bg-white border border-gray-200 rounded-lg p-5">
+                    <p class="text-sm font-semibold text-gray-900 mb-3">Pilih Anak:</p>
                     <div class="flex flex-wrap gap-2.5">
                         @foreach ($children as $child)
                             @php $isSelected = $selectedChild?->id === $child->id; @endphp
@@ -43,22 +43,22 @@
                 </section>
             @elseif ($children->isEmpty())
                 <div class="dashboard-empty p-5 bg-gray-50 border border-gray-200 rounded-lg text-gray-700 text-base">
-                    Belum ada data santri yang terhubung dengan akun Wali Murid Anda. Silakan hubungi bagian administrasi pesantren.
+                    Belum ada data anak yang terhubung dengan akun Wali Murid Anda. Silakan hubungi bagian administrasi pesantren.
                 </div>
             @endif
 
-            {{-- 2. Ringkasan Perkembangan Santri (tepat di bawah Pilih Santri) --}}
+            {{-- 2. Ringkasan Perkembangan Anak (tepat di bawah Pilih Anak) --}}
             @if ($selectedChild)
                 @php
                     $latestSetoran = $selectedChild->setoranHafalan->first();
                     $latestMurojaah = $selectedChild->murojaah->first();
                     $latestPresensi = $selectedChild->presensiSantri->first();
                 @endphp
-                <section aria-labelledby="heading-ringkasan-santri" class="dashboard-panel bg-white border border-gray-200 rounded-lg p-5 space-y-4">
+                <section aria-labelledby="heading-ringkasan-anak" class="dashboard-panel bg-white border border-gray-200 rounded-lg p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
                         <div>
-                            <h2 id="heading-ringkasan-santri" class="text-base font-semibold text-gray-900">
-                                Ringkasan Perkembangan Santri
+                            <h2 id="heading-ringkasan-anak" class="text-base font-semibold text-gray-900">
+                                Ringkasan Perkembangan Anak
                             </h2>
                             <p class="text-lg font-bold text-slate-900 mt-0.5">{{ $selectedChild->nama }}</p>
                         </div>
@@ -133,7 +133,7 @@
                        class="dashboard-card dashboard-accent-blue p-5 bg-white border border-gray-200 rounded-lg hover:border-blue-400 transition flex flex-col justify-between gap-4">
                         <div>
                             <h3 class="text-base font-semibold text-gray-900">Laporan Mingguan Tahfidz</h3>
-                            <p class="text-sm text-gray-600 mt-1">Rekap mingguan setoran hafalan dan murojaah mandiri santri.</p>
+                            <p class="text-sm text-gray-600 mt-1">Rekap mingguan setoran hafalan dan murojaah mandiri anak.</p>
                         </div>
                         <div>
                             <span class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white shadow-xs">
@@ -145,8 +145,8 @@
                     <a href="{{ route('wali-murid.riwayat-kegiatan.index', $childRouteParams) }}"
                        class="dashboard-card dashboard-accent-teal p-5 bg-white border border-gray-200 rounded-lg hover:border-teal-500 transition flex flex-col justify-between gap-4">
                         <div>
-                            <h3 class="text-base font-semibold text-gray-900">Riwayat Kehadiran Santri</h3>
-                            <p class="text-sm text-gray-600 mt-1">Rekap presensi kegiatan harian santri bersama ustadz pengampu.</p>
+                            <h3 class="text-base font-semibold text-gray-900">Riwayat Kehadiran Anak</h3>
+                            <p class="text-sm text-gray-600 mt-1">Rekap presensi kegiatan harian anak bersama ustadz pengampu.</p>
                         </div>
                         <div>
                             <span class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-xs">
