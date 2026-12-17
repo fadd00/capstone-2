@@ -50,19 +50,6 @@ class IndonesianErrorMessagesTest extends TestCase
         $this->assertStringContainsString('Kata sandi minimal 6 karakter.', implode(' ', $errors->get('password')));
     }
 
-    public function test_password_reset_unknown_email_error_is_in_indonesian(): void
-    {
-        $response = $this->post('/forgot-password', [
-            'email' => 'tidak-ada@contoh.test',
-        ]);
-
-        $response->assertSessionHasErrors('email');
-        $this->assertSame(
-            'Akun dengan alamat email tersebut tidak ditemukan.',
-            session('errors')->first('email')
-        );
-    }
-
     public function test_profile_wrong_current_password_error_is_in_indonesian(): void
     {
         $admin = $this->createAdmin();

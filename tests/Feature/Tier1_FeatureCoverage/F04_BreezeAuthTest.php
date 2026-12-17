@@ -74,13 +74,13 @@ class F04_BreezeAuthTest extends TestCase
     }
 
     /**
-     * 5. Password reset request screen can be rendered.
+     * 5. Password reset request screen is removed.
      */
-    public function test_forgot_password_screen_can_be_rendered(): void
+    public function test_forgot_password_screen_is_removed(): void
     {
         $response = $this->get('/forgot-password');
 
-        $response->assertStatus(200);
+        $response->assertNotFound();
     }
 
     /**

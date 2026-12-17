@@ -44,17 +44,11 @@
         <x-input-error id="password-error" :messages="$errors->get('password')" class="mt-1" />
     </div>
 
-    <div class="flex items-center justify-between text-sm">
+    <div class="flex items-center text-sm">
         <label for="remember_me" class="inline-flex items-center text-gray-600">
             <input id="remember_me" type="checkbox" name="remember" class="rounded border-gray-300 text-emerald-700 focus:ring-emerald-600">
             <span class="ms-2">{{ __('Remember me') }}</span>
         </label>
-
-        @if (Route::has('password.request'))
-            <a href="{{ route('password.request') }}" class="text-gray-600 hover:text-gray-900 underline">
-                {{ __('Forgot your password?') }}
-            </a>
-        @endif
     </div>
 
     <button type="submit" class="w-full px-4 py-2 text-sm font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800">
