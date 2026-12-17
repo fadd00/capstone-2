@@ -120,25 +120,21 @@ class F30_WaliMuridCrudTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_delete_wali_murid_and_santri_foreign_key_is_set_to_null(): void
+    public function test_wali_murid_deletion_is_removed(): void
     {
         $admin = $this->createAdmin();
         $wali = $this->createWaliMurid();
         $santri = Santri::create([
-            'nama' => 'Santri Orphan Test',
+            'nama' => 'Santri Wali Kept',
             'nis' => '2026021',
             'tingkatan' => 'tsanawiyah',
             'kelas' => '7',
             'wali_murid_id' => $wali->id,
         ]);
 
-        $response = $this->actingAs($admin)->delete(route('admin.wali-murid.destroy', $wali->id));
-
-        $response->assertRedirect(route('admin.wali-murid.index'));
-        $this->assertDatabaseMissing('users', ['id' => $wali->id]);
-
-        $santri->refresh();
-        $this->assertNull($santri->wali_murid_id, 'Expected santri.wali_murid_id to be set to NULL upon parent deletion');
+        $this->actingAs($admin)->delete("/admin/wali-murid/{$wali->id}")->assertStatus(405);
+        $this->assertDatabaseHas('users', ['id' => $wali->id]);
+        $this->assertSame($wali->id, $santri->fresh()->wali_murid_id);
     }
 
     public function test_non_admin_cannot_manage_wali_murid(): void

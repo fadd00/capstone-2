@@ -124,15 +124,13 @@ class F29_UstadzCrudTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_delete_ustadz(): void
+    public function test_ustadz_deletion_is_removed(): void
     {
         $admin = $this->createAdmin();
-        $ustadz = $this->createUstadz(['email' => 'ustadz_to_delete@pptq.test']);
+        $ustadz = $this->createUstadz(['email' => 'ustadz_kept@pptq.test']);
 
-        $response = $this->actingAs($admin)->delete(route('admin.ustadz.destroy', $ustadz->id));
-
-        $response->assertRedirect(route('admin.ustadz.index'));
-        $this->assertDatabaseMissing('users', ['id' => $ustadz->id]);
+        $this->actingAs($admin)->delete("/admin/ustadz/{$ustadz->id}")->assertStatus(405);
+        $this->assertDatabaseHas('users', ['id' => $ustadz->id]);
     }
 
     public function test_non_admin_cannot_access_ustadz_management(): void

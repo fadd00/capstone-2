@@ -183,59 +183,6 @@ function initDateOfBirthValidation() {
 }
 
 /**
- * 2. Native <dialog> bridge for custom event-driven modals (e.g., Breeze profile delete)
- */
-function initAppModals() {
-    const dialogs = document.querySelectorAll('dialog[data-modal-name]');
-    if (!dialogs.length) return;
-
-    dialogs.forEach((dialog) => {
-        if (dialog.dataset.initialShow === 'true' && typeof dialog.showModal === 'function') {
-            dialog.showModal();
-            animateDialogContent(dialog);
-        }
-
-        // Light-dismiss fallback for browsers without native closedby="any"
-        dialog.addEventListener('click', (event) => {
-            if (event.target === dialog) {
-                dialog.close('cancel');
-            }
-        });
-
-        dialog.querySelectorAll('[data-dialog-close]').forEach((btn) => {
-            btn.addEventListener('click', () => dialog.close('cancel'));
-        });
-    });
-
-    window.addEventListener('open-modal', (event) => {
-        const name = event.detail;
-        const target = document.querySelector(`dialog[data-modal-name="${CSS.escape(String(name))}"]`);
-        if (target && typeof target.showModal === 'function' && !target.open) {
-            target.showModal();
-            animateDialogContent(target);
-        }
-    });
-
-    window.addEventListener('close-modal', (event) => {
-        const name = event.detail;
-        const target = document.querySelector(`dialog[data-modal-name="${CSS.escape(String(name))}"]`);
-        if (target && target.open) {
-            target.close('cancel');
-        }
-    });
-}
-
-function animateDialogContent(dialog) {
-    const content = dialog.firstElementChild;
-    if (!content || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    animate(content, { opacity: [0, 1], y: [10, 0] }, {
-        duration: 0.24,
-        ease: [0.22, 1, 0.36, 1],
-    });
-}
-
-/**
  * 3. Native Popover dropdown state sync + viewport-safe fallback positioning
  */
 function initPopoverDropdowns() {
@@ -821,7 +768,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initAttendanceStatusPills();
     initIndonesianFormValidation();
     initDateOfBirthValidation();
-    initAppModals();
     initPopoverDropdowns();
     initSidebarDrawer();
     initPasswordToggles();

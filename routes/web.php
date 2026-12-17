@@ -39,7 +39,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // Admin Account Management
     Route::get('/akun', [AccountController::class, 'index'])->name('akun.index');
     Route::post('/akun', [AccountController::class, 'store'])->name('akun.store');
-    Route::delete('/akun/{id}', [AccountController::class, 'destroy'])->name('akun.destroy');
     Route::post('/akun/{id}/reset', [AccountController::class, 'resetPassword'])->name('akun.reset.update');
 
     // Master Data Pondok Akademik
@@ -48,8 +47,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/ustadz/import/template', [UstadzController::class, 'importTemplate'])->name('ustadz.import.template');
     Route::post('/ustadz/import', [UstadzController::class, 'import'])->name('ustadz.import');
     Route::resource('santri', SantriController::class);
-    Route::resource('ustadz', UstadzController::class);
-    Route::resource('wali-murid', WaliMuridController::class);
+    Route::resource('ustadz', UstadzController::class)->except(['destroy']);
+    Route::resource('wali-murid', WaliMuridController::class)->except(['destroy']);
     Route::resource('kegiatan', KegiatanController::class);
 
     // Santri Binaan

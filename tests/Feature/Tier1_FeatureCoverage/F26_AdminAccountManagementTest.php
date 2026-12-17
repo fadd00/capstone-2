@@ -56,31 +56,16 @@ class F26_AdminAccountManagementTest extends TestCase
         $this->assertTrue(Hash::check('PasswordBaru123!', $newAdmin->password));
     }
 
-    public function test_admin_cannot_delete_their_own_account_self_deletion_guard(): void
-    {
-        $admin = $this->createAdmin(['email' => 'admin_self@ibnujuraimi.sch.id']);
-
-        // Admin attempts to delete themselves
-        $response = $this->actingAs($admin)->delete(route('admin.akun.destroy', $admin->id));
-
-        // Must redirect with error session, not succeed deletion
-        $this->assertDatabaseHas('users', [
-            'id' => $admin->id,
-            'email' => 'admin_self@ibnujuraimi.sch.id',
-        ]);
-    }
-
-    public function test_admin_can_delete_another_administrator_account(): void
+    public function test_admin_account_deletion_is_removed(): void
     {
         $adminPrimary = $this->createAdmin(['email' => 'admin_primary@ibnujuraimi.sch.id']);
         $adminSecondary = $this->createAdmin(['email' => 'admin_secondary@ibnujuraimi.sch.id']);
 
-        $response = $this->actingAs($adminPrimary)->delete(route('admin.akun.destroy', $adminSecondary->id));
+        $this->actingAs($adminPrimary)->delete("/admin/akun/{$adminPrimary->id}")->assertNotFound();
+        $this->actingAs($adminPrimary)->delete("/admin/akun/{$adminSecondary->id}")->assertNotFound();
 
-        $response->assertSessionHasNoErrors();
-        $this->assertDatabaseMissing('users', [
-            'id' => $adminSecondary->id,
-        ]);
+        $this->assertDatabaseHas('users', ['id' => $adminPrimary->id]);
+        $this->assertDatabaseHas('users', ['id' => $adminSecondary->id]);
     }
 
     public function test_admin_can_reset_password_for_an_administrator(): void
@@ -110,6 +95,9 @@ class F26_AdminAccountManagementTest extends TestCase
             'email' => 'intruder@example.com',
             'password' => 'Password123',
         ])->assertStatus(403);
-        $this->actingAs($calonSantri)->delete(route('admin.akun.destroy', $targetAdmin->id))->assertStatus(403);
+        $this->actingAs($calonSantri)->post(route('admin.akun.reset.update', $targetAdmin->id), [
+            'password' => 'NewSecurePassword456!',
+            'password_confirmation' => 'NewSecurePassword456!',
+        ])->assertStatus(403);
     }
 }

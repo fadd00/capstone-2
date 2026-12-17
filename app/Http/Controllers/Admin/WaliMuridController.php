@@ -76,14 +76,4 @@ class WaliMuridController extends Controller
 
         return redirect()->route('admin.wali-murid.index')->with('success', 'Data wali murid berhasil diperbarui.');
     }
-
-    public function destroy(int $id): RedirectResponse
-    {
-        Role::firstOrCreate(['name' => 'wali_murid', 'guard_name' => 'web']);
-        $wali = User::role('wali_murid')->findOrFail($id);
-        $wali->santri()->update(['wali_murid_id' => null]);
-        $wali->delete();
-
-        return redirect()->route('admin.wali-murid.index')->with('success', 'Akun wali murid berhasil dihapus.');
-    }
 }

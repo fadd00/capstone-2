@@ -109,8 +109,8 @@ class F45_AdversarialSecurityHardeningTest extends TestCase
 
         $response = $this->actingAs($admin)->delete("/admin/akun/{$admin->id}");
 
-        // Self-deletion must be rejected with 403 or 422 or redirect with error session
-        $this->assertContains($response->getStatusCode(), [403, 422, 302]);
+        // Self-deletion endpoint is removed (404) or rejected
+        $this->assertContains($response->getStatusCode(), [403, 404, 405, 422, 302]);
 
         // Verify the administrator record was NOT deleted from the database
         $this->assertDatabaseHas('users', [

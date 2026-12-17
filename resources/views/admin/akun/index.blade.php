@@ -81,7 +81,7 @@
                                     <td data-label="Nama" class="px-4 py-3 font-semibold text-gray-900">{{ $adminUser->name }}</td>
                                     <td data-label="Email" class="px-4 py-3 text-gray-700">{{ $adminUser->email }}</td>
                                     <td data-label="Terdaftar Pada" class="px-4 py-3 text-gray-600">{{ $adminUser->created_at?->format('d M Y H:i') ?? '-' }}</td>
-                                    <td data-label="Aksi" data-action-columns="{{ Auth::id() !== $adminUser->id ? 2 : 1 }}" class="px-4 py-3 text-center">
+                                    <td data-label="Aksi" data-action-columns="1" class="px-4 py-3 text-center">
                                         <form action="{{ route('admin.akun.reset.update', $adminUser->id) }}"
                                               method="POST"
                                               class="inline"
@@ -95,22 +95,8 @@
                                                 Reset Sandi <span class="sr-only">{{ $adminUser->name }}</span>
                                             </button>
                                         </form>
-
-                                        @if (Auth::id() !== $adminUser->id)
-                                            <form action="{{ route('admin.akun.destroy', $adminUser->id) }}"
-                                                  method="POST"
-                                                  class="inline"
-                                                  data-confirm="Hapus akun administrator {{ $adminUser->name }}?"
-                                                  data-confirm-title="Hapus Administrator">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-rose-200/90 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 shadow-2xs transition-all duration-150 hover:border-rose-600 hover:bg-rose-600 hover:text-white">
-                                                    <svg class="h-3.5 w-3.5 shrink-0" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14m-7 4v6m4-6v6"/></svg>
-                                                    Hapus <span class="sr-only">{{ $adminUser->name }}</span>
-                                                </button>
-                                            </form>
-                                        @else
-                                            <span class="text-xs text-gray-500 italic">(Akun Anda)</span>
+                                        @if (Auth::id() === $adminUser->id)
+                                            <span class="ms-2 text-xs text-gray-500 italic">(Akun Anda)</span>
                                         @endif
                                     </td>
                                 </tr>

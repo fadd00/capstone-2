@@ -83,21 +83,6 @@ class UstadzController extends Controller
         return redirect()->route('admin.ustadz.index')->with('success', 'Data ustadz berhasil diperbarui.');
     }
 
-    public function destroy(int $id): RedirectResponse
-    {
-        Role::firstOrCreate(['name' => 'ustadz', 'guard_name' => 'web']);
-        $ustadz = User::role('ustadz')->findOrFail($id);
-
-        if ($reason = $ustadz->deletionBlockedReason()) {
-            return redirect()->route('admin.ustadz.index')->with('error', $reason);
-        }
-
-        $ustadz->santriBinaan()->detach();
-        $ustadz->delete();
-
-        return redirect()->route('admin.ustadz.index')->with('success', 'Akun ustadz berhasil dihapus.');
-    }
-
     public function importTemplate(): BinaryFileResponse
     {
         return Excel::download(new ArrayExport([
