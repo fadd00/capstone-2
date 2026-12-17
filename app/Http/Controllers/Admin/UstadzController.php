@@ -114,7 +114,13 @@ class UstadzController extends Controller
         $valid = [];
         $errors = [];
 
-        foreach (SpreadsheetRows::read($request->file('file')) as $line => $row) {
+        try {
+            $rows = SpreadsheetRows::read($request->file('file'));
+        } catch (\PhpOffice\PhpSpreadsheet\Exception) {
+            return back()->with('import_errors', ['Berkas tidak dapat dibaca. Pastikan berkas berformat Excel (.xlsx, .xls) atau CSV (.csv) dan tidak rusak.']);
+        }
+
+        foreach ($rows as $line => $row) {
             $validator = Validator::make([
                 'name' => $row['nama'] ?? null,
                 'email' => strtolower((string) ($row['email'] ?? '')),
@@ -128,8 +134,8 @@ class UstadzController extends Controller
                 'email.required' => 'Email wajib diisi.',
                 'email.email' => 'Format email tidak valid.',
                 'email.unique' => 'Email sudah terdaftar.',
-                'password.required' => 'Password wajib diisi.',
-                'password.min' => 'Password minimal 6 karakter.',
+                'password.required' => 'Kata sandi wajib diisi.',
+                'password.min' => 'Kata sandi minimal 6 karakter.',
             ]);
 
             if ($validator->fails()) {
@@ -140,13 +146,13 @@ class UstadzController extends Controller
 
             $data = $validator->validated();
             if (isset($valid[$data['email']])) {
-                $errors[] = "Baris {$line}: email {$data['email']} muncul lebih dari sekali di file.";
+                $errors[] = "Baris {$line}: Email {$data['email']} tertulis lebih dari sekali di dalam berkas.";
             }
             $valid[$data['email']] = $data;
         }
 
         if ($errors || ! $valid) {
-            return back()->with('import_errors', $errors ?: ['File tidak berisi data ustadz.']);
+            return back()->with('import_errors', $errors ?: ['Berkas yang diunggah tidak berisi data ustadz.']);
         }
 
         Role::firstOrCreate(['name' => 'ustadz', 'guard_name' => 'web']);

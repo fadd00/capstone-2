@@ -34,7 +34,7 @@ class WaliMuridDashboardController extends Controller
         if ($request->filled('santri_id')) {
             $santriId = (int) $validated['santri_id'];
             if (! in_array($santriId, $mySantriIds, true)) {
-                abort(403, 'Akses data santri ditolak.');
+                abort(403, 'Anda hanya dapat melihat data santri yang terhubung dengan akun wali murid Anda.');
             }
 
             $selectedChild = $children->firstWhere('id', $santriId);

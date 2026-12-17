@@ -43,7 +43,7 @@ class AccountController extends Controller
         $admin = User::role('admin')->findOrFail($id);
 
         if ((int) Auth::id() === $admin->id) {
-            return redirect()->route('admin.akun.index')->with('error', 'Tidak dapat menghapus akun sendiri.');
+            return redirect()->route('admin.akun.index')->with('error', 'Anda tidak dapat menghapus akun yang sedang digunakan saat ini.');
         }
 
         $deleted = DB::transaction(function () use ($admin): bool {
@@ -57,7 +57,7 @@ class AccountController extends Controller
         });
 
         if (! $deleted) {
-            return redirect()->route('admin.akun.index')->with('error', 'Tidak dapat menghapus satu-satunya administrator.');
+            return redirect()->route('admin.akun.index')->with('error', 'Akun ini tidak dapat dihapus karena merupakan satu-satunya administrator.');
         }
 
         return redirect()->route('admin.akun.index')->with('success', 'Akun administrator berhasil dihapus.');

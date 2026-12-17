@@ -28,7 +28,7 @@ class PresensiSantriController extends Controller
 
         if ($session->status !== 'valid') {
             return back()->withErrors([
-                'presensi' => 'Anda wajib memiliki check-in GPS valid pada sesi ini sebelum mengabsen santri.',
+                'presensi' => 'Anda perlu melakukan check-in GPS yang valid terlebih dahulu pada sesi ini sebelum mengisi absensi santri.',
             ]);
         }
 
@@ -42,7 +42,7 @@ class PresensiSantriController extends Controller
         $santriIds = array_map('intval', array_keys($attendanceData));
 
         if ($session->santriPeserta()->whereIn('santri.id', $santriIds)->count() !== count(array_unique($santriIds))) {
-            return back()->withErrors(['presensi' => 'Terdapat santri yang tidak valid atau bukan santri binaan peserta sesi ini.']);
+            return back()->withErrors(['presensi' => 'Ada santri yang tidak terdaftar sebagai peserta atau bukan santri binaan pada sesi ini.']);
         }
 
         foreach ($attendanceData as $santriId => $status) {
@@ -58,7 +58,7 @@ class PresensiSantriController extends Controller
     private function sesiMilik(int $id): PresensiKegiatan
     {
         $session = PresensiKegiatan::with(['kegiatanPondok', 'ustadz'])->findOrFail($id);
-        abort_if($session->ustadz_id !== Auth::id(), 403, 'Akses tidak sah ke sesi presensi ustadz lain.');
+        abort_if($session->ustadz_id !== Auth::id(), 403, 'Anda tidak dapat membuka sesi presensi milik ustadz lain.');
 
         return $session;
     }

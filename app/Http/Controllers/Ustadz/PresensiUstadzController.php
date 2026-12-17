@@ -53,7 +53,7 @@ class PresensiUstadzController extends Controller
 
     public function kegiatan(Request $request, int $id): View
     {
-        $kegiatan = $this->kegiatanHariIni($request->user())->firstWhere('id', $id) ?? abort(404);
+        $kegiatan = $this->kegiatanHariIni($request->user())->firstWhere('id', $id) ?? abort(404, 'Kegiatan pondok tidak ditemukan.');
         $todaySession = $kegiatan->today_attendance;
         $santriList = collect();
         $existingAttendance = [];
@@ -112,7 +112,7 @@ class PresensiUstadzController extends Controller
 
         $fotoPath = Storage::disk('local')->putFile('presensi-kegiatan', $validated['foto_bukti']);
         if ($fotoPath === false) {
-            throw new RuntimeException('Gagal menyimpan foto bukti presensi.');
+            throw new RuntimeException('Foto bukti kehadiran gagal disimpan. Silakan coba lagi.');
         }
 
         try {
@@ -162,7 +162,7 @@ class PresensiUstadzController extends Controller
         /** @var User $user */
         $user = $request->user();
         if ($session->ustadz_id !== $user->id && ! $user->hasRole('admin')) {
-            abort(403, 'Akses tidak sah ke sesi presensi ustadz lain.');
+            abort(403, 'Anda tidak dapat melihat sesi presensi milik ustadz lain.');
         }
 
         return view('ustadz.presensi.show', compact('session'));
@@ -175,13 +175,13 @@ class PresensiUstadzController extends Controller
         /** @var User $user */
         $user = $request->user();
         if (! $user->hasRole('admin') && (! $user->hasRole('ustadz') || $session->ustadz_id !== $user->id)) {
-            abort(403, 'Akses tidak sah ke foto bukti presensi.');
+            abort(403, 'Anda tidak memiliki izin untuk melihat foto bukti presensi ini.');
         }
 
-        abort_unless($session->foto_bukti, 404);
+        abort_unless($session->foto_bukti, 404, 'Foto bukti presensi tidak ditemukan.');
 
         $disk = Storage::disk('local');
-        abort_unless($disk->exists($session->foto_bukti), 404);
+        abort_unless($disk->exists($session->foto_bukti), 404, 'Foto bukti presensi tidak ditemukan.');
 
         return response()->file($disk->path($session->foto_bukti), [
             'Content-Disposition' => 'inline',

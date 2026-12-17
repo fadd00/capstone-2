@@ -42,8 +42,8 @@ class User extends Authenticatable
         }
 
         if ($this->presensiKegiatan()->exists() || $this->setoranHafalan()->exists() || $this->murojaah()->exists()) {
-            return 'Akun ini memiliki riwayat presensi, setoran, atau murojaah sehingga tidak dapat dihapus. '
-                .'Cabut penugasannya atau ganti password untuk menonaktifkan akun.';
+            return 'Akun ini masih memiliki riwayat presensi, setoran, atau murojaah sehingga tidak dapat dihapus. '
+                .'Cabut penugasannya atau ganti kata sandi untuk menonaktifkan akun.';
         }
 
         return null;

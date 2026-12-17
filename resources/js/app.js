@@ -107,6 +107,68 @@ function initAttendanceStatusPills() {
     });
 }
 
+function initIndonesianFormValidation() {
+    const isFormControl = (el) =>
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLSelectElement ||
+        el instanceof HTMLTextAreaElement;
+
+    document.addEventListener('invalid', (event) => {
+        const el = event.target;
+        if (!isFormControl(el) || el.validity.customError) return;
+
+        const { validity } = el;
+        let message = '';
+
+        if (validity.valueMissing) {
+            if (el instanceof HTMLSelectElement || el.type === 'radio' || el.type === 'checkbox') {
+                message = 'Silakan pilih salah satu opsi terlebih dahulu.';
+            } else if (el.type === 'file') {
+                message = 'Silakan pilih berkas terlebih dahulu.';
+            } else {
+                message = 'Kolom ini wajib diisi.';
+            }
+        } else if (validity.typeMismatch) {
+            if (el.type === 'email') {
+                message = 'Masukkan alamat email yang benar (contoh: nama@domain.com).';
+            } else if (el.type === 'url') {
+                message = 'Masukkan alamat tautan (URL) yang benar.';
+            } else {
+                message = 'Format isian belum sesuai.';
+            }
+        } else if (validity.tooShort) {
+            message = `Isian minimal ${el.minLength} karakter.`;
+        } else if (validity.tooLong) {
+            message = `Isian maksimal ${el.maxLength} karakter.`;
+        } else if (validity.rangeUnderflow) {
+            message = `Nilai tidak boleh kurang dari ${el.min}.`;
+        } else if (validity.rangeOverflow) {
+            message = `Nilai tidak boleh lebih dari ${el.max}.`;
+        } else if (validity.stepMismatch) {
+            message = 'Angka yang dimasukkan tidak sesuai ketentuan.';
+        } else if (validity.patternMismatch) {
+            message = el.dataset.patternMessage || 'Format isian belum sesuai.';
+        } else if (validity.badInput) {
+            message = el.type === 'number' ? 'Masukkan angka yang benar.' : 'Isian tidak valid.';
+        }
+
+        if (message) {
+            el.setCustomValidity(message);
+        }
+    }, true);
+
+    const clearValidity = (event) => {
+        const el = event.target;
+        if (!isFormControl(el) || el.hasAttribute('data-date-of-birth')) return;
+        if (el.validity.customError) {
+            el.setCustomValidity('');
+        }
+    };
+
+    document.addEventListener('input', clearValidity, true);
+    document.addEventListener('change', clearValidity, true);
+}
+
 function initDateOfBirthValidation() {
     document.querySelectorAll('input[data-date-of-birth]').forEach((input) => {
         const validate = () => {
@@ -359,7 +421,15 @@ function initGeolocationButtons() {
                 },
                 (error) => {
                     button.disabled = false;
-                    announce(`Gagal mengambil lokasi: ${error.message}`, true);
+                    const geoErrorMessages = {
+                        1: 'Izin lokasi ditolak. Aktifkan izin lokasi (GPS) di pengaturan browser, lalu coba lagi.',
+                        2: 'Lokasi tidak dapat ditemukan saat ini. Pastikan GPS aktif dan sinyal stabil, lalu coba lagi.',
+                        3: 'Waktu pencarian lokasi habis. Silakan coba lagi di tempat dengan sinyal lebih baik.',
+                    };
+                    announce(
+                        geoErrorMessages[error?.code] || 'Gagal mengambil lokasi GPS. Silakan coba lagi.',
+                        true
+                    );
                 },
                 { enableHighAccuracy: true, timeout: 10000 }
             );
@@ -449,9 +519,17 @@ function initCheckinCamera() {
                 .catch(() => navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facingMode }, width: { ideal: 1600 } }, audio: false }))
                 .catch(() => navigator.mediaDevices.getUserMedia({ video: true, audio: false }));
         } catch (error) {
-            status.textContent = error?.name === 'NotAllowedError'
-                ? 'Akses kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser, lalu coba lagi.'
-                : 'Kamera tidak dapat dibuka. Pastikan perangkat memiliki kamera dan tidak sedang dipakai aplikasi lain.';
+            const cameraErrorMessages = {
+                NotAllowedError: 'Akses kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser, lalu coba lagi.',
+                PermissionDeniedError: 'Akses kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser, lalu coba lagi.',
+                NotFoundError: 'Kamera tidak ditemukan pada perangkat ini.',
+                DevicesNotFoundError: 'Kamera tidak ditemukan pada perangkat ini.',
+                NotReadableError: 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut lalu coba lagi.',
+                TrackStartError: 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut lalu coba lagi.',
+                SecurityError: 'Kamera hanya dapat dibuka melalui koneksi yang aman (HTTPS).',
+            };
+            status.textContent = cameraErrorMessages[error?.name]
+                || 'Kamera tidak dapat dibuka. Pastikan perangkat memiliki kamera dan tidak sedang dipakai aplikasi lain.';
             return;
         }
         video.srcObject = stream;
@@ -741,6 +819,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initAutoSubmitSelects();
     initConfirmDialog();
     initAttendanceStatusPills();
+    initIndonesianFormValidation();
     initDateOfBirthValidation();
     initAppModals();
     initPopoverDropdowns();

@@ -82,6 +82,6 @@ class KegiatanController extends Controller
             'tingkatan' => ['required', Rule::in(['semua', ...array_keys(Santri::TINGKATAN)])],
             'kelas' => $kelas ? ['nullable', Rule::in($kelas)] : ['exclude'],
             'deskripsi' => ['nullable', 'string'],
-        ], ['kelas.in' => 'Kelas tidak sesuai tingkatan.']) + ['kelas' => null];
+        ], ['kelas.in' => 'Kelas tidak sesuai dengan tingkatan yang dipilih.']) + ['kelas' => null];
     }
 }

@@ -113,7 +113,13 @@ class SantriController extends Controller
         $valid = [];
         $errors = [];
 
-        foreach (SpreadsheetRows::read($request->file('file')) as $line => $row) {
+        try {
+            $rows = SpreadsheetRows::read($request->file('file'));
+        } catch (\PhpOffice\PhpSpreadsheet\Exception) {
+            return back()->with('import_errors', ['Berkas tidak dapat dibaca. Pastikan berkas berformat Excel (.xlsx, .xls) atau CSV (.csv) dan tidak rusak.']);
+        }
+
+        foreach ($rows as $line => $row) {
             $email = strtolower((string) ($row['email_wali'] ?? ''));
             $input = [
                 'nama' => $row['nama'] ?? null,
@@ -140,7 +146,7 @@ class SantriController extends Controller
         }
 
         if ($errors || ! $valid) {
-            return back()->with('import_errors', $errors ?: ['File tidak berisi data santri.']);
+            return back()->with('import_errors', $errors ?: ['Berkas yang diunggah tidak berisi data santri.']);
         }
 
         DB::transaction(fn () => array_map(fn ($data) => $this->save(new Santri, $data), $valid));
