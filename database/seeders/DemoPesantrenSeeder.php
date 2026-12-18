@@ -18,6 +18,21 @@ class DemoPesantrenSeeder extends Seeder
 {
     public function run(): void
     {
+        // 0. Demo Admin Accounts (hanya untuk local/testing, bukan production)
+        foreach ([
+            ['email' => 'admin@ibnujuraimi.sch.id', 'name' => 'Admin Pesantren'],
+            ['email' => 'admin@pptq.test', 'name' => 'Administrator PPTQ'],
+        ] as $adminData) {
+            User::updateOrCreate(
+                ['email' => $adminData['email']],
+                [
+                    'name' => $adminData['name'],
+                    'password' => Hash::make('password'),
+                    'email_verified_at' => now(),
+                ]
+            )->syncRoles(['admin']);
+        }
+
         // 1. Asatidzah Accounts
         $asatidzahData = [
             ['name' => 'Ustadz Abdullah Faqih', 'email' => 'ustadz1@pptq.test'],

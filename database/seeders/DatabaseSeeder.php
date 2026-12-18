@@ -11,10 +11,16 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([
+        $seeders = [
             RoleSeeder::class,
             AdminUserSeeder::class,
-            DemoPesantrenSeeder::class,
-        ]);
+        ];
+
+        // Production hanya butuh role + 1 admin utama dari .env; data demo khusus local/testing.
+        if (! app()->isProduction()) {
+            $seeders[] = DemoPesantrenSeeder::class;
+        }
+
+        $this->call($seeders);
     }
 }

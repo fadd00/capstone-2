@@ -88,7 +88,7 @@ npm run dev              # opsional, hot reload frontend (127.0.0.1:5173)
 
 ---
 
-## Akun Seeder
+## Akun Seeder (Local / Testing)
 
 | Role | Email | Password |
 |------|-------|----------|
@@ -97,7 +97,7 @@ npm run dev              # opsional, hot reload frontend (127.0.0.1:5173)
 | Ustadz | `ustadz1@pptq.test` … `ustadz5@pptq.test` | `password` |
 | Wali murid | `wali1@pptq.test`, `wali2@pptq.test` | `password` |
 
-**Ganti seluruh password default sebelum dipakai di produksi.**
+Di lingkungan `APP_ENV=production`, `DatabaseSeeder` otomatis melewati data demo di atas dan hanya membuat 3 role + 1 akun admin utama dari `ADMIN_EMAIL` & `ADMIN_PASSWORD` di `.env`. Lihat panduan lengkap di [DEPLOY.md](DEPLOY.md).
 
 ---
 

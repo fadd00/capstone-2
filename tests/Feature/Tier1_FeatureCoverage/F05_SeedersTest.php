@@ -95,4 +95,30 @@ class F05_SeedersTest extends TestCase
         $this->assertGreaterThanOrEqual(1, Santri::count(), 'Demo santri data should be populated.');
         $this->assertGreaterThanOrEqual(1, KegiatanPondok::count(), 'Demo kegiatan pondok data should be populated.');
     }
+
+    /**
+     * 7. In production, DatabaseSeeder only creates roles and the single env admin—no demo data.
+     */
+    public function test_production_seed_creates_only_single_env_admin_without_demo_data(): void
+    {
+        config([
+            'app.admin_email' => 'admin@prod.test',
+            'app.admin_password' => 'RahasiaProd123!',
+        ]);
+
+        $previousEnv = app()->environment();
+        app()->detectEnvironment(fn () => 'production');
+
+        try {
+            $exitCode = Artisan::call('db:seed', ['--force' => true]);
+        } finally {
+            app()->detectEnvironment(fn () => $previousEnv);
+        }
+
+        $this->assertSame(0, $exitCode);
+        $this->assertSame(3, Role::count());
+        $this->assertSame(1, User::count());
+        $this->assertTrue(User::where('email', 'admin@prod.test')->firstOrFail()->hasRole('admin'));
+        $this->assertSame(0, Santri::count());
+    }
 }
