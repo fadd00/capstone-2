@@ -212,7 +212,7 @@ return [
         'tingkatan' => 'tingkatan',
         'kelas' => 'kelas',
         'tanggal_lahir' => 'tanggal lahir',
-        'wali_murid_id' => 'wali murid',
+        'wali_murid_id' => 'wali santri',
         'nama_kegiatan' => 'nama kegiatan',
         'deskripsi' => 'deskripsi',
         'kegiatan_pondok_id' => 'sesi kegiatan',

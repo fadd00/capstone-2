@@ -1,7 +1,7 @@
-<x-app-layout title="Tambah Akun Wali Murid">
+<x-app-layout title="Tambah Akun Wali Santri">
     <x-slot name="header">
         <h1 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Tambah Akun Wali Murid') }}
+            {{ __('Tambah Akun Wali Santri') }}
         </h1>
     </x-slot>
 
@@ -12,7 +12,7 @@
                     @csrf
 
                     <div>
-                        <x-input-label for="name" value="Nama Lengkap Wali Murid" />
+                        <x-input-label for="name" value="Nama Lengkap Wali Santri" />
                         <x-text-input id="name" name="name" type="text" autocomplete="name" class="mt-1 block w-full" :value="old('name')" required autofocus />
                         <x-input-error class="mt-2" :messages="$errors->get('name')" />
                     </div>

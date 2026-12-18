@@ -19,8 +19,8 @@
                         <p class="text-xs text-gray-600 mt-1">Akun dan profil tenaga pengajar.</p>
                     </a>
                     <a href="{{ route('admin.wali-murid.index') }}" class="dashboard-card dashboard-accent-gold p-4 bg-white border border-gray-200 rounded-lg hover:border-gray-400 transition">
-                        <h3 class="font-semibold text-gray-900">Data Wali Murid</h3>
-                        <p class="text-xs text-gray-600 mt-1">Akun wali murid dan relasi santri.</p>
+                        <h3 class="font-semibold text-gray-900">Data Wali Santri</h3>
+                        <p class="text-xs text-gray-600 mt-1">Akun wali santri dan relasi santri.</p>
                     </a>
                     <a href="{{ route('admin.kegiatan.index') }}" class="dashboard-card dashboard-accent-blue p-4 bg-white border border-gray-200 rounded-lg hover:border-gray-400 transition">
                         <h3 class="font-semibold text-gray-900">Kegiatan Pondok</h3>

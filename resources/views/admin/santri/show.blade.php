@@ -32,7 +32,7 @@
                         <dd class="text-base text-gray-800">{{ $santri->kelas_label }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-gray-500 uppercase">Wali Murid</dt>
+                        <dt class="text-xs text-gray-500 uppercase">Wali Santri</dt>
                         <dd class="text-base text-gray-800">{{ $santri->waliMurid->name ?? '-' }} ({{ $santri->waliMurid->email ?? 'Belum ada wali' }})</dd>
                     </div>
                     <div>
