@@ -88,7 +88,7 @@ class SantriKelasDanImportTest extends TestCase
         ])])->assertSessionHas('import_errors', function (array $errors) {
             return count($errors) === 2
                 && str_starts_with($errors[0], 'Baris 3:') && str_contains($errors[0], 'NIS wajib berupa angka')
-                && str_contains($errors[0], 'Kelas tidak sesuai') && str_contains($errors[0], 'Wali murid tidak ditemukan')
+                && str_contains($errors[0], 'Kelas tidak sesuai') && str_contains($errors[0], 'Wali santri tidak ditemukan')
                 && str_contains($errors[1], 'Baris 4: NIS 2026101 muncul lebih dari sekali');
         });
 

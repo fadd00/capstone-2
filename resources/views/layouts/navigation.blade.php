@@ -10,7 +10,7 @@
             ['title' => 'Akademik & Presensi', 'items' => [
                 ['label' => 'Data Santri', 'route' => 'admin.santri.index', 'active' => request()->routeIs('admin.santri.*')],
                 ['label' => 'Data Ustadz', 'route' => 'admin.ustadz.index', 'active' => request()->routeIs('admin.ustadz.*')],
-                ['label' => 'Data Wali Murid', 'route' => 'admin.wali-murid.index', 'active' => request()->routeIs('admin.wali-murid.*')],
+                ['label' => 'Data Wali Santri', 'route' => 'admin.wali-murid.index', 'active' => request()->routeIs('admin.wali-murid.*')],
                 ['label' => 'Kegiatan Pondok', 'route' => 'admin.kegiatan.index', 'active' => request()->routeIs('admin.kegiatan.*')],
                 ['label' => 'Santri Binaan', 'route' => 'admin.santri-binaan.index', 'active' => request()->routeIs('admin.santri-binaan.*')],
             ]],

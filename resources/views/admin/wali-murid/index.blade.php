@@ -1,11 +1,11 @@
-<x-app-layout title="Data Wali Murid">
+<x-app-layout title="Data Wali Santri">
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h1 class="min-w-0 max-w-full overflow-x-auto whitespace-nowrap font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Data Wali Murid') }}
+                {{ __('Data Wali Santri') }}
             </h1>
             <a href="{{ route('admin.wali-murid.create') }}" class="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-emerald-700 px-4 py-2 text-center text-sm font-medium text-white shadow-xs hover:bg-emerald-800 sm:w-auto">
-                + Tambah Wali Murid
+                + Tambah Wali Santri
             </a>
         </div>
     </x-slot>
@@ -19,10 +19,10 @@
             <div class="bg-white p-6 shadow-sm border border-gray-200 sm:rounded-lg">
                 <div class="responsive-table-wrapper" tabindex="0" role="region" aria-labelledby="wali-table-caption">
                     <table class="responsive-table min-w-full divide-y divide-gray-200 text-sm">
-                        <caption id="wali-table-caption" class="sr-only">Daftar akun wali murid</caption>
+                        <caption id="wali-table-caption" class="sr-only">Daftar akun wali santri</caption>
                         <thead class="bg-gray-50">
                             <tr>
-                                <th scope="col" class="px-6 py-3 text-left font-medium text-gray-600 uppercase text-xs">Nama Wali Murid</th>
+                                <th scope="col" class="px-6 py-3 text-left font-medium text-gray-600 uppercase text-xs">Nama Wali Santri</th>
                                 <th scope="col" class="px-6 py-3 text-left font-medium text-gray-600 uppercase text-xs">Email</th>
                                 <th scope="col" class="px-6 py-3 text-left font-medium text-gray-600 uppercase text-xs">Jumlah Anak</th>
                                 <th scope="col" class="px-6 py-3 text-center font-medium text-gray-600 uppercase text-xs">Aksi</th>
@@ -31,7 +31,7 @@
                         <tbody class="divide-y divide-gray-200">
                             @forelse($waliMuridList as $item)
                                 <tr>
-                                    <td data-label="Nama Wali Murid" class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{{ $item->name }}</td>
+                                    <td data-label="Nama Wali Santri" class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{{ $item->name }}</td>
                                     <td data-label="Email" class="px-6 py-4 whitespace-nowrap text-gray-600">{{ $item->email }}</td>
                                     <td data-label="Jumlah Anak" class="px-6 py-4 whitespace-nowrap text-gray-600">{{ $item->santri->count() }} Santri</td>
                                     <td data-label="Aksi" data-action-columns="2" class="px-6 py-4 whitespace-nowrap text-center">
@@ -41,7 +41,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-6 py-4 text-center text-gray-500">Tidak ada data wali murid.</td>
+                                    <td colspan="4" class="px-6 py-4 text-center text-gray-500">Tidak ada data wali santri.</td>
                                 </tr>
                             @endforelse
                         </tbody>

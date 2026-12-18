@@ -11,11 +11,11 @@
     $childRouteParams = $selectedChild ? ['santri_id' => $selectedChild->id] : [];
 @endphp
 
-<x-app-layout title="Dashboard Wali Murid">
+<x-app-layout title="Dashboard Wali Santri">
     <x-slot name="header">
         <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <h1 class="font-semibold text-lg text-gray-900 leading-tight">
-                {{ __('Dashboard Wali Murid') }}
+                {{ __('Dashboard Wali Santri') }}
             </h1>
             <p class="text-sm font-medium text-slate-600">
                 {{ Auth::user()->name }} · {{ $todayLabel }}
@@ -43,7 +43,7 @@
                 </section>
             @elseif ($children->isEmpty())
                 <div class="dashboard-empty p-5 bg-gray-50 border border-gray-200 rounded-lg text-gray-700 text-base">
-                    Belum ada data anak yang terhubung dengan akun Wali Murid Anda. Silakan hubungi bagian administrasi pesantren.
+                    Belum ada data anak yang terhubung dengan akun Wali Santri Anda. Silakan hubungi bagian administrasi pesantren.
                 </div>
             @endif
 

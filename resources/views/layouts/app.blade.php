@@ -33,7 +33,7 @@
                                 <img src="{{ asset('images/logo-ibnu-juraimi.png') }}" alt="" width="300" height="247" class="logo-on-dark h-8 w-auto shrink-0">
                                 <span class="min-w-0">
                                     <span class="block text-sm font-semibold leading-tight text-white truncate">PPTQ Ibnu Juraimi</span>
-                                    <span class="hidden sm:block text-[11px] font-medium uppercase tracking-[0.14em] text-blue-200 truncate">Portal Wali Murid</span>
+                                    <span class="hidden sm:block text-[11px] font-medium uppercase tracking-[0.14em] text-blue-200 truncate">Portal Wali Santri</span>
                                 </span>
                             </a>
                         @else

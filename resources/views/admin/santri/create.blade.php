@@ -39,7 +39,7 @@
                     @include('admin._tingkatan-kelas', ['tingkatan' => old('tingkatan'), 'kelas' => old('kelas')])
 
                     <div>
-                        <x-input-label for="wali_murid_id" value="Wali Murid" />
+                        <x-input-label for="wali_murid_id" value="Wali Santri" />
                         <select id="wali_murid_id" name="wali_murid_id" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-emerald-600 focus:ring-emerald-600 text-sm">
                             <option value="">-- Tanpa Wali / Belum Ditentukan --</option>
                             @foreach($waliMuridList as $wali)

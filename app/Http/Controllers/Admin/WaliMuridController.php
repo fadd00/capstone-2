@@ -38,7 +38,7 @@ class WaliMuridController extends Controller
         $wali = User::create($validated);
         $wali->assignRole('wali_murid');
 
-        return redirect()->route('admin.wali-murid.index')->with('success', 'Akun wali murid berhasil dibuat.');
+        return redirect()->route('admin.wali-murid.index')->with('success', 'Akun wali santri berhasil dibuat.');
     }
 
     public function show(int $id): View
@@ -74,6 +74,6 @@ class WaliMuridController extends Controller
 
         $wali->update($validated);
 
-        return redirect()->route('admin.wali-murid.index')->with('success', 'Data wali murid berhasil diperbarui.');
+        return redirect()->route('admin.wali-murid.index')->with('success', 'Data wali santri berhasil diperbarui.');
     }
 }

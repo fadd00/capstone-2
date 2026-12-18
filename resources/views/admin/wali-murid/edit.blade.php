@@ -1,7 +1,7 @@
-<x-app-layout title="Edit Akun Wali Murid">
+<x-app-layout title="Edit Akun Wali Santri">
     <x-slot name="header">
         <h1 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Edit Akun Wali Murid: ') . $wali->name }}
+            {{ __('Edit Akun Wali Santri: ') . $wali->name }}
         </h1>
     </x-slot>
 
@@ -13,7 +13,7 @@
                     @method('PUT')
 
                     <div>
-                        <x-input-label for="name" value="Nama Lengkap Wali Murid" />
+                        <x-input-label for="name" value="Nama Lengkap Wali Santri" />
                         <x-text-input id="name" name="name" type="text" autocomplete="name" class="mt-1 block w-full" :value="old('name', $wali->name)" required autofocus />
                         <x-input-error class="mt-2" :messages="$errors->get('name')" />
                     </div>

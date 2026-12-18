@@ -188,7 +188,7 @@ class SantriController extends Controller
             'tingkatan.in' => 'Tingkatan harus tsanawiyah, aliyah, takhassus, atau mahasiswa.',
             'kelas.required' => 'Kelas wajib diisi.',
             'kelas.in' => 'Kelas tidak sesuai tingkatan ('.implode(', ', $kelas ?? []).').',
-            'wali_murid_id.in' => 'Wali murid tidak ditemukan.',
+            'wali_murid_id.in' => 'Wali santri tidak ditemukan.',
             'tanggal_lahir.date' => 'Tanggal lahir tidak valid.',
             'tanggal_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi tanggal hari ini.',
         ])->validate() + ['kelas' => null];
