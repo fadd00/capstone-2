@@ -5,6 +5,7 @@ namespace Tests\Feature\Tier1_FeatureCoverage;
 use App\Models\KegiatanPondok;
 use App\Models\PresensiKegiatan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
@@ -202,5 +203,54 @@ class F38_LaporanPresensiUstadzTest extends TestCase
             'laporan' => 'presensi-ustadz',
             'format' => 'pdf',
         ]))->assertForbidden();
+    }
+
+    public function test_report_paginates_results_displays_filter_errors_and_caps_pdf_export(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz();
+        $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Tahfidz Bulk', 'tingkatan' => 'semua']);
+
+        $this->actingAs($admin)
+            ->followingRedirects()
+            ->from(route('admin.laporan.presensi-ustadz'))
+            ->get(route('admin.laporan.presensi-ustadz', [
+                'dari_tanggal' => '2026-12-20',
+                'sampai_tanggal' => '2026-12-10',
+            ]))
+            ->assertOk()
+            ->assertSee('role="alert"', false);
+
+        $now = now()->toDateTimeString();
+        $rows = [];
+        for ($i = 1; $i <= 1001; $i++) {
+            $rows[] = [
+                'kegiatan_pondok_id' => $kegiatan->id,
+                'ustadz_id' => $ustadz->id,
+                'slot_presensi' => $i,
+                'tanggal' => '2026-12-19',
+                'hari' => 'Sabtu',
+                'jam_mulai' => '05:30:00',
+                'status' => 'valid',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+        foreach (array_chunk($rows, 250) as $chunk) {
+            DB::table('presensi_kegiatan')->insert($chunk);
+        }
+
+        $this->actingAs($admin)
+            ->get(route('admin.laporan.presensi-ustadz'))
+            ->assertOk()
+            ->assertViewHas('presensiList', fn ($records) => $records->count() === 50);
+
+        $this->actingAs($admin)
+            ->from(route('admin.laporan.presensi-ustadz'))
+            ->get(route('admin.laporan.export', [
+                'laporan' => 'presensi-ustadz',
+                'format' => 'pdf',
+            ]))
+            ->assertSessionHasErrors('laporan');
     }
 }

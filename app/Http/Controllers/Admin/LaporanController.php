@@ -14,16 +14,22 @@ use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
 
 class LaporanController extends Controller
 {
+    public const PER_PAGE = 50;
+
+    public const MAX_PDF_ROWS = 1000;
+
+    public const MAX_EXCEL_ROWS = 10000;
+
     public function presensiUstadz(Request $request)
     {
         $this->validateFilters($request);
 
-        $presensiList = $this->getPresensiUstadzQuery($request)->get();
+        $presensiList = $this->getPresensiUstadzQuery($request)->paginate(self::PER_PAGE)->withQueryString();
         $ustadzList = User::role('ustadz')->orderBy('name')->get();
         $kegiatanList = KegiatanPondok::orderBy('nama_kegiatan')->get();
 
@@ -34,7 +40,7 @@ class LaporanController extends Controller
     {
         $this->validateFilters($request);
 
-        $presensiSantriList = $this->getPresensiSantriQuery($request)->get();
+        $presensiSantriList = $this->getPresensiSantriQuery($request)->paginate(self::PER_PAGE)->withQueryString();
         $santriList = Santri::orderBy('nama')->get();
         $kegiatanList = KegiatanPondok::orderBy('nama_kegiatan')->get();
 
@@ -45,7 +51,7 @@ class LaporanController extends Controller
     {
         $this->validateFilters($request);
 
-        $hafalanList = $this->getHafalanQuery($request)->get();
+        $hafalanList = $this->getHafalanQuery($request)->paginate(self::PER_PAGE)->withQueryString();
         $santriList = Santri::orderBy('nama')->get();
         $ustadzList = User::role('ustadz')->orderBy('name')->get();
 
@@ -56,7 +62,7 @@ class LaporanController extends Controller
     {
         $this->validateFilters($request);
 
-        $murojaahList = $this->getMurojaahQuery($request)->get();
+        $murojaahList = $this->getMurojaahQuery($request)->paginate(self::PER_PAGE)->withQueryString();
         $santriList = Santri::orderBy('nama')->get();
         $ustadzList = User::role('ustadz')->orderBy('name')->get();
 
@@ -70,7 +76,18 @@ class LaporanController extends Controller
         $laporan = $request->query('laporan', 'presensi-ustadz');
         $format = $request->query('format', 'pdf');
 
-        $records = $this->getFilteredRecords($laporan, $request);
+        $query = $this->getFilteredQuery($laporan, $request);
+        $total = $query ? $query->count() : 0;
+
+        if ($format === 'excel' && $total > self::MAX_EXCEL_ROWS) {
+            return back()->withErrors(['laporan' => 'Data terlalu banyak untuk ekspor Excel (maksimal 10.000 baris). Persempit filter tanggal terlebih dahulu.']);
+        }
+
+        if ($format !== 'excel' && $total > self::MAX_PDF_ROWS) {
+            return back()->withErrors(['laporan' => 'Data terlalu banyak untuk ekspor PDF (maksimal 1.000 baris). Persempit filter bulan atau rentang tanggal terlebih dahulu, atau gunakan Ekspor Excel.']);
+        }
+
+        $records = $query ? $query->get() : collect();
 
         if ($format === 'excel') {
             $content = Excel::raw(new LaporanExport($records, $laporan), \Maatwebsite\Excel\Excel::XLSX);
@@ -129,7 +146,7 @@ class LaporanController extends Controller
             $query->where('kegiatan_pondok_id', $request->kegiatan_pondok_id);
         }
         if ($request->filled('bulan')) {
-            $query->where('tanggal', 'like', $request->bulan.'%');
+            $this->applyMonthFilter($query, 'tanggal', $request->bulan);
         }
 
         return $query;
@@ -160,7 +177,7 @@ class LaporanController extends Controller
         }
         if ($request->filled('bulan')) {
             $query->whereHas('presensiKegiatan', function ($q) use ($request) {
-                $q->where('tanggal', 'like', $request->bulan.'%');
+                $this->applyMonthFilter($q, 'tanggal', $request->bulan);
             });
         }
         if ($request->filled('dari_tanggal') || $request->filled('sampai_tanggal')) {
@@ -188,7 +205,7 @@ class LaporanController extends Controller
             });
         }
         if ($request->filled('bulan')) {
-            $query->where('tanggal', 'like', $request->bulan.'%');
+            $this->applyMonthFilter($query, 'tanggal', $request->bulan);
         }
 
         return $query;
@@ -209,10 +226,16 @@ class LaporanController extends Controller
             });
         }
         if ($request->filled('bulan')) {
-            $query->where('tanggal', 'like', $request->bulan.'%');
+            $this->applyMonthFilter($query, 'tanggal', $request->bulan);
         }
 
         return $query;
+    }
+
+    protected function applyMonthFilter(Builder $query, string $column, string $bulan): void
+    {
+        $month = Carbon::createFromFormat('Y-m', $bulan);
+        $query->whereBetween($column, [$month->copy()->startOfMonth()->toDateString(), $month->copy()->endOfMonth()->toDateString()]);
     }
 
     protected function applySantriFilter(Builder $query, Request $request): void
@@ -235,14 +258,14 @@ class LaporanController extends Controller
         }
     }
 
-    protected function getFilteredRecords(string $type, Request $request): Collection
+    protected function getFilteredQuery(string $type, Request $request): ?Builder
     {
         return match ($type) {
-            'presensi-ustadz' => $this->getPresensiUstadzQuery($request)->get(),
-            'presensi-santri' => $this->getPresensiSantriQuery($request)->get(),
-            'hafalan' => $this->getHafalanQuery($request)->get(),
-            'murojaah' => $this->getMurojaahQuery($request)->get(),
-            default => collect([]),
+            'presensi-ustadz' => $this->getPresensiUstadzQuery($request),
+            'presensi-santri' => $this->getPresensiSantriQuery($request),
+            'hafalan' => $this->getHafalanQuery($request),
+            'murojaah' => $this->getMurojaahQuery($request),
+            default => null,
         };
     }
 }

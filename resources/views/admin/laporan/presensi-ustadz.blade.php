@@ -17,6 +17,15 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+            @if ($errors->any())
+                <div role="alert" class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+                    <ul class="list-disc list-inside space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
             <div class="bg-white overflow-hidden shadow-sm border border-gray-200 sm:rounded-lg p-6">
                 <search class="block mb-6 pb-6 border-b">
                     <p class="mb-4 text-xs text-gray-500">Rentang tanggal opsional; kosongkan untuk menampilkan seluruh riwayat.</p>
@@ -114,6 +123,9 @@
                         </tbody>
                     </table>
                 </div>
+                @if($presensiList->hasPages())
+                    <div class="mt-4">{{ $presensiList->links() }}</div>
+                @endif
             </div>
         </div>
     </div>
