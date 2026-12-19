@@ -26,14 +26,15 @@ class DataIntegrityHardeningTest extends TestCase
         $ustadz = $this->createUstadz();
         $kegiatan = KegiatanPondok::create(['nama_kegiatan' => 'Tahfidz 7', 'tingkatan' => 'tsanawiyah', 'kelas' => '7']);
         $peserta = Santri::create(['nama' => 'Peserta', 'nis' => 'P1', 'tingkatan' => 'tsanawiyah', 'kelas' => '7']);
+        $kelasLain = Santri::create(['nama' => 'Binaan Kelas 8', 'nis' => 'K8', 'tingkatan' => 'tsanawiyah', 'kelas' => '8']);
         $luar = Santri::create(['nama' => 'Luar Kelas', 'nis' => 'L1', 'tingkatan' => 'aliyah', 'kelas' => '10']);
-        $ustadz->santriBinaan()->attach($peserta->id);
+        $ustadz->santriBinaan()->attach([$peserta->id, $kelasLain->id]);
         $sesi = PresensiKegiatan::create([
             'kegiatan_pondok_id' => $kegiatan->id, 'ustadz_id' => $ustadz->id, 'tanggal' => now()->toDateString(),
             'hari' => 'Kamis', 'jam_mulai' => '05:30:00', 'status' => $status,
         ]);
 
-        return [$ustadz, $kegiatan, $peserta, $luar, $sesi];
+        return [$ustadz, $kegiatan, $peserta, $luar, $sesi, $kelasLain];
     }
 
     public function test_kegiatan_and_santri_with_history_cannot_be_deleted(): void
@@ -57,10 +58,15 @@ class DataIntegrityHardeningTest extends TestCase
 
     public function test_presensi_santri_only_accepts_peserta_and_valid_sessions(): void
     {
-        [$ustadz, , $peserta, $luar, $sesi] = $this->sesi();
+        [$ustadz, , $peserta, $luar, $sesi, $kelasLain] = $this->sesi();
 
         $this->actingAs($ustadz)->get(route('ustadz.presensi-santri.create', $sesi->id))
-            ->assertOk()->assertSee('Peserta')->assertDontSee('Luar Kelas');
+            ->assertOk()->assertSee('Peserta')->assertDontSee('Luar Kelas')->assertDontSee('Binaan Kelas 8');
+
+        $this->actingAs($ustadz)->post(route('ustadz.presensi-santri.store', $sesi->id), [
+            'presensi' => [$peserta->id => 'hadir', $kelasLain->id => 'hadir'],
+        ])->assertSessionHasErrors('presensi');
+        $this->assertDatabaseCount('presensi_santri', 0);
 
         $this->actingAs($ustadz)->post(route('ustadz.presensi-santri.store', $sesi->id), [
             'presensi' => [$peserta->id => 'hadir', $luar->id => 'hadir'],

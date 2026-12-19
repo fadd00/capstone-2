@@ -8,6 +8,7 @@ use App\Models\PresensiSantri;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class PresensiSantriController extends Controller
@@ -45,12 +46,14 @@ class PresensiSantriController extends Controller
             return back()->withErrors(['presensi' => 'Ada santri yang tidak terdaftar sebagai peserta atau bukan santri binaan pada sesi ini.']);
         }
 
-        foreach ($attendanceData as $santriId => $status) {
-            PresensiSantri::updateOrCreate(
-                ['presensi_kegiatan_id' => $session->id, 'santri_id' => $santriId],
-                ['status' => $status]
-            );
-        }
+        DB::transaction(function () use ($attendanceData, $session): void {
+            foreach ($attendanceData as $santriId => $status) {
+                PresensiSantri::updateOrCreate(
+                    ['presensi_kegiatan_id' => $session->id, 'santri_id' => $santriId],
+                    ['status' => $status]
+                );
+            }
+        });
 
         return redirect()->back()->with('success', 'Presensi santri berhasil dicatat.');
     }

@@ -27,9 +27,17 @@ class SpreadsheetRows implements ToArray, WithHeadingRow
         return $rows;
     }
 
-    /** Sel tanggal Excel berupa angka seri; teks dibiarkan untuk divalidasi. */
+    /** Sel tanggal Excel berupa angka seri (1900–9999); teks atau angka di luar rentang dibiarkan untuk divalidasi. */
     public static function date(mixed $value): ?string
     {
-        return is_numeric($value) ? Date::excelToDateTimeObject($value)->format('Y-m-d') : ($value ?: null);
+        if (is_numeric($value)) {
+            $serial = (float) $value;
+
+            return $serial >= 1 && $serial <= 2958465
+                ? Date::excelToDateTimeObject($serial)->format('Y-m-d')
+                : (string) $value;
+        }
+
+        return $value ?: null;
     }
 }

@@ -76,14 +76,16 @@ class PenugasanSantriController extends Controller
             ]);
         }
 
-        if ($request->has('visible_ids')) {
-            // Daftar sedang difilter: hanya santri yang tampil yang diubah, sisanya tetap.
-            $visible = array_map('intval', $request->input('visible_ids'));
-            $ustadz->santriBinaan()->detach(array_diff($visible, $checked));
-            $ustadz->santriBinaan()->syncWithoutDetaching(array_intersect($checked, $visible));
-        } else {
-            $ustadz->santriBinaan()->sync($checked);
-        }
+        DB::transaction(function () use ($request, $ustadz, $checked): void {
+            if ($request->has('visible_ids')) {
+                // Daftar sedang difilter: hanya santri yang tampil yang diubah, sisanya tetap.
+                $visible = array_map('intval', $request->input('visible_ids'));
+                $ustadz->santriBinaan()->detach(array_diff($visible, $checked));
+                $ustadz->santriBinaan()->syncWithoutDetaching(array_intersect($checked, $visible));
+            } else {
+                $ustadz->santriBinaan()->sync($checked);
+            }
+        });
 
         return redirect()->back()->with('success', 'Penugasan santri binaan '.$ustadz->name.' berhasil disimpan.');
     }

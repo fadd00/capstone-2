@@ -9,12 +9,14 @@ use App\Models\Santri;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Exception;
 use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -115,7 +117,7 @@ class SantriController extends Controller
 
         try {
             $rows = SpreadsheetRows::read($request->file('file'));
-        } catch (\PhpOffice\PhpSpreadsheet\Exception) {
+        } catch (Exception) {
             return back()->with('import_errors', ['Berkas tidak dapat dibaca. Pastikan berkas berformat Excel (.xlsx, .xls) atau CSV (.csv) dan tidak rusak.']);
         }
 
@@ -158,7 +160,8 @@ class SantriController extends Controller
     {
         $santri->fill($validated);
         if (! empty($validated['tanggal_lahir'])) {
-            $santri->setRawAttributes(array_merge($santri->getAttributes(), ['tanggal_lahir' => $validated['tanggal_lahir']]));
+            $tanggalLahir = Carbon::parse($validated['tanggal_lahir'])->toDateString();
+            $santri->setRawAttributes(array_merge($santri->getAttributes(), ['tanggal_lahir' => $tanggalLahir]));
         }
         $santri->save();
     }

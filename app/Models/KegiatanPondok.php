@@ -30,12 +30,4 @@ class KegiatanPondok extends Model
             ? 'Kegiatan ini sudah memiliki riwayat presensi sehingga tidak dapat dihapus.'
             : null;
     }
-
-    /** Santri yang menjadi peserta kegiatan ini (sesuai tingkatan dan kelas). */
-    public function santriPeserta()
-    {
-        return Santri::query()
-            ->when($this->tingkatan && $this->tingkatan !== 'semua', fn ($q) => $q->where('tingkatan', $this->tingkatan))
-            ->when($this->kelas, fn ($q) => $q->where('kelas', $this->kelas));
-    }
 }

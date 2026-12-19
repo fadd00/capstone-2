@@ -45,13 +45,15 @@ class PresensiKegiatan extends Model
         return $this->belongsTo(User::class, 'ustadz_id');
     }
 
-    /** Peserta sesi = santri binaan ustadz yang sesuai tingkatan kegiatan (Dhuha khusus takhassus). */
+    /** Peserta sesi = santri binaan ustadz yang sesuai tingkatan dan kelas kegiatan (Dhuha khusus takhassus). */
     public function santriPeserta()
     {
         $tingkatan = $this->kegiatanPondok?->tingkatan;
+        $kelas = $this->kegiatanPondok?->kelas;
 
         return Santri::whereHas('ustadzPembina', fn ($q) => $q->whereKey($this->ustadz_id))
-            ->when($tingkatan && $tingkatan !== 'semua', fn ($q) => $q->where('tingkatan', $tingkatan));
+            ->when($tingkatan && $tingkatan !== 'semua', fn ($q) => $q->where('tingkatan', $tingkatan))
+            ->when($kelas, fn ($q) => $q->where('kelas', $kelas));
     }
 
     public function getActivityLabelAttribute(): string

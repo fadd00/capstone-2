@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Exports\ArrayExport;
+use App\Imports\SpreadsheetRows;
 use App\Models\KegiatanPondok;
 use App\Models\Santri;
 use App\Models\User;
@@ -121,5 +122,28 @@ class SantriKelasDanImportTest extends TestCase
     {
         $this->actingAs($this->createUstadz())->post(route('admin.santri.import'))->assertForbidden();
         $this->actingAs($this->createWaliMurid())->post(route('admin.ustadz.import'))->assertForbidden();
+    }
+
+    public function test_non_iso_birth_date_is_normalized_and_invalid_excel_serial_rejected(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)->post(route('admin.santri.store'), [
+            'nama' => 'Ahmad Tanggal',
+            'nis' => '2026999',
+            'jenis_kelamin' => 'putra',
+            'tingkatan' => 'tsanawiyah',
+            'kelas' => '7',
+            'tanggal_lahir' => '14 May 2012',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('santri', [
+            'nis' => '2026999',
+            'tanggal_lahir' => '2012-05-14',
+        ]);
+
+        $this->assertSame('2013-05-14', SpreadsheetRows::date(41408));
+        $this->assertSame('-10', SpreadsheetRows::date(-10));
+        $this->assertSame('999999999999', SpreadsheetRows::date(999999999999));
     }
 }
