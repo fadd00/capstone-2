@@ -47,6 +47,8 @@ APP_ENV=production
 APP_DEBUG=false
 APP_TIMEZONE=Asia/Jakarta
 APP_URL=https://domain-kamu.com
+# Isi IP reverse proxy (mis. 127.0.0.1 jika di belakang Nginx/Cloudflare lokal); jangan pakai * jika langsung ke internet
+# TRUSTED_PROXIES=127.0.0.1
 
 DB_CONNECTION=mariadb
 DB_HOST=127.0.0.1
@@ -122,5 +124,5 @@ php artisan optimize
 ## 7. Catatan Penting Sebelum Live
 
 - **Koordinat geofence**: 5 titik lokasi check-in berada di `app/Services/GeolocationService.php` (`GEOFENCE_POINTS`). Sesuaikan koordinat di sana jika lokasi pondok berubah.
-- **Reset password admin**: tombol *Reset Sandi* di halaman **Akun Admin** saat ini mereset password ke `PasswordBaru123!`—segera minta admin terkait mengganti kata sandi di halaman **Profil** setelah reset.
+- **Reset password admin**: tombol *Reset Sandi* di halaman **Akun Admin** membuka dialog untuk menetapkan kata sandi baru secara manual (minimal 8 karakter)—tidak lagi memakai kata sandi bawaan.
 - **Database backup**: jadwalkan backup rutin MariaDB (`mariadb-dump`) dan folder `storage/app/private/presensi-kegiatan` (foto bukti presensi).

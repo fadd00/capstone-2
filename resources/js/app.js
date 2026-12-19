@@ -1,13 +1,9 @@
 import './bootstrap';
 
-import Alpine from 'alpinejs';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { animate } from 'motion';
-
-window.Alpine = Alpine;
-Alpine.start();
 
 /**
  * 1. Native <dialog> confirmation handler for forms & buttons with [data-confirm]
@@ -54,6 +50,40 @@ function initConfirmDialog() {
             form.submit();
         }
     });
+}
+
+function initResetPasswordDialog() {
+    const dialog = document.getElementById('reset-admin-password-dialog');
+    const form = dialog?.querySelector('[data-reset-password-form]');
+    const nameEl = dialog?.querySelector('[data-reset-password-name]');
+    if (!dialog || !(form instanceof HTMLFormElement) || !nameEl) return;
+
+    const resetDialogFields = () => {
+        form.reset();
+        dialog.querySelectorAll('input[type="text"][name="password"], input[type="text"][name="password_confirmation"]').forEach((input) => {
+            input.type = 'password';
+        });
+        dialog.querySelectorAll('[data-password-toggle]').forEach((button) => {
+            button.setAttribute('aria-pressed', 'false');
+            button.setAttribute('aria-label', 'Tampilkan kata sandi');
+            button.textContent = 'Tampilkan';
+        });
+    };
+
+    document.querySelectorAll('[data-reset-password-trigger]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            form.action = trigger.dataset.resetAction || '';
+            nameEl.textContent = trigger.dataset.resetName || '';
+            resetDialogFields();
+            dialog.showModal();
+        });
+    });
+
+    dialog.querySelectorAll('[data-reset-password-close]').forEach((button) => {
+        button.addEventListener('click', () => dialog.close());
+    });
+
+    dialog.addEventListener('close', resetDialogFields);
 }
 
 function initAttendanceStatusPills() {
@@ -703,6 +733,7 @@ function initPageAnimations() {
         }
 
         document.querySelectorAll('#main-content form').forEach((element) => {
+            if (element.closest('dialog')) return;
             gsap.from(element, {
                 opacity: 0,
                 y: 12,
@@ -765,6 +796,7 @@ function initAutoSubmitSelects() {
 document.addEventListener('DOMContentLoaded', () => {
     initAutoSubmitSelects();
     initConfirmDialog();
+    initResetPasswordDialog();
     initAttendanceStatusPills();
     initIndonesianFormValidation();
     initDateOfBirthValidation();

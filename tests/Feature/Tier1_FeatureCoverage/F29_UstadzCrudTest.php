@@ -4,6 +4,7 @@ namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
@@ -122,6 +123,43 @@ class F29_UstadzCrudTest extends TestCase
             'name' => 'Ustadz Dr. Imam Syafi\'i Al-Hafizh',
             'email' => 'syafii_updated@pptq.test',
         ]);
+    }
+
+    public function test_updating_ustadz_password_revokes_sessions_only_when_password_changes(): void
+    {
+        $admin = $this->createAdmin();
+        $ustadz = $this->createUstadz([
+            'name' => 'Ustadz Sesi',
+            'email' => 'sesi@pptq.test',
+        ]);
+        $ustadz->forceFill(['remember_token' => 'old-token'])->save();
+
+        DB::table('sessions')->insert([
+            'id' => 'ustadz-session-1',
+            'user_id' => $ustadz->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'phpunit',
+            'payload' => base64_encode('test'),
+            'last_activity' => time(),
+        ]);
+
+        $this->actingAs($admin)->put(route('admin.ustadz.update', $ustadz->id), [
+            'name' => 'Ustadz Sesi Baru',
+            'email' => 'sesi@pptq.test',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('sessions', ['id' => 'ustadz-session-1', 'user_id' => $ustadz->id]);
+        $this->assertSame('old-token', $ustadz->refresh()->remember_token);
+
+        $this->actingAs($admin)->put(route('admin.ustadz.update', $ustadz->id), [
+            'name' => 'Ustadz Sesi Baru',
+            'email' => 'sesi@pptq.test',
+            'password' => 'newpass123',
+            'password_confirmation' => 'newpass123',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('sessions', ['user_id' => $ustadz->id]);
+        $this->assertNotSame('old-token', $ustadz->refresh()->remember_token);
     }
 
     public function test_ustadz_deletion_is_removed(): void

@@ -51,4 +51,26 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/');
     }
+
+    public function test_login_rate_limit_cannot_be_bypassed_with_spoofed_forwarded_ip(): void
+    {
+        $user = User::factory()->create();
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->withServerVariables(['HTTP_X_FORWARDED_FOR' => "10.0.0.{$i}"])
+                ->post('/login', [
+                    'email' => $user->email,
+                    'password' => 'wrong-password',
+                ]);
+        }
+
+        $response = $this->withServerVariables(['HTTP_X_FORWARDED_FOR' => '10.0.0.6'])
+            ->post('/login', [
+                'email' => $user->email,
+                'password' => 'wrong-password',
+            ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertStringContainsString('Terlalu banyak percobaan masuk.', session('errors')->first('email'));
+    }
 }

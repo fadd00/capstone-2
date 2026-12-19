@@ -23,7 +23,7 @@ class SecurityHeaders
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
 
-        $scriptSrc = "'self' 'unsafe-eval'";
+        $scriptSrc = "'self'";
         $styleSrc = "'self' 'unsafe-inline' https://fonts.bunny.net";
         $connectSrc = "'self'";
 

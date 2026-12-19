@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
@@ -64,5 +67,19 @@ class User extends Authenticatable
     public function murojaah()
     {
         return $this->hasMany(Murojaah::class, 'ustadz_id');
+    }
+
+    /** Cabut sesi & token "ingat saya" user ini (kecuali sesi aktif saat ini bila diberikan). */
+    public function revokeSessions(?string $exceptSessionId = null): void
+    {
+        $this->forceFill(['remember_token' => Str::random(60)])->save();
+
+        $table = config('session.table', 'sessions');
+        if (Schema::hasTable($table)) {
+            DB::table($table)
+                ->where('user_id', $this->id)
+                ->when($exceptSessionId, fn ($q) => $q->where('id', '!=', $exceptSessionId))
+                ->delete();
+        }
     }
 }

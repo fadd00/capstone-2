@@ -38,7 +38,7 @@ class AccountController extends Controller
 
     public function resetPassword(Request $request, int $id): RedirectResponse
     {
-        $validated = $request->validate([
+        $validated = $request->validateWithBag('resetPassword', [
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
         ]);
 
@@ -46,6 +46,7 @@ class AccountController extends Controller
         $admin->update([
             'password' => $validated['password'],
         ]);
+        $admin->revokeSessions($admin->id === $request->user()?->id ? $request->session()->getId() : null);
 
         return back()->with('success', 'Password administrator berhasil diperbarui.');
     }

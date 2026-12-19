@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\GeolocationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
@@ -51,6 +52,8 @@ class ModernWebAndPpdbRemovalTest extends TestCase
         $response->assertHeader('Cross-Origin-Resource-Policy', 'same-origin');
         $this->assertStringContainsString("frame-ancestors 'none'", (string) $response->headers->get('Content-Security-Policy'));
         $this->assertStringContainsString("img-src 'self' data: blob:", (string) $response->headers->get('Content-Security-Policy'));
+        $this->assertStringNotContainsString("'unsafe-eval'", (string) $response->headers->get('Content-Security-Policy'));
+        $this->assertSame('Asia/Jakarta', config('app.timezone'));
         $this->assertStringContainsString('geolocation=(self)', (string) $response->headers->get('Permissions-Policy'));
         $this->assertStringContainsString('camera=(self)', (string) $response->headers->get('Permissions-Policy'));
 
@@ -88,6 +91,8 @@ class ModernWebAndPpdbRemovalTest extends TestCase
         $ustadzCreate = $this->actingAs($ustadz)->get(route('ustadz.presensi-kegiatan.create'));
         $ustadzCreate->assertOk();
         $ustadzCreate->assertSee('data-geo-trigger', false);
+        $ustadzCreate->assertSee(count(GeolocationService::GEOFENCE_POINTS).' titik area pesantren');
+        $ustadzCreate->assertDontSee('4 titik area pesantren');
         $ustadzCreate->assertDontSee('type="time"', false);
         $ustadzCreate->assertDontSee('onclick=');
         $ustadzCreate->assertDontSee('alert(');

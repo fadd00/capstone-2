@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Exception;
 use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -74,11 +75,15 @@ class UstadzController extends Controller
             'password' => ['nullable', 'string', 'confirmed', 'min:6'],
         ]);
 
-        if (empty($validated['password'])) {
+        $passwordChanged = ! empty($validated['password']);
+        if (! $passwordChanged) {
             unset($validated['password']);
         }
 
         $ustadz->update($validated);
+        if ($passwordChanged) {
+            $ustadz->revokeSessions();
+        }
 
         return redirect()->route('admin.ustadz.index')->with('success', 'Data ustadz berhasil diperbarui.');
     }
@@ -101,7 +106,7 @@ class UstadzController extends Controller
 
         try {
             $rows = SpreadsheetRows::read($request->file('file'));
-        } catch (\PhpOffice\PhpSpreadsheet\Exception) {
+        } catch (Exception) {
             return back()->with('import_errors', ['Berkas tidak dapat dibaca. Pastikan berkas berformat Excel (.xlsx, .xls) atau CSV (.csv) dan tidak rusak.']);
         }
 

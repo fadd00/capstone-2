@@ -55,7 +55,7 @@
         <input id="latitude" name="latitude" type="hidden" value="{{ old('latitude') }}">
         <input id="longitude" name="longitude" type="hidden" value="{{ old('longitude') }}">
         <x-input-error class="mt-2" :messages="$errors->get('latitude') ?: $errors->get('longitude')" />
-        <p id="geo-status" role="status" aria-live="polite" class="text-xs text-gray-600 mt-2">Klik "Ambil Lokasi Sekarang" sebelum check-in (radius {{ (int) config('services.pesantren.radius', 150) }} meter dari 4 titik area pesantren).</p>
+        <p id="geo-status" role="status" aria-live="polite" class="text-xs text-gray-600 mt-2">Klik "Ambil Lokasi Sekarang" sebelum check-in (radius {{ (int) config('services.pesantren.radius', 150) }} meter dari {{ count(\App\Services\GeolocationService::GEOFENCE_POINTS) }} titik area pesantren).</p>
     </fieldset>
 
     <fieldset class="border-t pt-4">

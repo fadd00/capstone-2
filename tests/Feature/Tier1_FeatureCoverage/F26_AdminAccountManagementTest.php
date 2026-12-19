@@ -4,6 +4,7 @@ namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Tests\Support\CreatesTestUsers;
@@ -29,6 +30,8 @@ class F26_AdminAccountManagementTest extends TestCase
         $response->assertStatus(200);
         $response->assertViewIs('admin.akun.index');
         $response->assertViewHas('admins');
+        $response->assertDontSee('PasswordBaru123!');
+        $response->assertSee('id="reset-admin-password-dialog"', false);
     }
 
     public function test_admin_can_create_new_administrator_account(): void
@@ -71,7 +74,19 @@ class F26_AdminAccountManagementTest extends TestCase
     public function test_admin_can_reset_password_for_an_administrator(): void
     {
         $admin = $this->createAdmin();
-        $targetAdmin = $this->createAdmin(['password' => Hash::make('OldPassword123')]);
+        $targetAdmin = $this->createAdmin([
+            'password' => Hash::make('OldPassword123'),
+        ]);
+        $targetAdmin->forceFill(['remember_token' => 'old-remember-token'])->save();
+
+        DB::table('sessions')->insert([
+            'id' => 'target-admin-session',
+            'user_id' => $targetAdmin->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'phpunit',
+            'payload' => base64_encode('test'),
+            'last_activity' => time(),
+        ]);
 
         $response = $this->actingAs($admin)->post(route('admin.akun.reset.update', $targetAdmin->id), [
             'password' => 'NewSecurePassword456!',
@@ -82,6 +97,24 @@ class F26_AdminAccountManagementTest extends TestCase
 
         $targetAdmin->refresh();
         $this->assertTrue(Hash::check('NewSecurePassword456!', $targetAdmin->password));
+        $this->assertNotSame('old-remember-token', $targetAdmin->remember_token);
+        $this->assertDatabaseMissing('sessions', ['user_id' => $targetAdmin->id]);
+    }
+
+    public function test_admin_reset_password_validation_errors_are_scoped_to_reset_password_bag(): void
+    {
+        $admin = $this->createAdmin();
+        $targetAdmin = $this->createAdmin(['password' => Hash::make('OldPassword123')]);
+
+        $response = $this->actingAs($admin)->post(route('admin.akun.reset.update', $targetAdmin->id), [
+            'password' => 'NewSecurePassword456!',
+            'password_confirmation' => 'MismatchPassword456!',
+        ]);
+
+        $response->assertSessionHasErrors('password', null, 'resetPassword');
+
+        $targetAdmin->refresh();
+        $this->assertTrue(Hash::check('OldPassword123', $targetAdmin->password));
     }
 
     public function test_non_admin_forbidden_from_admin_account_management(): void
