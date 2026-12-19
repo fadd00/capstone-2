@@ -120,6 +120,42 @@ class F30_WaliMuridCrudTest extends TestCase
         ]);
     }
 
+    public function test_updating_wali_murid_password_revokes_sessions_only_when_password_changes(): void
+    {
+        $admin = $this->createAdmin();
+        $wali = $this->createWaliMurid([
+            'name' => 'Wali Sesi',
+            'email' => 'wali_sesi@pptq.test',
+        ]);
+
+        $this->actingAs($wali)->get('/profile')->assertOk();
+        $oldHash = session('password_hash_web');
+        $this->assertNotEmpty($oldHash);
+
+        $this->actingAs($admin)->put(route('admin.wali-murid.update', $wali->id), [
+            'name' => 'Wali Sesi Baru',
+            'email' => 'wali_sesi@pptq.test',
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($wali->fresh())
+            ->withSession(['password_hash_web' => $oldHash])
+            ->get('/profile')
+            ->assertOk();
+
+        $this->actingAs($admin)->put(route('admin.wali-murid.update', $wali->id), [
+            'name' => 'Wali Sesi Baru',
+            'email' => 'wali_sesi@pptq.test',
+            'password' => 'newpass123',
+            'password_confirmation' => 'newpass123',
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($wali->fresh())
+            ->withSession(['password_hash_web' => $oldHash])
+            ->get('/profile')
+            ->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
     public function test_wali_murid_deletion_is_removed(): void
     {
         $admin = $this->createAdmin();

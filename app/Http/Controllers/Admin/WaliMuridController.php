@@ -68,15 +68,11 @@ class WaliMuridController extends Controller
             'password' => ['nullable', 'string', 'confirmed', 'min:6'],
         ]);
 
-        $passwordChanged = ! empty($validated['password']);
-        if (! $passwordChanged) {
+        if (empty($validated['password'])) {
             unset($validated['password']);
         }
 
         $wali->update($validated);
-        if ($passwordChanged) {
-            $wali->revokeSessions();
-        }
 
         return redirect()->route('admin.wali-murid.index')->with('success', 'Data wali santri berhasil diperbarui.');
     }

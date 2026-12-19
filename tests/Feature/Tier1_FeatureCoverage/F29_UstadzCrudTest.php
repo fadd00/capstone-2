@@ -4,7 +4,6 @@ namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
@@ -132,24 +131,20 @@ class F29_UstadzCrudTest extends TestCase
             'name' => 'Ustadz Sesi',
             'email' => 'sesi@pptq.test',
         ]);
-        $ustadz->forceFill(['remember_token' => 'old-token'])->save();
 
-        DB::table('sessions')->insert([
-            'id' => 'ustadz-session-1',
-            'user_id' => $ustadz->id,
-            'ip_address' => '127.0.0.1',
-            'user_agent' => 'phpunit',
-            'payload' => base64_encode('test'),
-            'last_activity' => time(),
-        ]);
+        $this->actingAs($ustadz)->get('/profile')->assertOk();
+        $oldHash = session('password_hash_web');
+        $this->assertNotEmpty($oldHash);
 
         $this->actingAs($admin)->put(route('admin.ustadz.update', $ustadz->id), [
             'name' => 'Ustadz Sesi Baru',
             'email' => 'sesi@pptq.test',
         ])->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('sessions', ['id' => 'ustadz-session-1', 'user_id' => $ustadz->id]);
-        $this->assertSame('old-token', $ustadz->refresh()->remember_token);
+        $this->actingAs($ustadz->fresh())
+            ->withSession(['password_hash_web' => $oldHash])
+            ->get('/profile')
+            ->assertOk();
 
         $this->actingAs($admin)->put(route('admin.ustadz.update', $ustadz->id), [
             'name' => 'Ustadz Sesi Baru',
@@ -158,8 +153,11 @@ class F29_UstadzCrudTest extends TestCase
             'password_confirmation' => 'newpass123',
         ])->assertSessionHasNoErrors();
 
-        $this->assertDatabaseMissing('sessions', ['user_id' => $ustadz->id]);
-        $this->assertNotSame('old-token', $ustadz->refresh()->remember_token);
+        $this->actingAs($ustadz->fresh())
+            ->withSession(['password_hash_web' => $oldHash])
+            ->get('/profile')
+            ->assertRedirect('/login');
+        $this->assertGuest();
     }
 
     public function test_ustadz_deletion_is_removed(): void

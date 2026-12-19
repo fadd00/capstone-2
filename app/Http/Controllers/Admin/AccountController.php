@@ -42,11 +42,12 @@ class AccountController extends Controller
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
         ]);
 
-        $admin = User::role('admin')->findOrFail($id);
+        $admin = $id === $request->user()?->id
+            ? $request->user()
+            : User::role('admin')->findOrFail($id);
         $admin->update([
             'password' => $validated['password'],
         ]);
-        $admin->revokeSessions($admin->id === $request->user()?->id ? $request->session()->getId() : null);
 
         return back()->with('success', 'Password administrator berhasil diperbarui.');
     }

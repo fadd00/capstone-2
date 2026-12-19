@@ -4,7 +4,6 @@ namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Tests\Support\CreatesTestUsers;
@@ -77,16 +76,10 @@ class F26_AdminAccountManagementTest extends TestCase
         $targetAdmin = $this->createAdmin([
             'password' => Hash::make('OldPassword123'),
         ]);
-        $targetAdmin->forceFill(['remember_token' => 'old-remember-token'])->save();
 
-        DB::table('sessions')->insert([
-            'id' => 'target-admin-session',
-            'user_id' => $targetAdmin->id,
-            'ip_address' => '127.0.0.1',
-            'user_agent' => 'phpunit',
-            'payload' => base64_encode('test'),
-            'last_activity' => time(),
-        ]);
+        $this->actingAs($targetAdmin)->get('/profile')->assertOk();
+        $targetOldHash = session('password_hash_web');
+        $this->assertNotEmpty($targetOldHash);
 
         $response = $this->actingAs($admin)->post(route('admin.akun.reset.update', $targetAdmin->id), [
             'password' => 'NewSecurePassword456!',
@@ -97,8 +90,37 @@ class F26_AdminAccountManagementTest extends TestCase
 
         $targetAdmin->refresh();
         $this->assertTrue(Hash::check('NewSecurePassword456!', $targetAdmin->password));
-        $this->assertNotSame('old-remember-token', $targetAdmin->remember_token);
-        $this->assertDatabaseMissing('sessions', ['user_id' => $targetAdmin->id]);
+
+        $this->actingAs($targetAdmin->fresh())
+            ->withSession(['password_hash_web' => $targetOldHash])
+            ->get('/profile')
+            ->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_admin_resetting_own_password_keeps_current_session_and_revokes_other_sessions(): void
+    {
+        $admin = $this->createAdmin([
+            'password' => Hash::make('OldPassword123'),
+        ]);
+
+        $this->actingAs($admin)->get('/profile')->assertOk();
+        $oldHash = session('password_hash_web');
+        $this->assertNotEmpty($oldHash);
+
+        $this->actingAs($admin)->post(route('admin.akun.reset.update', $admin->id), [
+            'password' => 'NewSecurePassword456!',
+            'password_confirmation' => 'NewSecurePassword456!',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertNotSame($oldHash, session('password_hash_web'));
+        $this->actingAs($admin->fresh())->get('/profile')->assertOk();
+
+        $this->actingAs($admin->fresh())
+            ->withSession(['password_hash_web' => $oldHash])
+            ->get('/profile')
+            ->assertRedirect('/login');
+        $this->assertGuest();
     }
 
     public function test_admin_reset_password_validation_errors_are_scoped_to_reset_password_bag(): void

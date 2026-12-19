@@ -75,15 +75,11 @@ class UstadzController extends Controller
             'password' => ['nullable', 'string', 'confirmed', 'min:6'],
         ]);
 
-        $passwordChanged = ! empty($validated['password']);
-        if (! $passwordChanged) {
+        if (empty($validated['password'])) {
             unset($validated['password']);
         }
 
         $ustadz->update($validated);
-        if ($passwordChanged) {
-            $ustadz->revokeSessions();
-        }
 
         return redirect()->route('admin.ustadz.index')->with('success', 'Data ustadz berhasil diperbarui.');
     }

@@ -57,14 +57,20 @@ class AuthenticationTest extends TestCase
         $user = User::factory()->create();
 
         for ($i = 1; $i <= 5; $i++) {
-            $this->withServerVariables(['HTTP_X_FORWARDED_FOR' => "10.0.0.{$i}"])
+            $this->withServerVariables([
+                'REMOTE_ADDR' => '198.51.100.10',
+                'HTTP_X_FORWARDED_FOR' => "10.0.0.{$i}",
+            ])
                 ->post('/login', [
                     'email' => $user->email,
                     'password' => 'wrong-password',
                 ]);
         }
 
-        $response = $this->withServerVariables(['HTTP_X_FORWARDED_FOR' => '10.0.0.6'])
+        $response = $this->withServerVariables([
+            'REMOTE_ADDR' => '198.51.100.10',
+            'HTTP_X_FORWARDED_FOR' => '10.0.0.6',
+        ])
             ->post('/login', [
                 'email' => $user->email,
                 'password' => 'wrong-password',
@@ -72,5 +78,30 @@ class AuthenticationTest extends TestCase
 
         $response->assertSessionHasErrors('email');
         $this->assertStringContainsString('Terlalu banyak percobaan masuk.', session('errors')->first('email'));
+    }
+
+    public function test_configured_trusted_proxy_forwards_client_ip_and_https_only_from_trusted_ip(): void
+    {
+        config(['trustedproxy.proxies' => '127.0.0.1']);
+
+        $trusted = $this->withServerVariables([
+            'REMOTE_ADDR' => '127.0.0.1',
+            'HTTP_X_FORWARDED_PROTO' => 'https',
+            'HTTP_X_FORWARDED_FOR' => '203.0.113.5',
+        ])->get('/login');
+
+        $trusted->assertOk();
+        $trusted->assertHeader('Strict-Transport-Security');
+        $this->assertSame('203.0.113.5', request()->ip());
+
+        $untrusted = $this->withServerVariables([
+            'REMOTE_ADDR' => '198.51.100.10',
+            'HTTP_X_FORWARDED_PROTO' => 'https',
+            'HTTP_X_FORWARDED_FOR' => '203.0.113.5',
+        ])->get('http://localhost/login');
+
+        $untrusted->assertOk();
+        $untrusted->assertHeaderMissing('Strict-Transport-Security');
+        $this->assertSame('198.51.100.10', request()->ip());
     }
 }

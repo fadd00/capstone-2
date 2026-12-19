@@ -48,4 +48,31 @@ class PasswordUpdateTest extends TestCase
             ->assertSessionHasErrorsIn('updatePassword', 'current_password')
             ->assertRedirect('/profile');
     }
+
+    public function test_updating_password_revokes_other_sessions_but_keeps_current_session(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/profile')->assertOk();
+        $oldHash = session('password_hash_web');
+        $this->assertNotEmpty($oldHash);
+
+        $this->actingAs($user)
+            ->from('/profile')
+            ->put('/password', [
+                'current_password' => 'password',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertNotSame($oldHash, session('password_hash_web'));
+        $this->actingAs($user->fresh())->get('/profile')->assertOk();
+
+        $this->actingAs($user->fresh())
+            ->withSession(['password_hash_web' => $oldHash])
+            ->get('/profile')
+            ->assertRedirect('/login');
+        $this->assertGuest();
+    }
 }

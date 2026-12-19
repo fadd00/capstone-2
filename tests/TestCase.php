@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use Illuminate\Contracts\Auth\Authenticatable as UserContract;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -15,6 +16,16 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->withoutVite();
+    }
+
+    public function be(UserContract $user, $guard = null)
+    {
+        $guardName = $guard ?: $this->app['auth']->getDefaultDriver();
+        if ($this->app->bound('session.store') && $this->app['auth']->guard($guardName)->id() !== $user->getAuthIdentifier()) {
+            $this->app['session.store']->forget('password_hash_'.$guardName);
+        }
+
+        return parent::be($user, $guard);
     }
 
     /**
