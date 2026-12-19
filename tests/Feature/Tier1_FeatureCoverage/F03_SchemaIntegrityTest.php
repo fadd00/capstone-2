@@ -10,10 +10,10 @@ class F03_SchemaIntegrityTest extends TestCase
     /**
      * 1. All 16 domain tables must exist in the database schema.
      */
-    public function test_all_sixteen_domain_tables_exist_in_database(): void
+    public function test_all_active_domain_tables_exist_and_legacy_tables_are_dropped(): void
     {
         $domainTables = [
-            // CP1 Academic Tables (9)
+            // CP1 Academic Tables (8)
             'users',
             'santri',
             'kegiatan_pondok',
@@ -22,7 +22,16 @@ class F03_SchemaIntegrityTest extends TestCase
             'presensi_santri',
             'setoran_hafalan',
             'murojaah',
-            // PPDB & CMS Tables (7)
+        ];
+
+        foreach ($domainTables as $table) {
+            $this->assertTrue(
+                Schema::hasTable($table),
+                "Database schema must contain domain table: '{$table}'"
+            );
+        }
+
+        foreach ([
             'pendaftarans',
             'status_forms',
             'informasis',
@@ -30,12 +39,10 @@ class F03_SchemaIntegrityTest extends TestCase
             'statistiks',
             'carousels',
             'keunggulans',
-        ];
-
-        foreach ($domainTables as $table) {
-            $this->assertTrue(
-                Schema::hasTable($table),
-                "Database schema must contain domain table: '{$table}'"
+        ] as $legacyTable) {
+            $this->assertFalse(
+                Schema::hasTable($legacyTable),
+                "Legacy PPDB/CMS table must be dropped: '{$legacyTable}'"
             );
         }
     }
@@ -83,54 +90,7 @@ class F03_SchemaIntegrityTest extends TestCase
     }
 
     /**
-     * 4. The 'pendaftarans' table must contain the full PPDB specification fields including 10 file paths.
-     */
-    public function test_pendaftarans_table_has_all_required_fields_and_upload_paths(): void
-    {
-        $requiredPendaftaranColumns = [
-            'id',
-            'user_id',
-            'nama_lengkap',
-            'jenis_kelamin',
-            'email',
-            'no_hp',
-            'alamat',
-            'tempat_lahir',
-            'tanggal_lahir',
-            'nisn',
-            'nik_santri',
-            'no_kk',
-            'nama_ayah',
-            'nik_ayah',
-            'nama_ibu',
-            'nik_ibu',
-            'asal_sekolah',
-            'pas_photo',
-            'bukti_transfer',
-            'formulir_pendaftaran',
-            'surat_pernyataan',
-            'akta_kelahiran',
-            'kartu_keluarga',
-            'raport_terakhir',
-            'ijazah_terakhir',
-            'skhun',
-            'sktm',
-            'status',
-            'santri_id',
-            'created_at',
-            'updated_at',
-        ];
-
-        foreach ($requiredPendaftaranColumns as $column) {
-            $this->assertTrue(
-                Schema::hasColumn('pendaftarans', $column),
-                "Table 'pendaftarans' must contain column '{$column}'"
-            );
-        }
-    }
-
-    /**
-     * 5. Presensi and Tahfidz tables must contain necessary foreign keys and data columns.
+     * 4. Presensi and Tahfidz tables must contain necessary foreign keys and data columns.
      */
     public function test_presensi_and_tahfidz_tables_columns_exist(): void
     {
@@ -162,39 +122,5 @@ class F03_SchemaIntegrityTest extends TestCase
         $this->assertTrue(Schema::hasColumn('murojaah', 'ustadz_id'));
         $this->assertTrue(Schema::hasColumn('murojaah', 'tanggal'));
         $this->assertTrue(Schema::hasColumn('murojaah', 'jumlah_juz'));
-    }
-
-    /**
-     * 6. Landing CMS and support tables must contain required columns.
-     */
-    public function test_cms_and_landing_page_tables_columns_exist(): void
-    {
-        // status_forms
-        $this->assertTrue(Schema::hasColumn('status_forms', 'status'));
-        $this->assertTrue(Schema::hasColumn('status_forms', 'tanggal_buka'));
-        $this->assertTrue(Schema::hasColumn('status_forms', 'tanggal_tutup'));
-
-        // informasis
-        $this->assertTrue(Schema::hasColumn('informasis', 'judul'));
-        $this->assertTrue(Schema::hasColumn('informasis', 'isi'));
-
-        // kontaks
-        $this->assertTrue(Schema::hasColumn('kontaks', 'alamat'));
-        $this->assertTrue(Schema::hasColumn('kontaks', 'telepon'));
-        $this->assertTrue(Schema::hasColumn('kontaks', 'email'));
-
-        // statistiks
-        $this->assertTrue(Schema::hasColumn('statistiks', 'santri_aktif'));
-        $this->assertTrue(Schema::hasColumn('statistiks', 'asatidzah_bersanad'));
-        $this->assertTrue(Schema::hasColumn('statistiks', 'tahun_berkhidmat'));
-
-        // carousels
-        $this->assertTrue(Schema::hasColumn('carousels', 'image'));
-        $this->assertTrue(Schema::hasColumn('carousels', 'order'));
-
-        // keunggulans
-        $this->assertTrue(Schema::hasColumn('keunggulans', 'judul'));
-        $this->assertTrue(Schema::hasColumn('keunggulans', 'deskripsi_singkat'));
-        $this->assertTrue(Schema::hasColumn('keunggulans', 'deskripsi_detail'));
     }
 }

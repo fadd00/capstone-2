@@ -3,12 +3,10 @@
 namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\KegiatanPondok;
-use App\Models\Kontak;
 use App\Models\Santri;
-use App\Models\Statistik;
-use App\Models\StatusForm;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -61,9 +59,17 @@ class F05_SeedersTest extends TestCase
     {
         Artisan::call('db:seed');
 
-        $this->assertSame(0, StatusForm::count());
-        $this->assertSame(0, Statistik::count());
-        $this->assertSame(0, Kontak::count());
+        foreach ([
+            'pendaftarans',
+            'status_forms',
+            'informasis',
+            'kontaks',
+            'statistiks',
+            'carousels',
+            'keunggulans',
+        ] as $legacyTable) {
+            $this->assertFalse(Schema::hasTable($legacyTable));
+        }
     }
 
     /**

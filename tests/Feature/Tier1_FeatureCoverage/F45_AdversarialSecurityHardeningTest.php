@@ -3,13 +3,11 @@
 namespace Tests\Feature\Tier1_FeatureCoverage;
 
 use App\Models\User;
-use Tests\Support\CreatesPpdbFixtures;
 use Tests\Support\CreatesTestUsers;
 use Tests\TestCase;
 
 class F45_AdversarialSecurityHardeningTest extends TestCase
 {
-    use CreatesPpdbFixtures;
     use CreatesTestUsers;
 
     /**
@@ -58,15 +56,9 @@ class F45_AdversarialSecurityHardeningTest extends TestCase
     public function test_idor_protection_prevents_unauthorized_applicant_file_download(): void
     {
         $userA = $this->createCalonSantri(['name' => 'Santri A']);
-        $userB = $this->createCalonSantri(['name' => 'Santri B']);
 
-        $pendaftarB = $this->createPendaftaran([
-            'nama_lengkap' => 'Santri B',
-            'pas_photo' => 'pendaftaran/pas_photo/santri_b.jpg',
-        ], $userB);
-
-        // User A attempts to download User B's file
-        $response = $this->actingAs($userA)->get("/user/pendaftar/{$pendaftarB->id}/file/pas_photo");
+        // Retired PPDB file download route must stay inaccessible (404)
+        $response = $this->actingAs($userA)->get('/user/pendaftar/1/file/pas_photo');
 
         $response->assertNotFound();
     }
@@ -77,7 +69,6 @@ class F45_AdversarialSecurityHardeningTest extends TestCase
     public function test_path_traversal_payloads_in_file_download_are_blocked(): void
     {
         $admin = $this->createAdmin();
-        $pendaftar = $this->createPendaftaran();
 
         $traversalPayloads = [
             '../../../../etc/passwd',
@@ -88,7 +79,7 @@ class F45_AdversarialSecurityHardeningTest extends TestCase
         ];
 
         foreach ($traversalPayloads as $payload) {
-            $response = $this->actingAs($admin)->get("/user/pendaftar/{$pendaftar->id}/file/".urlencode($payload));
+            $response = $this->actingAs($admin)->get('/user/pendaftar/1/file/'.urlencode($payload));
 
             // Must not return 200 with arbitrary file content
             $this->assertContains(

@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\KegiatanPondok;
-use App\Models\Pendaftaran;
 use App\Models\PresensiKegiatan;
 use App\Models\Santri;
 use App\Models\User;
@@ -18,10 +17,10 @@ class SchemaTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_all_16_domain_tables_exist(): void
+    public function test_all_active_domain_tables_exist_and_legacy_ppdb_cms_tables_are_dropped(): void
     {
         $expectedTables = [
-            // Academic tables (9)
+            // Academic tables (8)
             'users',
             'santri',
             'kegiatan_pondok',
@@ -30,14 +29,6 @@ class SchemaTest extends TestCase
             'presensi_santri',
             'setoran_hafalan',
             'murojaah',
-            // PPDB & CMS tables (7)
-            'pendaftarans',
-            'status_forms',
-            'informasis',
-            'kontaks',
-            'statistiks',
-            'carousels',
-            'keunggulans',
             // Spatie tables
             'roles',
             'permissions',
@@ -50,6 +41,21 @@ class SchemaTest extends TestCase
             $this->assertTrue(
                 Schema::hasTable($table),
                 "Failed asserting that table [{$table}] exists."
+            );
+        }
+
+        foreach ([
+            'pendaftarans',
+            'status_forms',
+            'informasis',
+            'kontaks',
+            'statistiks',
+            'carousels',
+            'keunggulans',
+        ] as $legacyTable) {
+            $this->assertFalse(
+                Schema::hasTable($legacyTable),
+                "Failed asserting that legacy table [{$legacyTable}] was dropped."
             );
         }
     }
@@ -87,59 +93,6 @@ class SchemaTest extends TestCase
             'nis' => '2026001',
             'tingkatan' => 'tsanawiyah',
         ]);
-    }
-
-    public function test_pendaftarans_table_has_all_41_canonical_fields_plus_santri_id(): void
-    {
-        $expectedColumns = [
-            'id',
-            'user_id',
-            'nama_lengkap',
-            'jenis_kelamin',
-            'email',
-            'no_hp',
-            'alamat',
-            'tempat_lahir',
-            'tanggal_lahir',
-            'nisn',
-            'nik_santri',
-            'no_kk',
-            'nama_ayah',
-            'nik_ayah',
-            'pekerjaan_ayah',
-            'penghasilan_ayah',
-            'no_hp_ayah',
-            'nama_ibu',
-            'nik_ibu',
-            'pekerjaan_ibu',
-            'penghasilan_ibu',
-            'no_hp_ibu',
-            'asal_sekolah',
-            'alamat_asal_sekolah',
-            'jumlah_hafalan',
-            'prestasi',
-            'pas_photo',
-            'bukti_transfer',
-            'formulir_pendaftaran',
-            'surat_pernyataan',
-            'akta_kelahiran',
-            'kartu_keluarga',
-            'ijazah_terakhir',
-            'raport_terakhir',
-            'skhun',
-            'sktm',
-            'berkas',
-            'status',
-            'tanggal_daftar',
-            'santri_id',
-            'created_at',
-            'updated_at',
-        ];
-
-        $this->assertTrue(
-            Schema::hasColumns('pendaftarans', $expectedColumns),
-            'Table [pendaftarans] is missing some of the 41 canonical columns or santri_id.'
-        );
     }
 
     public function test_composite_unique_constraints_enforced(): void
@@ -219,40 +172,11 @@ class SchemaTest extends TestCase
             'wali_murid_id' => $wali->id,
         ]);
 
-        $userApplicant = User::create([
-            'name' => 'Applicant Test',
-            'email' => 'applicant@test.com',
-            'password' => Hash::make('password'),
-        ]);
-
-        $pendaftaran = Pendaftaran::create([
-            'user_id' => $userApplicant->id,
-            'nama_lengkap' => 'Applicant Full Name',
-            'jenis_kelamin' => 'Laki-laki',
-            'email' => 'applicant@test.com',
-            'no_hp' => '08123456789',
-            'alamat' => 'Alamat Applicant',
-            'santri_id' => $santri->id,
-        ]);
-
         // When Wali is deleted, santri.wali_murid_id should become NULL
         $wali->delete();
         $this->assertDatabaseHas('santri', [
             'id' => $santri->id,
             'wali_murid_id' => null,
-        ]);
-
-        // When Santri is deleted, pendaftarans.santri_id should become NULL
-        $santri->delete();
-        $this->assertDatabaseHas('pendaftarans', [
-            'id' => $pendaftaran->id,
-            'santri_id' => null,
-        ]);
-
-        // When UserApplicant is deleted, pendaftaran should be cascade deleted
-        $userApplicant->delete();
-        $this->assertDatabaseMissing('pendaftarans', [
-            'id' => $pendaftaran->id,
         ]);
     }
 }

@@ -2,18 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\Carousel;
-use App\Models\Informasi;
 use App\Models\KegiatanPondok;
-use App\Models\Keunggulan;
-use App\Models\Kontak;
 use App\Models\Murojaah;
 use App\Models\PresensiKegiatan;
 use App\Models\PresensiSantri;
 use App\Models\Santri;
 use App\Models\SetoranHafalan;
-use App\Models\Statistik;
-use App\Models\StatusForm;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -44,12 +38,6 @@ class SeederIdempotencyTest extends TestCase
             'presensi_santri' => PresensiSantri::count(),
             'setoran_hafalan' => SetoranHafalan::count(),
             'murojaah' => Murojaah::count(),
-            'status_forms' => StatusForm::count(),
-            'statistiks' => Statistik::count(),
-            'kontaks' => Kontak::count(),
-            'carousels' => Carousel::count(),
-            'keunggulans' => Keunggulan::count(),
-            'informasis' => Informasi::count(),
         ];
 
         // Sanity check baseline counts
@@ -76,12 +64,6 @@ class SeederIdempotencyTest extends TestCase
             'presensi_santri' => PresensiSantri::count(),
             'setoran_hafalan' => SetoranHafalan::count(),
             'murojaah' => Murojaah::count(),
-            'status_forms' => StatusForm::count(),
-            'statistiks' => Statistik::count(),
-            'kontaks' => Kontak::count(),
-            'carousels' => Carousel::count(),
-            'keunggulans' => Keunggulan::count(),
-            'informasis' => Informasi::count(),
         ];
 
         $this->assertSame($baselineCounts, $afterSecondRunCounts, 'Table counts must remain identical after second db:seed run.');
@@ -100,12 +82,6 @@ class SeederIdempotencyTest extends TestCase
             'presensi_santri' => PresensiSantri::count(),
             'setoran_hafalan' => SetoranHafalan::count(),
             'murojaah' => Murojaah::count(),
-            'status_forms' => StatusForm::count(),
-            'statistiks' => Statistik::count(),
-            'kontaks' => Kontak::count(),
-            'carousels' => Carousel::count(),
-            'keunggulans' => Keunggulan::count(),
-            'informasis' => Informasi::count(),
         ];
 
         $this->assertSame($baselineCounts, $afterThirdRunCounts, 'Table counts must remain identical after third db:seed run.');
